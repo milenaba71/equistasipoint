@@ -1296,3 +1296,8 @@ body.popup-open { overflow: hidden; }
 .gt-interp-card .gt-isec:first-of-type { border-top: 0; margin-top: 0; padding-top: 0; }
 .gt-ititle { font-weight: 700; text-transform: uppercase; letter-spacing: .03em; font-size: .72rem; margin-bottom: 4px; }
 .adv-door.xmas { grid-column: 1 / -1; aspect-ratio: auto; min-height: 56px; }
+.pt-seg { flex-wrap: wrap; margin-bottom: 12px; }
+.pt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.pt-card { margin: 0; background: var(--chip); border-radius: 14px; overflow: hidden; }
+.pt-card img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; display: block; cursor: zoom-in; background: #eef1fb; }
+.pt-card figcaption { padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 2px; font-size: .9rem; }

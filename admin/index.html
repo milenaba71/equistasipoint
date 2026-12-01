@@ -19,7 +19,7 @@
     .muted { color: var(--muted); font-size: .9rem; }
     .err { color: var(--red); } .okmsg { color: var(--ok); }
     label { display: block; font-weight: 600; font-size: .9rem; margin: 12px 0 4px; }
-    input[type=text], input[type=email], input[type=password], input[type=url], input[type=datetime-local], textarea {
+    input[type=text], input[type=email], input[type=password], input[type=url], input[type=datetime-local], input[type=number], select, textarea {
       width: 100%; font: inherit; padding: 9px 11px; border: 1px solid var(--border); border-radius: 10px; background: #fff; }
     textarea { min-height: 130px; resize: vertical; }
     .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -91,7 +91,7 @@
   </div>
 
   <div id="panel" hidden>
-    <div class="tabs" role="tablist"><button type="button" class="tab on" data-tab="news">📰 Novità</button><button type="button" class="tab" data-tab="pop">🎁 Pop-up e calendario dell'Avvento</button></div>
+    <div class="tabs" role="tablist"><button type="button" class="tab on" data-tab="news">📰 Novità</button><button type="button" class="tab" data-tab="pop">🎁 Pop-up e calendario dell'Avvento</button><button type="button" class="tab" data-tab="pts">📍 Foto dei punti di applicazione</button></div>
     <div class="layout" id="tab-news">
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
@@ -188,6 +188,37 @@
         </div>
         <p id="p-msg"></p>
       </form>
+    </div>
+    <div class="layout" id="tab-pts" hidden>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <h2 style="margin:0">Foto dei punti di applicazione</h2><button class="primary" id="t-new">+ Nuova foto</button>
+        </div>
+        <p class="muted" style="margin:8px 0 0">Compaiono nell'app nella sezione <b>Video</b>, divise per zona del corpo. Si ingrandiscono toccandole.</p>
+        <div id="t-list" style="margin-top:8px"></div>
+      </div>
+      <div class="card">
+        <form id="t-form" novalidate>
+          <h2 style="margin:0" id="t-ed-title">Nuova foto</h2>
+          <label for="t-area">Zona *</label>
+          <select id="t-area"><option value="cervicale">Cervicale</option><option value="tronco">Tronco</option><option value="gambe">Gambe</option><option value="piedi">Piedi</option><option value="mani">Mani</option></select>
+          <label for="t-title">Titolo * <span class="muted">(es. «Trapezio superiore»)</span></label><input type="text" id="t-title" maxlength="140" />
+          <label for="t-body">Descrizione (facoltativa)</label><textarea id="t-body" maxlength="1000" placeholder="Dove va messo il dispositivo, da quale lato…"></textarea>
+          <label>Foto *</label>
+          <div class="imgbox"><img id="t-img" alt="" hidden /><input type="file" id="t-file" accept="image/*" /></div>
+          <details style="margin-top:10px"><summary>Testi in inglese (facoltativi)</summary>
+            <label for="t-title-en">Titolo in inglese</label><input type="text" id="t-title-en" maxlength="140" />
+            <label for="t-body-en">Descrizione in inglese</label><textarea id="t-body-en" maxlength="1000"></textarea>
+          </details>
+          <div class="row">
+            <div><label for="t-sort">Ordine nella zona</label><input type="number" id="t-sort" value="0" step="1" /></div>
+            <div><label>&nbsp;</label><label><input type="checkbox" id="t-active" checked /> Visibile nell'app</label></div>
+          </div>
+          <p class="muted" style="margin:6px 0 0">Ordine: i numeri più bassi compaiono prima.</p>
+          <div class="actions"><button class="primary" id="t-save">Salva</button> <button type="button" id="t-del" hidden>Elimina</button></div>
+          <p id="t-msg"></p>
+        </form>
+      </div>
     </div>
   </div>
 </main>
@@ -361,8 +392,9 @@
   document.querySelectorAll('.tab').forEach(function (b) {
     b.onclick = function () {
       document.querySelectorAll('.tab').forEach(function (x) { x.classList.toggle('on', x === b); });
-      $('tab-news').hidden = b.dataset.tab !== 'news'; $('tab-pop').hidden = b.dataset.tab !== 'pop';
+      $('tab-news').hidden = b.dataset.tab !== 'news'; $('tab-pop').hidden = b.dataset.tab !== 'pop'; $('tab-pts').hidden = b.dataset.tab !== 'pts';
       if (b.dataset.tab === 'pop' && window.EqPopAdmin) window.EqPopAdmin.load();
+      if (b.dataset.tab === 'pts' && window.EqPtsAdmin) window.EqPtsAdmin.load();
     };
   });
   // ── password dimenticata: email con link (Supabase), poi nuova password su questa pagina ──
@@ -587,6 +619,99 @@
   };
 
   window.EqPopAdmin = { load: load };
+})();
+</script>
+<script>
+/* Foto dei punti di applicazione (tabella Supabase «point_photos», immagini nello spazio «news»). */
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var A = function () { return window.EqAdmin; };
+  var AREAS = { cervicale: 'Cervicale', tronco: 'Tronco', gambe: 'Gambe', piedi: 'Piedi', mani: 'Mani' };
+  var list = [], cur = null, blob = null;
+  function shrink(file) {
+    return new Promise(function (ok, ko) {
+      var im = new Image(); var u = URL.createObjectURL(file);
+      im.onload = function () {
+        var k = Math.min(1, 1600 / Math.max(im.width, im.height)); var c = document.createElement('canvas');
+        c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+        var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+        c.toBlob(function (b) { URL.revokeObjectURL(u); ok(b); }, 'image/jpeg', 0.85);
+      };
+      im.onerror = function () { ko(new Error('Immagine non leggibile')); }; im.src = u;
+    });
+  }
+  function render() {
+    var h = '';
+    Object.keys(AREAS).forEach(function (a) {
+      var l = list.filter(function (x) { return x.area === a; });
+      h += '<h3 style="margin:14px 0 6px">' + AREAS[a] + ' <span class="muted" style="font-weight:400">(' + l.length + ')</span></h3>';
+      h += l.length ? l.map(function (p) {
+        return '<div class="list-item' + (cur && cur.id === p.id ? ' sel' : '') + '" data-tid="' + p.id + '"><img src="' + A().esc(p.image_url) + '" alt="" />' +
+          '<div><b>' + A().esc(p.title) + '</b><span class="muted">' + (p.active ? '' : '<span class="badge b-exp">Nascosta</span> ') + 'ordine ' + p.sort + '</span></div></div>';
+      }).join('') : '<p class="muted" style="margin:0">Nessuna foto.</p>';
+    });
+    $('t-list').innerHTML = h;
+  }
+  function edit(p) {
+    cur = p; blob = null;
+    $('t-ed-title').textContent = p ? 'Modifica foto' : 'Nuova foto';
+    $('t-area').value = p ? p.area : $('t-area').value || 'cervicale';
+    $('t-title').value = p ? p.title : ''; $('t-body').value = p ? p.body : '';
+    $('t-title-en').value = p ? p.title_en : ''; $('t-body-en').value = p ? p.body_en : '';
+    $('t-sort').value = p ? p.sort : (list.filter(function (x) { return x.area === $('t-area').value; }).length + 1) * 10;
+    $('t-active').checked = p ? p.active : true;
+    $('t-img').hidden = !p; if (p) $('t-img').src = p.image_url; else $('t-img').removeAttribute('src');
+    $('t-file').value = ''; $('t-del').hidden = !p; $('t-msg').textContent = '';
+    render();
+  }
+  async function load() {
+    try { list = await A().api('/rest/v1/point_photos?select=*&order=area.asc,sort.asc,created_at.asc'); }
+    catch (e) { $('t-list').innerHTML = '<p class="err">Non riesco a leggere le foto: ' + A().esc(e.message) + '</p>'; return; }
+    if (cur) cur = list.find(function (x) { return x.id === cur.id; }) || null;
+    render();
+  }
+  $('t-new').onclick = function () { edit(null); $('t-title').focus(); };
+  $('t-list').addEventListener('click', function (e) { var it = e.target.closest('[data-tid]'); if (it) edit(list.find(function (x) { return x.id === it.dataset.tid; })); });
+  $('t-file').addEventListener('change', async function () {
+    var f = this.files && this.files[0]; if (!f) return;
+    try { blob = await shrink(f); $('t-img').src = URL.createObjectURL(blob); $('t-img').hidden = false; $('t-msg').textContent = ''; }
+    catch (e) { blob = null; $('t-msg').className = 'err'; $('t-msg').textContent = e.message; }
+  });
+  $('t-form').addEventListener('submit', async function (e) {
+    e.preventDefault(); var m = $('t-msg'); m.className = 'err';
+    var title = $('t-title').value.trim();
+    if (!title) { m.textContent = 'Scrivi il titolo.'; return; }
+    if (!cur && !blob) { m.textContent = 'Scegli la foto.'; return; }
+    $('t-save').disabled = true; m.className = 'muted'; m.textContent = 'Salvo…';
+    try {
+      var url = cur ? cur.image_url : '';
+      if (blob) {
+        var name = 'punti-' + (crypto.randomUUID ? crypto.randomUUID() : Date.now()) + '.jpg';
+        await A().api('/storage/v1/object/news/' + name, { method: 'POST', headers: { 'Content-Type': 'image/jpeg', 'x-upsert': 'false' }, body: blob });
+        url = A().SB + '/storage/v1/object/public/news/' + name;
+      }
+      var row = { area: $('t-area').value, title: title, body: $('t-body').value.trim(), title_en: $('t-title-en').value.trim(), body_en: $('t-body-en').value.trim(),
+        image_url: url, sort: parseInt($('t-sort').value, 10) || 0, active: $('t-active').checked };
+      var res = cur
+        ? await A().api('/rest/v1/point_photos?id=eq.' + cur.id, { method: 'PATCH', headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: JSON.stringify(row) })
+        : await A().api('/rest/v1/point_photos', { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: JSON.stringify(row) });
+      var saved = Array.isArray(res) ? res[0] : res;
+      if (!saved || !saved.id) throw new Error('la foto non risulta salvata');
+      cur = saved; blob = null; await load(); edit(list.find(function (x) { return x.id === saved.id; }) || null);
+      m.className = 'okmsg'; m.textContent = 'Salvata: è già visibile nell\'app' + (row.active ? '.' : ' solo quando la rendi visibile.');
+    } catch (err) { m.className = 'err'; m.textContent = 'Non salvata: ' + err.message; }
+    $('t-save').disabled = false;
+  });
+  $('t-del').onclick = async function () {
+    if (!cur || !confirm('Eliminare la foto «' + cur.title + '»?')) return;
+    try {
+      await A().api('/rest/v1/point_photos?id=eq.' + cur.id, { method: 'DELETE' });
+      var f = (cur.image_url.match(/\/public\/news\/([^?]+)/) || [])[1];
+      if (f) await A().api('/storage/v1/object/news/' + f, { method: 'DELETE' }).catch(function () {});
+      cur = null; await load(); edit(null);
+    } catch (err) { $('t-msg').className = 'err'; $('t-msg').textContent = 'Non eliminata: ' + err.message; }
+  };
+  window.EqPtsAdmin = { load: load };
 })();
 </script>
 </body>
