@@ -621,11 +621,41 @@
   const tutCard = '<button type="button" class="card vpromo tut-open" data-tut><span class="vpromo-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M8 5v14l11-7z" fill="#fff"/></svg></span>' +
     T('<span><b>Come usare l’app</b><br><span class="small muted">Il video veloce con le cose fondamentali</span></span><span class="chev" aria-hidden="true">›</span>') + '</button>';
   document.addEventListener('click', (ev) => { if (ev.target.closest('[data-tut]') && window.EqTutorial) window.EqTutorial.show(); });
+  /* Foto dei punti di applicazione (tabella Supabase «point_photos», gestita dall'ufficio su /admin/), divise per zona. */
+  const PT_AREAS = () => [['cervicale', T('Cervicale')], ['tronco', T('Tronco')], ['gambe', T('Gambe')], ['piedi', T('Piedi')], ['mani', T('Mani')]];
+  let ptArea = '';
+  async function loadPointPhotos() {
+    const c = window.APP_CONFIG || {};
+    if (!(c.supabaseUrl && c.pointKey)) return [];
+    try {
+      const r = await fetch(c.supabaseUrl.replace(/\/$/, '') + '/rest/v1/point_photos?select=id,area,title,body,title_en,body_en,image_url,sort&order=sort.asc,created_at.asc', { headers: { apikey: c.pointKey }, cache: 'no-store' });
+      if (!r.ok) throw new Error('net');
+      const d = await r.json(); const l = Array.isArray(d) ? d : [];
+      try { localStorage.setItem('tp-point-photos', JSON.stringify(l)); } catch (e) { /* storage non disponibile */ }
+      return l;
+    } catch (e) { try { return JSON.parse(localStorage.getItem('tp-point-photos') || '[]') || []; } catch (e2) { return []; } }
+  }
+  function pointPhotosHtml(list) {
+    const en = window.LANG === 'en'; const areas = PT_AREAS().filter(([k]) => list.some((x) => x.area === k));
+    if (!areas.length) return '';
+    if (!areas.some(([k]) => k === ptArea)) ptArea = areas[0][0];
+    const items = list.filter((x) => x.area === ptArea);
+    return T('<h3>Foto dei punti di applicazione</h3>') + '<p class="muted small" style="margin:0 0 10px">' + T('Scegli la zona del corpo e tocca una foto per ingrandirla.') + '</p>' +
+      '<div class="seg pt-seg" role="group" aria-label="' + T('Zona del corpo') + '">' + areas.map(([k, n]) => '<button type="button" data-pt-area="' + k + '" aria-pressed="' + (k === ptArea) + '">' + n + '</button>').join('') + '</div>' +
+      '<div class="pt-grid">' + items.map((x) => { const t = (en && x.title_en) || x.title; const b = (en && x.body_en) || x.body;
+        return '<figure class="pt-card"><img src="' + esc(x.image_url) + '" alt="' + esc(t) + '" loading="lazy" data-zoom-img /><figcaption><b>' + esc(t) + '</b>' + (b ? '<span class="small muted">' + esc(b) + '</span>' : '') + '</figcaption></figure>'; }).join('') + '</div>';
+  }
+  document.addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-pt-area]'); const box = document.getElementById('ptlist');
+    if (!b || !box || !box._list) return;
+    ptArea = b.dataset.ptArea; box.innerHTML = pointPhotosHtml(box._list);
+  });
   function renderVideos() {
     setBack(true);
     app.innerHTML = T('<div class="detail-head"><div class="eyebrow">Impara a usare Equistasi</div><h1>Video <span class="hl">tutorial</span></h1>') +
       T('<p class="muted small" style="margin:4px 0 14px">Guarda come applicare il dispositivo e dove posizionarlo sui singoli muscoli.</p></div>') +
-      T('<div id="vlist"><p class="muted small">Caricamento dei video…</p></div>');
+      T('<div id="vlist"><p class="muted small">Caricamento dei video…</p></div>') + '<div class="card" id="ptlist" hidden></div>';
+    loadPointPhotos().then((l) => { const box = document.getElementById('ptlist'); if (!box) return; const h = pointPhotosHtml(l); box._list = l; box.innerHTML = h; box.hidden = !h; });
     loadVideos().then((list) => {
       const box = document.getElementById('vlist');
       if (!box) return;

@@ -379,4 +379,12 @@ window.I18N_EN = Object.assign(window.I18N_EN || {}, {
   "Tocca la casella di oggi per scoprire la sorpresa.": "Tap today's door to discover your surprise.",
   "Giorno {n}": "Day {n}",
   "Torna al calendario": "Back to the calendar",
+  "Cervicale": "Neck",
+  "Tronco": "Trunk",
+  "Gambe": "Legs",
+  "Piedi": "Feet",
+  "Mani": "Hands",
+  "<h3>Foto dei punti di applicazione</h3>": "<h3>Application point photos</h3>",
+  "Scegli la zona del corpo e tocca una foto per ingrandirla.": "Choose the body area and tap a photo to enlarge it.",
+  "Zona del corpo": "Body area",
 });
