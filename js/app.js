@@ -651,6 +651,14 @@
     if (!b || !box || !box._list) return;
     ptArea = b.dataset.ptArea; box.innerHTML = pointPhotosHtml(box._list);
   });
+  // Video riservati ai dispositivi a noleggio professionale (non passano da Airtable)
+  const PRO_VIDEOS = [
+    { id: 'pro-msd', title: 'Protocollo MSD – Modulazione segmentaria del dolore', title_en: 'MSD protocol – Segmental pain modulation', cat: 'pro', order: 1,
+      url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/c583761f-b334-4d83-b476-ce4d6e5e5c38.mp4', thumb: 'img/video-msd.jpg', link: '#/pro/msd' },
+  ];
+  const isProUser = () => !!(window.EqPro && window.EqPro.isPro());
+  const proVideos = () => (isProUser() ? PRO_VIDEOS.map((v) => Object.assign({}, v, { title: (window.LANG === 'en' && v.title_en) || v.title })) : []);
+  window.EqProVideos = { list: proVideos, card: (id) => { const v = proVideos().find((x) => x.id === id); return v ? vcard(v) : ''; } };
   function renderVideos() {
     setBack(true);
     app.innerHTML = T('<div class="detail-head"><div class="eyebrow">Impara a usare Equistasi</div><h1>Video <span class="hl">tutorial</span></h1>') +
@@ -671,6 +679,8 @@
       });
       let h = '';
       h += tutCard;
+      const pv = proVideos();
+      if (pv.length) h += '<div class="card"><h3>' + T('Per il professionista') + ' <span class="small muted" style="font-weight:400">· ' + T('riservati al noleggio professionale') + '</span></h3><div class="vgrid">' + pv.map((v) => vcard(v)).join('') + '</div></div>';
       if (general.length) h += T('<div class="card"><h3>Guide all’applicazione</h3><div class="vgrid">') + general.map((v) => vcard(v)).join('') + '</div></div>';
       if (groups.size) {
         const keys = [...groups.keys()].sort((a, b) => (groups.get(b).m ? 1 : 0) - (groups.get(a).m ? 1 : 0) || a.localeCompare(b));
@@ -688,13 +698,14 @@
     setBack(true);
     app.innerHTML = T('<p class="muted small">Caricamento…</p>');
     loadAllVideos().then((list) => {
-      const v = (list || []).find((x) => x.id === id);
+      const v = proVideos().find((x) => x.id === id) || (list || []).find((x) => x.id === id);
       if (!v) { app.innerHTML = '<div class="card">' + VIDEO_OFF + '</div>'; return; }
-      const m = muscleOf(v);
+      const m = v.cat === 'pro' ? null : muscleOf(v);
       app.innerHTML = T('<div class="detail-head"><div class="eyebrow">Video tutorial</div><h1>') + esc(m ? m.name : v.title) + '</h1>' +
         (m ? '<p class="latin">' + esc(v.title) + '</p>' : '<div style="height:12px"></div>') + '</div>' +
         '<div class="player portrait" id="player">' + embed(v) + '</div>' +
         (m ? '<a class="btn" style="margin-top:14px" href="#/m/' + m.id + T('">Vedi la mappa del trigger point ›</a>') : '') +
+        (v.link ? '<a class="btn primary" style="margin-top:14px" href="' + v.link + '">' + T('Leggi il protocollo ›') + '</a>' : '') +
         T(' <a class="btn" style="margin-top:14px" href="#/video">Tutti i video</a>');
       fitPlayer(document.getElementById('player'), v);
     });

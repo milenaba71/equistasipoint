@@ -387,4 +387,7 @@ window.I18N_EN = Object.assign(window.I18N_EN || {}, {
   "<h3>Foto dei punti di applicazione</h3>": "<h3>Application point photos</h3>",
   "Scegli la zona del corpo e tocca una foto per ingrandirla.": "Choose the body area and tap a photo to enlarge it.",
   "Zona del corpo": "Body area",
+  "Per il professionista": "For the professional",
+  "riservati al noleggio professionale": "reserved for professional rental devices",
+  "Leggi il protocollo ›": "Read the protocol ›",
 });
