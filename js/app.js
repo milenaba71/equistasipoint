@@ -554,7 +554,7 @@
     const appPs = window.APP_PROTOCOLS || [];
     app.innerHTML = '<div class="detail-head"><div class="eyebrow">' + T('Professionista') + '</div><h1>' + T('Protocolli') + '</h1>' +
       '<p class="small muted" style="margin:6px 0 0">' + T('Tutti i protocolli Equistasi, per ogni tipo di paziente.') + '</p></div>' +
-      (window.EqRationale ? window.EqRationale.cardHtml() : '') +
+      (window.EqPaths ? window.EqPaths.cardHtml() : window.EqRationale ? window.EqRationale.cardHtml() : '') +
       (appPs.length ? '<h2 class="sec-title">' + T('Protocolli nell’app') + '</h2>' + appPs.map((x) => '<a class="card pcard" href="#/protocollo/' + x.id + '">' +
         '<img src="' + esc(x.thumb || x.img) + '" alt="" loading="lazy" />' + T('<span><span class="eyebrow">Protocollo</span><b>') + esc(x.title) + '</b><span class="small muted">' + esc(x.subtitle) + '</span></span>' +
         '<span class="chev" aria-hidden="true">›</span></a>').join('') : '') +
@@ -918,6 +918,7 @@
     else if (page === 'test') { setBack(true); window.EqTests.render(app, arg); }
     else if (page === 'pro' && arg === 'protocolli') renderProProtocols();
     else if (page === 'pro' && arg === 'razionale' && window.EqRationale && window.EqPro && window.EqPro.isPro()) { setBack(true); window.EqRationale.render(app); }
+    else if (page === 'pro' && (arg === 'percorsi' || arg === 'msd') && window.EqPaths && window.EqPro && window.EqPro.isPro()) { setBack(true); if (arg === 'msd') window.EqPaths.renderMsd(app); else window.EqPaths.renderHub(app); }
     else if (page === 'pro') { setBack(true); window.EqPro.render(app, arg); }
     else if (page === 'postura') { setBack(true); window.EqPosture.render(app, arg, arg2, arg3); }
     else if (page === 'sedia' || page === 'beta') { setBack(true); window.EqChair.render(app, page === 'beta' ? 'beta' : arg); }
