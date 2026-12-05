@@ -1301,3 +1301,17 @@ body.popup-open { overflow: hidden; }
 .pt-card { margin: 0; background: var(--chip); border-radius: 14px; overflow: hidden; }
 .pt-card img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; display: block; cursor: zoom-in; background: #eef1fb; }
 .pt-card figcaption { padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 2px; font-size: .9rem; }
+.rz p { margin: 0 0 10px; line-height: 1.5; }
+.rz p:last-child { margin-bottom: 0; }
+.rz-key { font-weight: 700; color: var(--indigo, #23266f); }
+.rz-list { margin: 0 0 10px; padding-left: 20px; }
+.rz-list li { margin: 4px 0; line-height: 1.45; }
+.rz-phases { list-style: none; margin: 0; padding: 0; }
+.rz-phases li { background: var(--chip); border-radius: 12px; padding: 10px 12px; margin: 8px 0; }
+.rz-phases li b { display: block; margin-bottom: 4px; color: var(--indigo, #23266f); }
+.rz-flow { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: stretch; gap: 22px; }
+.rz-flow li { position: relative; background: var(--chip); border-radius: 12px; padding: 10px 12px; text-align: center; font-weight: 600; }
+.rz-flow li + li::before { content: '↓'; position: absolute; top: -21px; left: 50%; transform: translateX(-50%); color: var(--muted); font-weight: 400; }
+.rz-flow li.eq { background: var(--yellow, #FADC00); color: #23266f; }
+.rz-flow li.goal { background: #29235C; color: #fff; }
+.rz-bib th { font-weight: 600; }
