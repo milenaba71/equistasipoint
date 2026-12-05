@@ -80,6 +80,13 @@
       <label for="fem">Email</label><input type="email" id="fem" autocomplete="username" required />
       <div class="actions"><button class="primary">Mandami il link</button> <button type="button" id="forgot-back">Annulla</button></div>
       <p id="forgot-msg"></p>
+      <div id="paste-box" hidden style="margin-top:14px;border-top:1px solid var(--border);padding-top:12px">
+        <p style="margin:0 0 6px"><b>Il link non apre la pagina della nuova password?</b></p>
+        <p class="muted" style="margin:0 0 6px">Nell'email tieni premuto sul link (o clic con il tasto destro) e scegli <b>Copia link</b>, poi incollalo qui sotto. Se l'hai già aperto e vedi una pagina di errore, copia l'indirizzo di quella pagina e incollalo qui.</p>
+        <label for="paste">Link ricevuto</label><textarea id="paste" style="min-height:70px" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+        <div class="actions"><button type="button" class="primary" id="paste-go">Continua</button></div>
+        <p id="paste-msg"></p>
+      </div>
     </form>
     <form id="reset-f" hidden>
       <p class="muted">Scegli la nuova password (almeno 8 caratteri).</p>
@@ -399,7 +406,7 @@
   });
   // ── password dimenticata: email con link (Supabase), poi nuova password su questa pagina ──
   var show = function (id) { ['login-f', 'forgot-f', 'reset-f'].forEach(function (f) { $(f).hidden = f !== id; }); };
-  $('forgot').onclick = function (e) { e.preventDefault(); $('fem').value = $('em').value; $('forgot-msg').textContent = ''; show('forgot-f'); };
+  $('forgot').onclick = function (e) { e.preventDefault(); $('fem').value = $('em').value; $('forgot-msg').textContent = ''; $('paste-msg').textContent = ''; $('paste-box').hidden = false; show('forgot-f'); };
   $('forgot-back').onclick = function () { show('login-f'); };
   $('forgot-f').addEventListener('submit', async function (e) {
     e.preventDefault(); var m = $('forgot-msg'); m.className = 'muted'; m.textContent = 'Invio…';
@@ -409,14 +416,18 @@
       if (r.status === 429) throw new Error('Troppe richieste: riprova tra un\'ora.');
       if (!r.ok) throw new Error('Invio non riuscito.');
       m.className = 'okmsg'; m.textContent = 'Fatto. Se l\'email è abilitata, tra poco ricevi il link (guarda anche nello spam). Aprilo da questo computer o telefono.';
+      $('paste-box').hidden = false;
     } catch (err) { m.className = 'err'; m.textContent = err.message; }
   });
   // arrivo dal link dell'email: #access_token=...&refresh_token=...&type=recovery
   var hp = new URLSearchParams(location.hash.slice(1));
-  if (hp.get('type') === 'recovery' && hp.get('access_token')) {
-    saveSess({ at: hp.get('access_token'), rt: hp.get('refresh_token') || '', exp: Date.now() + (Number(hp.get('expires_in')) || 3600) * 1000, email: '' });
+  var resetBound = false;
+  // apre la pagina «nuova password» con la sessione temporanea del link
+  function enterReset(at, rt, secs) {
+    saveSess({ at: at, rt: rt || '', exp: Date.now() + (Number(secs) || 3600) * 1000, email: '' });
     history.replaceState(null, '', location.pathname);
-    $('login').hidden = false; $('panel').hidden = true; show('reset-f');
+    $('login').hidden = false; $('panel').hidden = true; show('reset-f'); $('reset-msg').textContent = '';
+    if (resetBound) return; resetBound = true;
     $('reset-f').addEventListener('submit', async function (e) {
       e.preventDefault(); var m = $('reset-msg');
       if ($('np1').value !== $('np2').value) { m.className = 'err'; m.textContent = 'Le due password non coincidono.'; return; }
@@ -428,6 +439,26 @@
         setTimeout(function () { show('login-f'); start(); }, 900);
       } catch (err) { m.className = 'err'; m.textContent = 'Non riuscito: ' + err.message + '. Chiedi un nuovo link.'; }
     });
+  }
+  // link incollato a mano: vale sia il link dell'email (…/verify?token=…) sia l'indirizzo della pagina di errore (…#access_token=…)
+  $('paste-go').onclick = async function () {
+    var m = $('paste-msg'); var t = $('paste').value.replace(/\s+/g, ''); m.className = 'err';
+    if (!t) { m.textContent = 'Incolla il link.'; return; }
+    var pick = function (name) { var x = t.match(new RegExp('[#?&]' + name + '=([^&#]+)')); return x ? decodeURIComponent(x[1]) : ''; };
+    var at = pick('access_token');
+    if (at) { $('paste').value = ''; enterReset(at, pick('refresh_token'), pick('expires_in')); return; }
+    var tok = pick('token') || pick('token_hash');
+    if (!tok) { m.textContent = 'Questo non sembra il link dell\'email: copialo di nuovo per intero.'; return; }
+    m.className = 'muted'; m.textContent = 'Controllo il link…';
+    try {
+      var r = await fetch(SB + '/auth/v1/verify', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'recovery', token_hash: tok }) });
+      var d = await r.json().catch(function () { return {}; });
+      if (!r.ok || !d.access_token) throw new Error('scaduto');
+      $('paste').value = ''; enterReset(d.access_token, d.refresh_token, d.expires_in);
+    } catch (err) { m.className = 'err'; m.textContent = 'Il link è scaduto o è già stato usato: chiedine uno nuovo con «Mandami il link» e incollalo senza aprirlo.'; }
+  };
+  if (hp.get('type') === 'recovery' && hp.get('access_token')) {
+    enterReset(hp.get('access_token'), hp.get('refresh_token'), hp.get('expires_in'));
   } else if (hp.get('error_description')) {
     history.replaceState(null, '', location.pathname);
     logout(); $('login-msg').textContent = 'Il link non è più valido: chiedine uno nuovo con «Password dimenticata?».';
