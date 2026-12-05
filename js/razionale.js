@@ -39,6 +39,12 @@
           ['Rivalutazione e adattamento', 'Ripetere gli stessi test con condizioni comparabili. Documentare la risposta, eventuali effetti indesiderati e la persistenza del beneficio. Modificare o sospendere l’applicazione se indicato.'],
         ], note: 'Misure consigliate: dolore (NRS 0–10), escursione attiva (gradi, se misurabile), qualità del gesto e compensi, capacità di svolgere il compito funzionale. Rivalutare anche senza dispositivo quando appropriato.' },
     ],
+    goalsH: 'Obiettivi funzionali', goalsP: 'L’applicazione di Equistasi®, associata alla rieducazione motoria, è orientata al perseguimento dei seguenti obiettivi, da verificare clinicamente:',
+    goals: ['Modulazione dell’informazione propriocettiva afferente.', 'Facilitazione del reclutamento muscolare funzionale.', 'Miglioramento della coordinazione tra agonisti, antagonisti e sinergici.', 'Riduzione dei compensi motori e delle co-contrazioni non funzionali.', 'Miglioramento del controllo motorio e della stabilità articolare.', 'Recupero progressivo dell’escursione articolare.', 'Rieducazione dello schema motorio fisiologico.', 'Riduzione della disabilità associata al dolore.'],
+    mechH: 'Meccanismo neurofisiologico di riferimento', mechP: 'Schema dell’ipotesi di lavoro.',
+    mech: ['Dolore o limitazione funzionale', 'Alterazione delle strategie motorie', 'Alterazione del reclutamento neuromuscolare', 'Compensi, co-contrazioni e rigidità', 'Stimolazione propriocettiva Equistasi®', 'Modulazione dell’informazione afferente', 'Integrazione sensomotoria', 'Associata alla rieducazione motoria attiva', 'Riorganizzazione dello schema motorio', 'Obiettivo funzionale da verificare clinicamente'],
+    endH: 'Principio conclusivo',
+    end: ['Il punto doloroso rappresenta la manifestazione clinica della disfunzione, ma non necessariamente la sua origine funzionale.', 'L’approccio propriocettivo-funzionale con Equistasi® propone di intervenire sul sistema di controllo del movimento, associando la stimolazione somatosensoriale alla rieducazione neuromuscolare.'],
     evN: '04 / Evidenze e limiti', evH: 'Fondamento scientifico', evSub: 'Bibliografia essenziale con collegamenti alle pubblicazioni originali.',
     refNotes: ['Modello di adattamento motorio in presenza di dolore.', 'Fisiologia delle afferenze propriocettive e del senso del movimento.', 'Studio pilota non controllato: variazioni delle HFO, non prova di attivazione muscolare selettiva.', 'Studio pilota randomizzato su 60 pazienti con dolore cronico; non valida il metodo FPF.'],
     limH: 'Limiti e sicurezza',
@@ -74,6 +80,12 @@
           ['Reassessment and adaptation', 'Repeat the same tests under comparable conditions. Document the response, any adverse effects and the persistence of the benefit. Modify or suspend the application if indicated.'],
         ], note: 'Suggested measures: pain (NRS 0–10), active range (degrees, if measurable), quality of movement and compensations, ability to perform the functional task. Reassess also without the device when appropriate.' },
     ],
+    goalsH: 'Functional goals', goalsP: 'The application of Equistasi®, combined with motor re-education, is aimed at the following goals, to be verified clinically:',
+    goals: ['Modulation of afferent proprioceptive information.', 'Facilitation of functional muscle recruitment.', 'Improved coordination between agonists, antagonists and synergists.', 'Reduction of motor compensations and non-functional co-contractions.', 'Improved motor control and joint stability.', 'Progressive recovery of range of motion.', 'Re-education of the physiological motor pattern.', 'Reduction of pain-related disability.'],
+    mechH: 'Reference neurophysiological mechanism', mechP: 'Diagram of the working hypothesis.',
+    mech: ['Pain or functional limitation', 'Altered motor strategies', 'Altered neuromuscular recruitment', 'Compensations, co-contractions and stiffness', 'Equistasi® proprioceptive stimulation', 'Modulation of afferent information', 'Sensorimotor integration', 'Combined with active motor re-education', 'Reorganisation of the motor pattern', 'Functional goal to be verified clinically'],
+    endH: 'Concluding principle',
+    end: ['The painful point is the clinical expression of the dysfunction, but not necessarily its functional origin.', 'The proprioceptive-functional approach with Equistasi® proposes acting on the movement control system, combining somatosensory stimulation with neuromuscular re-education.'],
     evN: '04 / Evidence and limits', evH: 'Scientific basis', evSub: 'Essential references with links to the original publications.',
     refNotes: ['Model of motor adaptation in the presence of pain.', 'Physiology of proprioceptive afferents and of the sense of movement.', 'Uncontrolled pilot study: changes in HFOs, not proof of selective muscle activation.', 'Randomised pilot study on 60 patients with chronic pain; it does not validate the FPF method.'],
     limH: 'Limits and safety',
@@ -88,10 +100,13 @@
     const t = L();
     app.innerHTML = '<div class="detail-head"><div class="eyebrow">' + esc(t.eyebrow) + '</div><h1>' + esc(t.title) + '</h1>' +
       '<p class="small muted" style="margin:6px 0 0">' + esc(t.lead) + '</p><p class="rz-rev">' + esc(t.rev) + '</p></div>' +
-      t.parts.map((s) => '<div class="card rz"><div class="eyebrow">' + esc(s.n) + '</div>' + (s.h ? '<h3>' + esc(s.h) + '</h3>' : '') + (s.sub ? '<p class="small muted">' + esc(s.sub) + '</p>' : '') +
+      t.parts.map((s, k) => '<div class="card rz"><div class="eyebrow">' + esc(s.n) + '</div>' + (s.h ? '<h3>' + esc(s.h) + '</h3>' : '') + (s.sub ? '<p class="small muted">' + esc(s.sub) + '</p>' : '') +
         (s.key ? '<p class="rz-key">' + esc(s.key) + '</p>' : '') + (s.blocks ? blocks(s.blocks) : '') +
         (s.steps ? '<ol class="rz-phases">' + s.steps.map(([h, p], i) => '<li><b><span class="rz-num">' + (i + 1) + '</span>' + esc(h) + '</b><p>' + esc(p) + '</p></li>').join('') + '</ol>' : '') +
-        (s.note ? '<div class="rz-note">' + esc(s.note) + '</div>' : '') + (s.foot ? '<p class="small muted">' + esc(s.foot) + '</p>' : '') + '</div>').join('') +
+        (s.note ? '<div class="rz-note">' + esc(s.note) + '</div>' : '') + (s.foot ? '<p class="small muted">' + esc(s.foot) + '</p>' : '') + '</div>' +
+        (k === 0 ? '<div class="card rz"><h3>' + esc(t.goalsH) + '</h3><p>' + esc(t.goalsP) + '</p><ul class="rz-list">' + t.goals.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' +
+          '<div class="card rz"><h3>' + esc(t.mechH) + '</h3><p class="small muted">' + esc(t.mechP) + '</p><ol class="rz-flow">' + t.mech.map((x, i) => '<li class="' + (i === 4 ? 'eq' : i === t.mech.length - 1 ? 'goal' : '') + '">' + esc(x) + '</li>').join('') + '</ol></div>' : '') +
+        (k === 2 ? '<div class="card rz"><h3>' + esc(t.endH) + '</h3>' + t.end.map((x) => '<p>' + esc(x) + '</p>').join('') + '</div>' : '')).join('') +
       '<div class="card rz"><div class="eyebrow">' + esc(t.evN) + '</div><h3>' + esc(t.evH) + '</h3><p class="small muted">' + esc(t.evSub) + '</p><ol class="rz-refs">' +
       REFS.map(([c, doi], i) => '<li><span>' + esc(c) + '</span><a href="https://doi.org/' + esc(doi) + '" target="_blank" rel="noopener">DOI: ' + esc(doi) + '</a><span class="small muted">' + esc(t.refNotes[i]) + '</span></li>').join('') + '</ol>' +
       '<h4>' + esc(t.limH) + '</h4><p>' + esc(t.lim) + '</p><div class="warn">' + esc(t.status) + '</div></div>' +
