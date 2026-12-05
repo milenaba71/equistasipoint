@@ -565,6 +565,8 @@
     app.innerHTML = head(T('Strumenti per il professionista'), T('Riservati ai dispositivi Equistasi a noleggio professionale.')) +
       (window.EqRemote ? window.EqRemote.cardHtml() : '') +
       '<div class="list">' +
+      // Academy (cartella academy/): nell'app per iPhone/Android la cartella non è inclusa, si apre il sito
+      tile(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() ? 'https://app.equistasi.com/academy/' : 'academy/', 'Academy', T('Percorso formativo Easy Start: teoria, ragionamento clinico, casi simulati e verifica'), svg('<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5M22 9v6"/>')) +
       tile('#/pro/protocolli', T('Protocolli'), T('Tutti i protocolli Equistasi, in app e in PDF'), svg('<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>')) +
       tile('#/pro/movimento', T('Analisi del movimento'), T('Gradi, ripetizioni, velocità e forza stimata di ginocchio e spalla'), svg('<path d="M4 20h16M4 20 16 6"/><path d="M10 20a6 6 0 0 0-2-4.5"/>')) +
       tile('#/pro/scolio', T('Scoliometro'), T('Rotazione del tronco (test di Adams)'), svg('<path d="M12 3c-3 4 3 6 0 9s3 5 0 9"/><path d="M6 12h12"/>')) +
