@@ -1315,3 +1315,12 @@ body.popup-open { overflow: hidden; }
 .rz-flow li.eq { background: var(--yellow, #FADC00); color: #23266f; }
 .rz-flow li.goal { background: #29235C; color: #fff; }
 .rz-bib th { font-weight: 600; }
+.rz h4 { margin: 14px 0 4px; color: var(--indigo, #23266f); }
+.rz-rev { display: inline-block; margin: 8px 0 0; font-size: .75rem; font-weight: 700; letter-spacing: .03em; background: rgba(250, 220, 0, .35); border-radius: 999px; padding: 3px 10px; }
+.rz-note { background: rgba(72, 140, 197, .14); border-radius: 12px; padding: 10px 12px; margin: 12px 0 0; font-size: .92rem; line-height: 1.45; }
+.rz-num { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #29235C; color: #fff; font-size: .8rem; margin-right: 8px; }
+.rz-phases li b { display: flex; align-items: center; }
+.rz-refs { margin: 0 0 6px; padding-left: 22px; }
+.rz-refs li { margin: 10px 0; line-height: 1.4; }
+.rz-refs li > * { display: block; }
+.rz-refs a { color: var(--blue, #1D71B8); font-weight: 600; word-break: break-all; margin: 2px 0; }
