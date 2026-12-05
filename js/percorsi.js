@@ -180,6 +180,7 @@
     const t = en() ? MSD_EN : MSD_IT;
     app.innerHTML = '<div class="detail-head"><div class="eyebrow">' + esc(t.eyebrow) + '</div><h1>' + esc(t.title) + '</h1>' +
       '<p class="small muted" style="margin:6px 0 0">' + esc(t.lead) + '</p><p class="rz-rev">' + esc(t.rev) + '</p></div>' +
+      (window.EqProVideos && window.EqProVideos.card('pro-msd') ? '<div class="card rz"><h3>' + (en() ? 'Video of the protocol' : 'Video del protocollo') + '</h3><div class="vgrid">' + window.EqProVideos.card('pro-msd') + '</div></div>' : '') +
       t.sections.map(([h, bl]) => '<div class="card rz"><h3>' + esc(h) + '</h3>' + bl.map(block).join('') + '</div>').join('') +
       '<div class="card rz"><h3>' + esc(t.mechH) + '</h3><ol class="rz-flow">' + t.mech.map((x, i) => '<li class="' + (i === 0 ? 'eq' : i === t.mech.length - 1 ? 'goal' : '') + '">' + esc(x) + '</li>').join('') + '</ol><p class="small muted" style="margin-top:10px">' + esc(t.mechNote) + '</p></div>' +
       '<div class="card rz"><h3>' + esc(t.bibH) + '</h3><div class="pz-table-wrap"><table class="pz-table rz-bib"><thead><tr><th>' + esc(t.bibA) + '</th><th>' + esc(t.bibB) + '</th></tr></thead><tbody>' +
