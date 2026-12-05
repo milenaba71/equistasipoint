@@ -84,7 +84,7 @@
         <p style="margin:0 0 6px"><b>Il link non apre la pagina della nuova password?</b></p>
         <p class="muted" style="margin:0 0 6px">Nell'email tieni premuto sul link (o clic con il tasto destro) e scegli <b>Copia link</b>, poi incollalo qui sotto. Se l'hai già aperto e vedi una pagina di errore, copia l'indirizzo di quella pagina e incollalo qui.</p>
         <label for="paste">Link ricevuto</label><textarea id="paste" style="min-height:70px" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
-        <div class="actions"><button type="button" class="primary" id="paste-go">Continua</button></div>
+        <div class="actions"><button type="button" id="paste-clip">📋 Incolla</button> <button type="button" class="primary" id="paste-go">Continua</button></div>
         <p id="paste-msg"></p>
       </div>
     </form>
@@ -441,6 +441,10 @@
     });
   }
   // link incollato a mano: vale sia il link dell'email (…/verify?token=…) sia l'indirizzo della pagina di errore (…#access_token=…)
+  $('paste-clip').onclick = async function () {
+    try { var c = await navigator.clipboard.readText(); if (c) { $('paste').value = c; $('paste-msg').textContent = ''; $('paste-go').click(); return; } } catch (e) { /* permesso negato */ }
+    $('paste-msg').className = 'muted'; $('paste-msg').textContent = 'Tieni premuto nel riquadro qui sopra e scegli «Incolla».'; $('paste').focus();
+  };
   $('paste-go').onclick = async function () {
     var m = $('paste-msg'); var t = $('paste').value.replace(/\s+/g, ''); m.className = 'err';
     if (!t) { m.textContent = 'Incolla il link.'; return; }
