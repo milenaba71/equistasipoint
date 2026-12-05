@@ -22,7 +22,7 @@ Mappe basate su Travell, Simons & Simons, *Myofascial Pain and Dysfunction: The 
 Nella cartella [`elvy/`](elvy/README.md) c'è **Elvy**, l'app per lo sport: test di equilibrio, salti, corsa, core, reazione e mobilità con l'accelerometro del telefono, con e senza Elvy. Si apre su `/elvy/`.
 
 ## Academy (professionisti)
-Nella cartella `academy/` c'è **Equistasi Academy**, il percorso formativo per fisioterapisti. Primo corso: **Easy Start** (10 moduli, casi simulati, verifica finale). Si apre su `/academy/` ed è collegata da *Strumenti per il professionista*. Pagina unica, senza dipendenze né database: i progressi restano nel browser. Contenuti in revisione 0.1, da approvare dal responsabile clinico e regolatorio; la pagina non è indicizzata dai motori di ricerca.
+Nella cartella `academy/` c'è **Equistasi Academy**, il percorso formativo per fisioterapisti. Primo corso: **Easy Start** (11 moduli, con i protocolli completi FPF, MSD e la procedura per pazienti neurologici, casi simulati, verifica finale; PDF in `academy/pdf/`). Si apre su `/academy/` ed è collegata da *Strumenti per il professionista*. Pagina unica, senza dipendenze né database: i progressi restano nel browser. Contenuti in revisione 0.1, da approvare dal responsabile clinico e regolatorio; la pagina non è indicizzata dai motori di ricerca.
 
 ## Struttura
 | File | Contenuto |
