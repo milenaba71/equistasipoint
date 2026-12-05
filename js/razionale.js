@@ -50,7 +50,7 @@
     limH: 'Limiti e sicurezza',
     lim: 'Non è dimostrato che questo specifico algoritmo di posizionamento migliori selettivamente il reclutamento o riprogrammi stabilmente il movimento. Un miglioramento immediato non prova una modifica duratura dello schema motorio. In caso di trauma, sospetta lesione strutturale, deficit neurologici nuovi o progressivi, febbre o altri segnali d’allarme, sospendere e richiedere valutazione appropriata.',
     status: 'Stato del documento: proposta tecnico-scientifica da validare clinicamente e verificare rispetto alla destinazione d’uso, alle istruzioni d’uso e alla documentazione regolatoria.',
-    back: 'Tutti i protocolli', cardT: 'Razionale scientifico di Equistasi®', cardS: 'Facilitazione propriocettiva funzionale (FPF): razionale, selezione dei punti, percorso in 5 passi, evidenze e limiti',
+    back: 'I due percorsi', cardT: 'Razionale scientifico di Equistasi®', cardS: 'Facilitazione propriocettiva funzionale (FPF): razionale, selezione dei punti, percorso in 5 passi, evidenze e limiti',
   };
   const EN = {
     eyebrow: 'Professional area · Scientific rationale', title: 'Functional proprioceptive facilitation',
@@ -91,7 +91,7 @@
     limH: 'Limits and safety',
     lim: 'It has not been demonstrated that this specific placement algorithm selectively improves recruitment or stably reprograms movement. An immediate improvement does not prove a lasting change in the motor pattern. In case of trauma, suspected structural lesion, new or progressive neurological deficits, fever or other red flags, stop and request appropriate assessment.',
     status: 'Document status: technical-scientific proposal to be clinically validated and checked against the intended use, the instructions for use and the regulatory documentation.',
-    back: 'All protocols', cardT: 'Scientific rationale of Equistasi®', cardS: 'Functional proprioceptive facilitation (FPF): rationale, selection of points, 5-step pathway, evidence and limits',
+    back: 'The two pathways', cardT: 'Scientific rationale of Equistasi®', cardS: 'Functional proprioceptive facilitation (FPF): rationale, selection of points, 5-step pathway, evidence and limits',
   };
   const L = () => (window.LANG === 'en' ? EN : IT);
   const blocks = (a) => a.map(([h, p]) => '<h4>' + esc(h) + '</h4><p>' + esc(p) + '</p>').join('');
@@ -110,7 +110,7 @@
       '<div class="card rz"><div class="eyebrow">' + esc(t.evN) + '</div><h3>' + esc(t.evH) + '</h3><p class="small muted">' + esc(t.evSub) + '</p><ol class="rz-refs">' +
       REFS.map(([c, doi], i) => '<li><span>' + esc(c) + '</span><a href="https://doi.org/' + esc(doi) + '" target="_blank" rel="noopener">DOI: ' + esc(doi) + '</a><span class="small muted">' + esc(t.refNotes[i]) + '</span></li>').join('') + '</ol>' +
       '<h4>' + esc(t.limH) + '</h4><p>' + esc(t.lim) + '</p><div class="warn">' + esc(t.status) + '</div></div>' +
-      '<div class="btn-col"><a class="btn primary" href="#/pdf" data-pdf="' + PDF + '" data-title="' + esc(t.pdfTitle) + '">📄 ' + esc(t.pdf) + '</a><a class="btn" href="#/pro/protocolli">‹ ' + esc(t.back) + '</a></div>';
+      '<div class="btn-col"><a class="btn primary" href="#/pdf" data-pdf="' + PDF + '" data-title="' + esc(t.pdfTitle) + '">📄 ' + esc(t.pdf) + '</a><a class="btn" href="#/pro/percorsi">‹ ' + esc(t.back) + '</a></div>';
   }
   const cardHtml = () => { const t = L(); return '<a class="card vpromo rz-card" href="#/pro/razionale"><span class="vpromo-ico pz-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M8 15h8"/></svg></span>' +
     '<span><b>' + esc(t.cardT) + '</b><br><span class="small muted">' + esc(t.cardS) + '</span></span><span class="chev" aria-hidden="true">›</span></a>'; };
