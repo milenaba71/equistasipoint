@@ -547,6 +547,16 @@
   const PRO_DOCS = [
     { url: 'docs/Equistasi_Procedura_Neurologica_IT.pdf', title: 'Procedura di applicazione · Pazienti neurologici', subtitle: 'Checklist operativa per il medico · Parkinson, sclerosi multipla, atassie · v1.0 11/2026', lang: 'it' },
   ];
+  /* Equistasi® Academy · Easy Start: schede PDF dei protocolli dei video Academy (cartella docs/academy/, create da tools/protocolli/academy.py) */
+  const ACADEMY_DOCS = [
+    { url: 'docs/academy/Equistasi_Academy_MSD_IT.pdf', title: 'Protocollo MSD · Modulazione segmentaria del dolore', subtitle: 'Approccio metamerico e dermatomerico · Rev. 1 12/2026', lang: 'it' },
+    { url: 'docs/academy/Equistasi_Academy_FPF_IT.pdf', title: 'Protocollo FPF · Facilitazione propriocettiva funzionale', subtitle: 'Riprogrammazione dello schema motorio · Rev. 1 12/2026', lang: 'it' },
+    { url: 'docs/academy/Equistasi_Academy_FPF_Ginocchio_IT.pdf', title: 'Protocollo FPF · Caso clinico: dolore al ginocchio', subtitle: 'Muscolo, tendine, punto doloroso · Rev. 1 12/2026', lang: 'it' },
+    { url: 'docs/academy/Equistasi_Academy_FPF_Muscolo_Tendine_Entesi_IT.pdf', title: 'Protocollo FPF · Muscolo, tendine ed entesi', subtitle: 'Razionale scientifico della scelta applicativa · Rev. 1 12/2026', lang: 'it' },
+    { url: 'docs/academy/Equistasi_Academy_MTP_IT.pdf', title: 'Protocollo MTP · Modulazione dei trigger point miofasciali', subtitle: 'Individua, stimola, rivaluta · Rev. 1 12/2026', lang: 'it' },
+  ];
+  const docLinks = (list) => list.map((x) => '<a class="proto" href="#/pdf" data-pdf="' + esc(x.url) + '" data-title="' + esc(x.title) + T('"><span class="pdf" aria-hidden="true">PDF</span>') +
+    '<span><b>' + esc(x.title) + '</b><span class="small muted">' + esc(x.subtitle) + (window.LANG === 'en' && x.lang === 'it' ? ' · ' + T('in italiano') : '') + '</span></span><span class="chev" aria-hidden="true">›</span></a>').join('');
   /* Strumenti per il professionista → Protocolli: tutti i protocolli, per ogni profilo (app e PDF) */
   function renderProProtocols() {
     setBack(true);
@@ -557,8 +567,8 @@
       (appPs.length ? '<h2 class="sec-title">' + T('Protocolli nell’app') + '</h2>' + appPs.map((x) => '<a class="card pcard" href="#/protocollo/' + x.id + '">' +
         '<img src="' + esc(x.thumb || x.img) + '" alt="" loading="lazy" />' + T('<span><span class="eyebrow">Protocollo</span><b>') + esc(x.title) + '</b><span class="small muted">' + esc(x.subtitle) + '</span></span>' +
         '<span class="chev" aria-hidden="true">›</span></a>').join('') : '') +
-      '<div class="card"><h3>' + T('Procedure per il professionista') + '</h3>' + PRO_DOCS.map((x) => '<a class="proto" href="#/pdf" data-pdf="' + esc(x.url) + '" data-title="' + esc(x.title) + T('"><span class="pdf" aria-hidden="true">PDF</span>') +
-        '<span><b>' + esc(x.title) + '</b><span class="small muted">' + esc(x.subtitle) + (window.LANG === 'en' && x.lang === 'it' ? ' · ' + T('in italiano') : '') + '</span></span><span class="chev" aria-hidden="true">›</span></a>').join('') + '</div>' +
+      '<div class="card"><h3>' + T('Equistasi® Academy · Easy Start') + '</h3><p class="small muted" style="margin:0 0 8px">' + T('Le schede in PDF dei protocolli dei video Academy.') + '</p>' + docLinks(ACADEMY_DOCS) + '</div>' +
+      '<div class="card"><h3>' + T('Procedure per il professionista') + '</h3>' + docLinks(PRO_DOCS) + '</div>' +
       '<div class="card"><h3>' + T('Protocolli in PDF') + '</h3><div id="pro-protos"><p class="muted small" style="margin:0">' + T('Caricamento…') + '</p></div></div>';
     loadContent().then((c) => {
       const box = document.getElementById('pro-protos'); if (!box) return;

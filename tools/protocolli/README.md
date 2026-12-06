@@ -18,3 +18,10 @@ La mappa dei dermatomeri (`fig_dermatomi.jpg`) è la tavola fornita da Equistasi
 `pro.py` crea `pro-dolore-it.html` (dolore muscoloscheletrico cronico, per fisioterapisti); `pro_pdf.js` lo converte in PDF A4 a impaginazione
 continua con intestazione e numero di pagina: `PW=<percorso playwright> CHROMIUM=<chromium> node pro_pdf.js pro-dolore-it.html protocollo.pdf`.
 Usa anche `fig_knee_meta.jpg` (creata da `figs.py`). Il PDF non è pubblicato nell'app (che contiene solo materiale per i pazienti).
+
+## Schede Equistasi® Academy · Easy Start (professionisti)
+
+`academy.py` crea `academy-<id>.html` (MSD, FPF, FPF ginocchio, FPF muscolo-tendine-entesi, MTP) con i testi dei video Academy e lo stile di `pro.py`.
+Servono `logo.png` e la cartella `img/` con le tavole dei video (`msd_*`, `fpf_*`, `gin_*`, `ent_*`, `mtp_*`). PDF:
+`HEADER="EQUISTASI® ACADEMY · EASY START · PROTOCOLLO MTP" REV="Rev. 1 – dicembre 2026" node pro_pdf.js academy-mtp.html out.pdf`.
+I PDF sono in `docs/academy/` e compaiono nell'app in Strumenti per il professionista › Protocolli.

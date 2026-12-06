@@ -1,0 +1,198 @@
+"""Schede dei protocolli Equistasi(R) Academy - Easy Start (per professionisti sanitari).
+
+Crea academy-<id>.html (stesso stile di pro.py); il PDF si crea con pro_pdf.js:
+  HEADER="EQUISTASI® ACADEMY · EASY START · PROTOCOLLO FPF" REV="Rev. 1 – dicembre 2026" \
+  node pro_pdf.js academy-fpf.html ../../docs/academy/Equistasi_Academy_FPF_IT.pdf
+Accanto all'HTML servono logo.png e la cartella img/ con le tavole dei video Academy (msd_*, fpf_*, gin_*, ent_*, mtp_*).
+I testi seguono i brief dei video Academy: nessun risultato terapeutico garantito, ipotesi da validare clinicamente.
+"""
+from pro import CSS
+
+EXTRA = """
+.figs { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; margin: 3mm 0; }
+.figs .fig { margin: 0; }
+.figs .fig img { height: 42mm; object-fit: cover; background: #fff; }
+.fig.w img { height: 56mm; object-fit: cover; background: #fff; }
+.refs { font-size: 8.4pt; color: #555772; }
+"""
+
+
+def fig(src, cap, wide=False):
+    return f'<figure class="fig{" w" if wide else ""}"><img src="img/{src}.jpg" alt=""><figcaption>{cap}</figcaption></figure>'
+
+
+def figs(*items):
+    return '<div class="figs">' + ''.join(fig(s, c) for s, c in items) + '</div>'
+
+
+def page(title, sub, kicker, meta, body, final, refs=''):
+    m = ''.join(f'<div><b>{k}</b> {v}</div>' for k, v in meta)
+    return f"""<!doctype html><html lang="it"><head><meta charset="utf-8"><title>{title}</title>
+<style>{CSS}{EXTRA}</style></head><body>
+<div class="cover"><div class="k">{kicker}</div><h1>{title}</h1><p class="sub">{sub}</p><div class="meta">{m}</div></div>
+{body}
+<div class="final">{final}{('<p class="refs"><b>Riferimenti:</b> ' + refs + '</p>') if refs else ''}
+<p><b>Materiale formativo riservato ai professionisti sanitari.</b> Equistasi® è un dispositivo meccanico passivo: non emette luce né impulsi elettrici.
+Le indicazioni vanno personalizzate sulla base della valutazione clinica e delle istruzioni d’uso del dispositivo.
+Le immagini sono rappresentazioni didattiche schematiche.</p></div>
+</body></html>"""
+
+
+def h2(n, t):
+    return f'<h2><span class="n">{n}</span>{t}</h2>'
+
+
+K = 'Equistasi® Academy · Easy Start'
+
+DOCS = {}
+
+# ───────────── MSD ─────────────
+DOCS['msd'] = page(
+    'Protocollo <span>MSD</span> – Modulazione segmentaria del dolore',
+    'Approccio metamerico e dermatomerico',
+    K,
+    [('Destinatari:', 'medici, fisioterapisti e professionisti della riabilitazione.'),
+     ('Obiettivo:', 'favorire la modulazione dell’informazione dolorosa quando il dolore è il principale ostacolo al movimento, prima della rieducazione motoria.'),
+     ('Dispositivi:', '2 – sede vertebrale e territorio dermatomerico correlato.')],
+    h2(1, 'Razionale neurofisiologico') +
+    '<p>La stimolazione somatosensoriale può influenzare l’elaborazione dell’informazione nocicettiva attraverso meccanismi di modulazione spinale e sovraspinale '
+    '(modulazione somatosensoriale – <i>gate control</i>). Questo rappresenta il razionale neurofisiologico dell’approccio segmentario.</p>' +
+    figs(('msd_1', 'Integrazione schematica delle afferenze nel corno posteriore del midollo spinale'),
+         ('msd_2', 'Territorio dermatomerico correlato al livello vertebrale')) +
+    h2(2, 'Procedura') +
+    '<ol class="steps">'
+    '<li><span><b>Valutazione del dolore.</b> Distribuzione del dolore, limitazione del movimento, intensità (NRS).</span></li>'
+    '<li><span><b>Identificazione del livello vertebrale.</b> Palpazione delicata e progressiva delle apofisi spinose, confrontando la sensibilità dei livelli potenzialmente correlati alla sintomatologia: si sceglie il livello più sensibile e neuroanatomicamente compatibile.</span></li>'
+    '<li><span><b>1° dispositivo – sede vertebrale.</b> Sulla proiezione cutanea del livello vertebrale selezionato.</span></li>'
+    '<li><span><b>2° dispositivo – territorio dermatomerico.</b> Nel territorio periferico corrispondente, quando clinicamente appropriato.</span></li>'
+    '<li><span><b>Rivalutazione.</b> Intensità del dolore e capacità di movimento.</span></li>'
+    '</ol>' +
+    figs(('msd_3', 'Palpazione vertebrale'), ('msd_4', '1. Sede vertebrale')) +
+    '<div class="warn"><h3>Possibile sovrastimolazione</h3><p>In alcuni pazienti particolarmente sensibili può verificarsi un aumento del dolore, potenzialmente associato a una risposta eccessiva allo stimolo. '
+    '<b>Dolore in aumento: rimuovere immediatamente il dispositivo vertebrale</b> e monitorare il paziente. Secondo l’esperienza applicativa il fastidio può attenuarsi nell’arco di pochi minuti; '
+    'se persiste, sospendere completamente l’applicazione e rivalutare clinicamente il paziente.</p></div>' +
+    h2(3, 'Dopo la modulazione: protocollo FPF') +
+    '<p>Quando il dolore diventa maggiormente tollerabile, il professionista può passare alla facilitazione propriocettiva funzionale (FPF), selezionando i muscoli coinvolti nel movimento alterato '
+    'e associando il dispositivo alla rieducazione dello schema motorio.</p>'
+    '<div class="motto">MSD – MODULAZIONE DEL DOLORE › FPF – RECUPERO DELLA FUNZIONE</div>',
+    '<p>Schema applicativo orientativo riservato ai professionisti sanitari. Da personalizzare sulla base della valutazione clinica e delle istruzioni d’uso. Protocollo da sottoporre a validazione clinica.</p>')
+
+# ───────────── FPF ─────────────
+DOCS['fpf'] = page(
+    'Protocollo <span>FPF</span> – Facilitazione propriocettiva funzionale',
+    'Riprogrammazione dello schema motorio',
+    K,
+    [('Destinatari:', 'medici, fisioterapisti e professionisti della riabilitazione.'),
+     ('Principio:', 'selezionare le strutture muscolari funzionalmente rilevanti per il gesto alterato, indipendentemente dalla sola localizzazione del dolore.'),
+     ('Metodo:', 'VALUTA · INDIVIDUA · STIMOLA · RIEDUCA · RIVALUTA.')],
+    h2(1, 'Alterazione dello schema motorio') +
+    '<p>Il dolore e le disfunzioni neuromuscolari possono modificare le strategie di reclutamento muscolare, determinando co-contrazioni protettive, compensi e limitazioni funzionali del movimento. '
+    'Alcuni muscoli possono lavorare eccessivamente, mentre altri possono non contribuire adeguatamente al gesto. Non è detto quindi che si debba intervenire sul muscolo che fa male o su quello che appare più contratto: '
+    'occorre capire come il sistema nervoso sta organizzando quel movimento.</p>' +
+    figs(('fpf_1', 'Alterazione della coordinazione e compensi'), ('fpf_6', 'Informazione propriocettiva e controllo del movimento')) +
+    h2(2, 'Propriocezione e meccanismo Equistasi®') +
+    '<p>Le informazioni provenienti dai fusi neuromuscolari, dagli organi tendinei del Golgi e dai recettori cutanei e articolari contribuiscono all’integrazione sensomotoria e al controllo del movimento. '
+    'Equistasi®, attraverso la generazione autonoma di microvibrazioni meccaniche focali, fornisce uno stimolo somatosensoriale potenzialmente in grado di modulare l’elaborazione delle informazioni afferenti.</p>' +
+    figs(('fpf_2', 'Fuso neuromuscolare'), ('fpf_3', 'Organo tendineo del Golgi')) +
+    h2(3, 'Scelta delle sedi') +
+    '<p>Analisi biomeccanica e neuromuscolare del gesto alterato: individuare <b>agonisti, antagonisti, sinergici e stabilizzatori</b> e scegliere i distretti funzionalmente rilevanti in base alla valutazione del paziente. '
+    'Non è necessario applicare due dispositivi nello stesso distretto muscolare.</p>'
+    '<div class="key"><b>Esempio – rotazione cervicale limitata verso destra.</b> Si analizzano i muscoli che partecipano fisiologicamente alla rotazione: per esempio lo splenio della testa destro, '
+    'che contribuisce direttamente alla rotazione omolaterale, e il trapezio superiore, per il suo ruolo nel controllo cervico-scapolare. I punti non sono una configurazione obbligatoria.</div>' +
+    figs(('fpf_5', 'Distretti funzionalmente rilevanti nella rotazione cervicale'), ('fpf_4', 'Dispositivo Equistasi® nelle dimensioni reali')) +
+    h2(4, 'Rieducazione e rivalutazione') +
+    '<ol class="steps">'
+    '<li><span>Associare la stimolazione propriocettiva alla rieducazione del movimento: il paziente ripete il gesto lentamente, senza forzare, cercando di ridurre i compensi.</span></li>'
+    '<li><span>Rivalutare ampiezza articolare, fluidità del movimento, coordinazione ed eventuale variazione del dolore.</span></li>'
+    '<li><span>Lo stesso ragionamento vale per ogni distretto: cervicale, schiena, spalla, anca, ginocchio e caviglia.</span></li>'
+    '</ol>'
+    '<div class="motto">VALUTA · INDIVIDUA · STIMOLA · RIEDUCA · RIVALUTA</div>'
+    '<p class="lead">Il dispositivo fornisce lo stimolo. Il professionista guida il recupero funzionale.</p>',
+    '<p>Proposta tecnico-scientifica basata su un razionale neurofisiologico, da sottoporre a validazione clinica specifica. '
+    'Le rappresentazioni neurofisiologiche sono schematiche e non indicano un’attivazione muscolare selettiva dimostrata.</p>')
+
+# ───────────── FPF GINOCCHIO ─────────────
+DOCS['fpf-ginocchio'] = page(
+    'Protocollo <span>FPF</span> – Caso clinico: dolore al ginocchio',
+    'Muscolo · Tendine · Punto doloroso',
+    K,
+    [('Destinatari:', 'medici, fisioterapisti e professionisti della riabilitazione.'),
+     ('Dispositivi:', '3 – quadricipite femorale, tendine rotuleo, punto di massimo dolore.'),
+     ('Attenzione:', 'il tendine quadricipitale (sopra la rotula) non è una sede di questo schema; il tendine rotuleo è sotto la rotula.')],
+    h2(1, 'Il caso') +
+    '<p>In presenza di dolore al ginocchio, il sistema nervoso può modificare il reclutamento muscolare e le strategie di controllo articolare, alterando lo schema motorio.</p>' +
+    fig('gin_1', 'Flessione del ginocchio con regione dolorosa e limitazione del movimento', True) +
+    h2(2, 'Le tre sedi di applicazione') +
+    '<table><tr><th>Sede</th><th>Dove</th><th>Componente / razionale</th></tr>'
+    '<tr><td>1. Quadricipite femorale</td><td>Proiezione cutanea del ventre muscolare, terzo medio anteriore della coscia</td><td>Componente muscolare: stimolo propriocettivo al distretto responsabile del controllo dell’apparato estensore</td></tr>'
+    '<tr><td>2. Tendine rotuleo</td><td>Sotto il polo inferiore della rotula, tra rotula e tuberosità tibiale</td><td>Componente propriocettiva muscolo-tendinea: integra la stimolazione sensoriale dell’unità muscolo-tendinea</td></tr>'
+    '<tr><td>3. Punto di massimo dolore</td><td>Regione mediale o laterale individuata con la valutazione clinica</td><td>Componente sensoriale: contribuire alla modulazione dell’informazione nocicettiva locale</td></tr></table>' +
+    figs(('gin_2', '1. Quadricipite femorale'), ('gin_3', '2. Tendine rotuleo, sotto la rotula')) +
+    figs(('gin_4', '3. Punto di massimo dolore (esempio mediale)'), ('gin_5', 'Configurazione completa: tre dispositivi')) +
+    h2(3, 'Integrazione e riprogrammazione motoria') +
+    '<p>La configurazione integra la componente muscolare, tendinea e dolorosa. La stimolazione propriocettiva viene associata alla rieducazione del movimento '
+    '(flessione ed estensione controllate del ginocchio) e alla rivalutazione clinica. Non aggiungere ulteriori punti di applicazione.</p>'
+    '<div class="motto">MUSCOLO · TENDINE · PUNTO DOLOROSO</div>',
+    '<p>Schema applicativo derivato dall’esperienza professionale, da personalizzare e sottoporre a validazione clinica specifica. Nessun miglioramento terapeutico è da considerarsi garantito.</p>')
+
+# ───────────── FPF ENTESI ─────────────
+DOCS['fpf-entesi'] = page(
+    'Protocollo <span>FPF</span> – Muscolo, tendine ed entesi',
+    'Razionale scientifico della scelta applicativa',
+    K,
+    [('Destinatari:', 'professionisti sanitari.'),
+     ('Concetto chiave:', 'la scelta applicativa non riguarda soltanto il muscolo, ma anche la regione anatomica dell’unità muscolo-tendinea.'),
+     ('Esempio:', 'apparato estensore del ginocchio.')],
+    h2(1, 'L’unità muscolo-tendinea') +
+    '<p>Quattro regioni anatomiche con un diverso razionale applicativo: <b>ventre muscolare, giunzione muscolo-tendinea, tendine, entesi</b>. '
+    'L’entesi (interfaccia tendine-osso) non va confusa con la giunzione muscolo-tendinea (transizione fibre muscolari-tendine).</p>' +
+    fig('ent_1', 'Ventre muscolare (blu), giunzione muscolo-tendinea (verde acqua), tendine rotuleo, entesi sulla tuberosità tibiale (oro)', True) +
+    '<table><tr><th>Regione</th><th>Recettori / funzione</th><th>Razionale applicativo</th></tr>'
+    '<tr><td>Ventre muscolare</td><td>Fusi neuromuscolari: percezione della lunghezza e dell’allungamento muscolare</td><td>Reclutamento neuromuscolare e coordinazione</td></tr>'
+    '<tr><td>Giunzione muscolo-tendinea</td><td>Organi tendinei del Golgi, in serie rispetto alle fibre, afferenze Ib: percezione di tensione e forza</td><td>Tensione e forza</td></tr>'
+    '<tr><td>Tendine</td><td>Trasmette le forze muscolari e può veicolare lo stimolo meccanico all’unità muscolo-tendinea</td><td>Integrazione propriocettiva, informazione sensoriale articolare</td></tr>'
+    '<tr><td>Entesi</td><td>Interfaccia tra tendine e osso (tuberosità tibiale)</td><td>Sensibilità inserzionale: da valutare in relazione alla sensibilità locale e al dolore inserzionale</td></tr></table>' +
+    figs(('ent_2', 'Fusi neuromuscolari tra le fibre del ventre'), ('ent_3', 'Organi tendinei del Golgi e afferenze Ib')) +
+    figs(('ent_4', 'Entesi: transizione tendine-osso'), ('ent_5', 'Dispositivo sulla proiezione dell’inserzione')) +
+    h2(2, 'Integrazione funzionale') +
+    '<p>Schema derivato dall’esperienza applicativa, con tre dispositivi: <b>1.</b> quadricipite femorale, <b>2.</b> tendine rotuleo (sotto la rotula, distinto dal tendine quadricipitale sopra la rotula), '
+    '<b>3.</b> punto di massimo dolore, mediale oppure laterale; quindi movimento controllato di flessione ed estensione.</p>'
+    '<p>La scelta della sede dipende dall’obiettivo funzionale. Le differenti applicazioni rappresentano ipotesi di modulazione sensoriale da verificare mediante rivalutazione clinica, '
+    '<b>senza presumere una selettività recettoriale</b>: lo stimolo non è esclusivo dei fusi neuromuscolari o degli organi tendinei del Golgi.</p>' +
+    fig('ent_6', 'Tre dispositivi: quadricipite, tendine rotuleo, punto di massimo dolore', True) +
+    '<div class="motto">MUSCOLO · GIUNZIONE MUSCOLO-TENDINEA · TENDINE · ENTESI</div>'
+    '<p class="lead" style="text-align:center">«Una diversa sede anatomica, un diverso razionale applicativo.»</p>',
+    '<p>Razionale neurofisiologico e ipotesi applicative da sottoporre a validazione clinica specifica.</p>',
+    'Proske U, Gandevia SC, 2012; Lee et al., 2014; Alfonsi et al., 2015.')
+
+# ───────────── MTP ─────────────
+DOCS['mtp'] = page(
+    'Protocollo <span>MTP</span> – Modulazione dei trigger point miofasciali',
+    'Dall’identificazione del trigger point alla modulazione somatosensoriale e alla rivalutazione funzionale',
+    K,
+    [('Destinatari:', 'fisioterapisti e professionisti sanitari.'),
+     ('Sede:', 'proiezione cutanea del trigger point individuato con la palpazione.'),
+     ('Metodo:', 'INDIVIDUA · STIMOLA · RIVALUTA.')],
+    h2(1, 'Il trigger point miofasciale') +
+    '<p>Il trigger point miofasciale è una regione ipersensibile, generalmente localizzata all’interno di una banda muscolare tesa, associata a dolore locale o riferito. '
+    'Le alterazioni dell’attività neuromuscolare e la sensibilizzazione nocicettiva possono contribuire alla persistenza del dolore miofasciale e alla limitazione funzionale del movimento.</p>' +
+    figs(('mtp_1', 'Banda tesa e regione circoscritta di ipersensibilità'), ('mtp_2', 'Distribuzione del dolore riferito')) +
+    h2(2, 'Individuazione') +
+    '<p>L’identificazione avviene attraverso la valutazione palpatoria: ricercare la banda muscolare tesa e verificare la riproduzione della sintomatologia abituale del paziente '
+    '(palpazione – ipersensibilità – dolore riferito).</p>' +
+    h2(3, 'Applicazione di Equistasi®') +
+    '<p>Il dispositivo si applica sulla proiezione cutanea del trigger point. Attraverso la microvibrazione meccanica focale, l’applicazione propone di modulare l’elaborazione dell’informazione somatosensoriale e nocicettiva.</p>' +
+    figs(('mtp_3', 'Dispositivo sulla proiezione cutanea del trigger point'), ('mtp_4', 'Relazione tra dispositivo, cute e muscolo sottostante')) +
+    h2(4, 'Obiettivi funzionali e rivalutazione') +
+    '<div class="cats"><div class="cat"><span class="b">1</span><b>Modulazione della sensibilità dolorosa</b>locale</div>'
+    '<div class="cat"><span class="b">2</span><b>Controllo neuromuscolare</b>migliore tolleranza al movimento</div>'
+    '<div class="cat"><span class="b">3</span><b>Recupero funzionale</b>condizioni favorevoli alla rieducazione</div></div>' +
+    fig('mtp_5', 'Stimolazione sensoriale, controllo neuromuscolare e movimento', True) +
+    '<div class="motto">INDIVIDUA · STIMOLA · RIVALUTA</div>',
+    '<p>Proposta applicativa basata su un razionale neurofisiologico, da sottoporre a validazione clinica specifica. '
+    'La risoluzione del trigger point non è un effetto dimostrato del dispositivo.</p>')
+
+if __name__ == '__main__':
+    for k, v in DOCS.items():
+        open(f'academy-{k}.html', 'w', encoding='utf-8').write(v)
+        print('academy-' + k + '.html')
