@@ -218,7 +218,7 @@
       <span class="eyebrow">Equistasi Academy · Percorso professionale</span>
       <h1>Easy Start</h1>
       <p>Dalla conoscenza del dispositivo all’autonomia professionale.</p>
-      <div class="bar" role="progressbar" aria-label="Avanzamento del percorso" aria-valuemin="0" aria-valuemax="14" aria-valuenow="0"><div id="progress"></div></div>
+      <div class="bar" role="progressbar" aria-label="Avanzamento del percorso" aria-valuemin="0" aria-valuemax="15" aria-valuenow="0"><div id="progress"></div></div>
       <p class="progress-txt" id="progressText"></p>
       <small>La tecnologia è Equistasi. La competenza è la tua.</small>
     </section>
@@ -411,12 +411,31 @@ const modules = [
       ["Il dolore aumenta in modo significativo durante l'applicazione: cosa fai?", ["Aspetto con i dispositivi in sede", "Rimuovo subito i dispositivi e rivaluto", "Aggiungo un dispositivo"], 1, "Si rimuovono immediatamente e non si riprende prima della rivalutazione."],
       ["Quando il dolore è più tollerabile, qual è il passo successivo?", ["Rivaluto il movimento e considero la FPF", "Ripeto la MSD all'infinito", "Sospendo ogni valutazione"], 0, "MSD per il dolore, poi FPF per la rieducazione dello schema motorio."],
     ] },
-  { title: "Casi clinici interattivi", icon: "11", practice: true, cases: true, group: "Esperienza applicativa", desc: "Analisi del paziente, scelta del protocollo e ragionamento anatomico.",
+  { title: "Caso clinico FPF: dolore alla spalla", icon: "11", practice: true, group: "Esperienza applicativa", desc: "Dall'analisi biomeccanica ai punti: deltoide, scapola, processo coracoideo.",
+    video: "fpf-spalla",
+    basis: "Su cosa si basa: Protocollo FPF, metodo clinico Equistasi® · Caso clinico simulato, punti applicativi orientativi subordinati alla valutazione professionale",
+    lessons: [
+      ["Presentazione del caso", "Paziente con dolore alla spalla (NRS 4/10) e limitazione dell'abduzione attiva, ferma a 85°. Il dolore è tollerabile e il problema prevalente è il gesto: è il quadro in cui si ragiona con la FPF. Escludi i segnali di allarme e registra dolore e gradi di abduzione."],
+      ["Analisi biomeccanica", "Individua i muscoli coinvolti nel movimento alterato. Nell'abduzione lavorano insieme il deltoide, che produce il gesto, la cuffia dei rotatori, che controlla la testa dell'omero, e il trapezio, che con il dentato anteriore ruota e stabilizza la scapola. I punti si scelgono da questa analisi, non dalla sola sede del dolore."],
+      ["Primo punto: deltoide medio", "Il deltoide medio è un possibile distretto di applicazione per il suo ruolo nell'abduzione dell'omero: è l'agonista del gesto limitato."],
+      ["Secondo punto: punto scapolare, trapezio inferiore", "Il secondo punto è sulla scapola, in corrispondenza del trapezio inferiore, per il suo contributo alla stabilizzazione e al controllo della scapola durante l'elevazione del braccio."],
+      ["Terzo punto: processo coracoideo", "Il terzo punto è nella regione del processo coracoideo, tra pettorale e bicipite, in corrispondenza del punto doloroso alla pressione."],
+      ["Punto opzionale: dentato anteriore", "Il dentato anteriore può essere aggiunto per il suo ruolo nella rotazione superiore della scapola e nella coordinazione scapolo-omerale. È opzionale: lo decide il fisioterapista, se lo ritiene necessario dopo la valutazione. Usa sempre il numero minimo di dispositivi motivato dai test."],
+      ["Riprogrammazione dello schema motorio", "La stimolazione propriocettiva viene associata alla rieducazione motoria: movimento attivo, lento e controllato, senza forzare il dolore. La rivalutazione clinica, con le stesse misure dell'inizio (NRS e gradi di abduzione), dice se la scelta dei punti ha funzionato."],
+    ],
+    quiz: [
+      ["Da dove parte la scelta dei punti in questo caso?", ["Dall'analisi dei muscoli coinvolti nell'abduzione", "Solo dal punto più doloroso", "Da uno schema fisso uguale per tutti"], 0, "Deltoide, cuffia dei rotatori, trapezio: si parte dal gesto alterato."],
+      ["Perché il deltoide medio è il primo punto?", ["Per il suo ruolo nell'abduzione dell'omero", "Perché è il muscolo più grande", "Per la vicinanza alla colonna"], 0, "È l'agonista del gesto limitato."],
+      ["A cosa serve il punto scapolare sul trapezio inferiore?", ["Alla stabilizzazione e al controllo della scapola", "A modulare il dolore segmentario", "A niente"], 0, "Il controllo scapolare è parte del gesto di elevazione."],
+      ["Il dentato anteriore si applica sempre?", ["Sì, sempre", "No: è opzionale, se il fisioterapista lo ritiene necessario"], 1, "Ogni dispositivo va motivato dalla valutazione."],
+      ["Come verifichi il risultato?", ["Ripeto NRS e gradi di abduzione nelle stesse condizioni", "Chiedo solo se va meglio", "Aggiungo dispositivi"], 0, "La rivalutazione clinica con le stesse misure rende il risultato confrontabile."],
+    ] },
+  { title: "Casi clinici interattivi", icon: "12", practice: true, cases: true, group: "Esperienza applicativa", desc: "Analisi del paziente, scelta del protocollo e ragionamento anatomico.",
     lessons: [
       ["Esercitati sui casi", "Ci sono casi muscoloscheletrici e neurologici. Per ogni caso scegli il protocollo e il distretto anatomico da valutare. Le spiegazioni mostrano il ragionamento clinico atteso. I casi sono simulati: non inserire dati di pazienti reali."],
     ],
     quiz: [] },
-  { title: "Sicurezza e precauzioni", icon: "12", group: "Consolidamento", desc: "Precauzioni, reazioni indesiderate e vigilanza.",
+  { title: "Sicurezza e precauzioni", icon: "13", group: "Consolidamento", desc: "Precauzioni, reazioni indesiderate e vigilanza.",
     lessons: [
       ["Prima dell'uso", "Consulta le istruzioni d’uso aggiornate, verifica appropriatezza clinica, controindicazioni, integrità della cute e del dispositivo, informa il paziente e ottieni il consenso."],
       ["Durante l'uso", "Monitora la tollerabilità. In caso di aumento significativo del dolore, irritazione o nuovi sintomi interrompi e rimuovi i dispositivi. Rivaluta; se compaiono segni neurologici nuovi o dolore severo persistente, richiedi una tempestiva valutazione medica."],
@@ -427,7 +446,7 @@ const modules = [
       ["Dove verificare le controindicazioni?", ["Nelle istruzioni d’uso aggiornate", "Solo nei commenti online", "Nel quiz"], 0, "Le istruzioni ufficiali sono il riferimento."],
       ["Occorre registrare anche le reazioni sfavorevoli?", ["Sì", "No"], 0, "La vigilanza richiede documentazione appropriata."],
     ] },
-  { title: "Integra Equistasi nella seduta", icon: "13", group: "Consolidamento", desc: "Riabilitazione manuale e rieducazione motoria.",
+  { title: "Integra Equistasi nella seduta", icon: "14", group: "Consolidamento", desc: "Riabilitazione manuale e rieducazione motoria.",
     lessons: [
       ["Integra, non sostituire", "Il dispositivo affianca il programma riabilitativo, nel rispetto delle istruzioni d’uso. Il fisioterapista conserva la responsabilità delle scelte."],
       ["Cinque azioni", "Valuta, applica secondo le istruzioni d’uso, rivaluta, rieduca e misura. Ripeti il test iniziale e documenta anche l’assenza di benefici."],
@@ -437,7 +456,7 @@ const modules = [
       ["Equistasi sostituisce il trattamento manuale?", ["Sì", "No"], 1, "È uno strumento integrativo."],
       ["La risposta assente va documentata?", ["Sì", "No"], 0, "Anche la mancata risposta è informativa."],
     ] },
-  { title: "Verifica delle competenze", icon: "14", group: "Autonomia professionale", desc: "Test teorico, valutazione pratica e completamento.",
+  { title: "Verifica delle competenze", icon: "15", group: "Autonomia professionale", desc: "Test teorico, valutazione pratica e completamento.",
     lessons: [
       ["Verifica teorica", "Ripassa i principi di propriocezione, lettura del movimento, valutazione segmentaria e sicurezza."],
       ["Valutazione pratica", "Il percorso si completa con la verifica pratica insieme a un tutor qualificato. La formazione Easy Start non attribuisce crediti ECM né titoli abilitanti."],
@@ -487,8 +506,8 @@ const cases = [
 ];
 // PDF dei protocolli completi, nella cartella academy/pdf/
 const PDF_BASE = "pdf/";
-const KEY = "eq-academy-easy-start-v4";
-// v2: aggiunto il modulo MTP in quarta posizione; v3: aggiunto il caso clinico FPF in nona posizione; v4: il caso clinico MSD in decima.
+const KEY = "eq-academy-easy-start-v5";
+// v2: aggiunto il modulo MTP in quarta posizione; v3: aggiunto il caso clinico FPF in nona posizione; v4: il caso clinico MSD in decima; v5: il caso FPF spalla in undicesima.
 // I progressi salvati con le versioni precedenti scalano di conseguenza; il test finale va rifatto.
 try {
   if (!localStorage.getItem(KEY)) {
@@ -499,10 +518,9 @@ try {
     };
     let st = null;
     const old = (v) => { const o = JSON.parse(localStorage.getItem("eq-academy-easy-start-v" + v)); return o && Array.isArray(o.done) ? o : null; };
-    const v3 = old(3), v2 = old(2), v1 = old(1);
-    if (v3) st = move(v3, 9, 12);
-    else if (v2) st = move(move(v2, 8, 11), 9, 12);
-    else if (v1) st = move(move(move(v1, 3, 10), 8, 11), 9, 12);
+    // per ogni versione: [posizione del modulo aggiunto, indice del test finale di allora]
+    const steps = { 1: [3, 10], 2: [8, 11], 3: [9, 12], 4: [10, 13] };
+    for (let v = 4; v >= 1 && !st; v--) { const o = old(v); if (o) { st = o; for (let k = v; k <= 4; k++) st = move(st, steps[k][0], steps[k][1]); } }
     if (st) localStorage.setItem(KEY, JSON.stringify(st));
   }
 } catch (e) { /* nessun progresso precedente */ }
@@ -617,7 +635,7 @@ function sourcesList(keys) {
   return ul;
 }
 // Video dei protocolli (gli stessi dell'area professionisti dell'app)
-const protocolVideos = {"msd-ginocchio": ["https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/47bfe669-4853-4724-932e-c46c010c6868.mp4", "../img/video-msd-ginocchio.jpg"], "fpf-ginocchio": ["https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/59a91765-38c2-46d2-b1f1-ee3c664c8919.mp4", "../img/video-fpf-ginocchio.jpg"], "fpf": ["https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/98289a59-7d6a-4d07-adf5-2afa1a89ce0b.mp4", "../img/video-fpf.jpg"], "msd": ["https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/c583761f-b334-4d83-b476-ce4d6e5e5c38.mp4", "../img/video-msd.jpg"], "mtp": ["https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/f84cd52d-eea1-4562-88ec-9b32f3353482.mp4", "../img/video-mtp.jpg"]};
+const protocolVideos = {"fpf-spalla": ["https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/a36d923c-5ced-43e0-a574-cf3a611e8687.mp4", "../img/video-fpf-spalla.jpg"], "msd-ginocchio": ["https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/47bfe669-4853-4724-932e-c46c010c6868.mp4", "../img/video-msd-ginocchio.jpg"], "fpf-ginocchio": ["https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/59a91765-38c2-46d2-b1f1-ee3c664c8919.mp4", "../img/video-fpf-ginocchio.jpg"], "fpf": ["https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/98289a59-7d6a-4d07-adf5-2afa1a89ce0b.mp4", "../img/video-fpf.jpg"], "msd": ["https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/c583761f-b334-4d83-b476-ce4d6e5e5c38.mp4", "../img/video-msd.jpg"], "mtp": ["https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/f84cd52d-eea1-4562-88ec-9b32f3353482.mp4", "../img/video-mtp.jpg"]};
 // I tre percorsi: stessi testi del diagramma e della tabella dell'app (js/percorsi.js)
 const paths = {
     eyebrow: 'Area professionisti · Razionale scientifico', title: 'I tre percorsi Equistasi®', lead: 'Tre protocolli complementari: due orientati al dolore, segmentario (MSD) o miofasciale (MTP), e uno alla rieducazione del movimento (FPF).', rev: 'Proposte applicative',
