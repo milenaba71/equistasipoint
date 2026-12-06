@@ -845,6 +845,9 @@
   document.addEventListener('click', (ev) => {
     const a = ev.target.closest('[data-pdf]');
     if (!a) return;
+    // Protocolli per professionisti (ex cartella docs/): ora sono riservati all'Academy (accesso con account e pagamento)
+    const doc = /^docs\/([\w.-]+\.pdf)$/.exec(a.dataset.pdf || '');
+    if (doc) { ev.preventDefault(); location.href = 'academy/#/doc/' + doc[1]; return; }
     try { sessionStorage.setItem('tp-pdf', JSON.stringify({ url: a.dataset.pdf, title: a.dataset.title || T('Protocollo') })); } catch (e) { /* storage non disponibile */ }
   });
   let pdfjsPromise = null;

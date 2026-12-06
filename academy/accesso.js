@@ -168,7 +168,7 @@
     const out = el("div");
     const buy = btn("Acquista l’accesso al corso", async () => {
       buy.disabled = true; out.replaceChildren(msg("Apertura della pagina di pagamento sicuro…"));
-      try { const d = await pay("checkout"); if (d.access) return check(); location.href = d.url; }
+      try { const d = await pay("checkout"); if (d.access) return check(); rememberHash(); location.href = d.url; }
       catch (e) { out.replaceChildren(msg(italian(e), "ko")); buy.disabled = false; }
     }, "primary");
     const verify = btn("Ho già pagato: verifica", async () => {
@@ -210,20 +210,81 @@
     s.src = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
     await new Promise((ok, ko) => { s.onload = ok; s.onerror = () => ko(new Error("Errore nel caricamento del corso.")); document.body.append(s); });
     loaded = true; gate.hidden = true; $("course").hidden = false;
+    // pagina chiesta prima dell'accesso o del pagamento (es. QR code di un PDF)
+    let back = ""; try { back = sessionStorage.getItem("academy-hash") || ""; sessionStorage.removeItem("academy-hash"); } catch (e) { back = ""; }
+    if (back && !location.hash) history.replaceState(null, "", HERE + back);
+    // registrato dopo il corso: così viene eseguito dopo il suo router
+    window.addEventListener("hashchange", extraRoute);
+    extraRoute();
     const a = $("acct"); a.hidden = false; a.title = "Esci (" + ((sess && sess.email) || "") + ")"; a.onclick = logout;
   }
-  // I PDF del corso (link «pdf/…») si aprono con un link firmato e temporaneo
+  /* PDF dei protocolli: stanno nel bucket privato (docs/…), con la pagina finale del QR ai video.
+     Il corso usa ancora i vecchi indirizzi («pdf/…» e «../docs/…»): qui diventano il file del bucket. */
+  const OLD_PDF = {
+    "Equistasi-Protocollo-MSD.pdf": "Equistasi_Protocollo_MSD_Modulazione_Segmentaria_Dolore.pdf",
+    "Equistasi-Protocollo-MTP.pdf": "Equistasi_Protocollo_MTP_Trigger_Point.pdf",
+    "Equistasi-Protocollo-FPF.pdf": "Equistasi_Facilitazione_Propriocettiva_Funzionale.pdf",
+    "Equistasi-FPF-Muscolo-Tendine-Entesi.pdf": "Equistasi_FPF_Razionale_Muscolo_Tendine_Entesi.pdf",
+  };
+  function pdfPath(href) {
+    const m = /^(?:\.\.\/)?(pdf|docs)\/([\w.-]+\.pdf)$/.exec(href || "");
+    if (!m) return "";
+    return "docs/" + (m[1] === "pdf" ? OLD_PDF[m[2]] || m[2] : m[2]);
+  }
+  async function signed(path) {
+    const d = await api("/storage/v1/object/sign/academy/" + path, { auth: true, body: { expiresIn: 600 } });
+    return SB + "/storage/v1" + (d.signedURL || d.signedUrl);
+  }
   document.addEventListener("click", async (e) => {
     const a = e.target.closest && e.target.closest("a[href]");
-    if (!a || !/^pdf\/[\w.-]+\.pdf$/.test(a.getAttribute("href"))) return;
+    const path = a && pdfPath(a.getAttribute("href"));
+    if (!path) return;
     e.preventDefault();
     const w = window.open("", "_blank");
-    try {
-      const d = await api("/storage/v1/object/sign/academy/" + a.getAttribute("href"), { auth: true, body: { expiresIn: 600 } });
-      const url = SB + "/storage/v1" + (d.signedURL || d.signedUrl);
-      if (w) w.location.href = url; else location.href = url;
-    } catch (err) { if (w) w.close(); alert("Impossibile aprire il PDF: " + italian(err)); }
+    try { const url = await signed(path); if (w) w.location.href = url; else location.href = url; }
+    catch (err) { if (w) w.close(); alert("Impossibile aprire il PDF: " + italian(err)); }
   });
+
+  /* Pagine aggiuntive dopo l'accesso:
+     #/video/<protocollo>  video del protocollo (dal QR code nella pagina finale dei PDF)
+     #/doc/<file.pdf>      apre un protocollo PDF (link dall'area Pro dell'app) */
+  let videos = null;
+  async function loadVideos() {
+    if (videos) return videos;
+    const res = await api("/storage/v1/object/authenticated/academy/videos.json", { auth: true, raw: true });
+    videos = res.ok ? await res.json() : {};
+    return videos;
+  }
+  async function extraRoute() {
+    const v = /^#\/video\/([\w-]+)$/.exec(location.hash), d = /^#\/doc\/([\w.-]+\.pdf)$/.exec(location.hash);
+    if (!v && !d) return;
+    const c = $("content");
+    if (d) {
+      c.replaceChildren(el("p", "Apertura del protocollo…", "muted"));
+      try { location.replace(await signed("docs/" + d[1])); }
+      catch (err) { c.replaceChildren(el("h2", "Protocollo non disponibile"), el("p", italian(err), "muted")); }
+      return;
+    }
+    const list = await loadVideos(), p = list[v[1]];
+    if (!p) { c.replaceChildren(el("h2", "Video non trovato"), el("p", "Torna al percorso e scegli un modulo.", "muted")); return; }
+    c.replaceChildren(el("span", "Video del protocollo", "eyebrow"), el("h2", p.title));
+    p.items.forEach((x) => {
+      const s = el("article", undefined, "lesson"); s.append(el("h3", x.title));
+      const vid = el("video"); vid.controls = true; vid.preload = "metadata"; vid.playsInline = true; vid.src = x.url;
+      if (x.poster) vid.poster = x.poster;
+      vid.style.cssText = "width:100%;border-radius:14px;background:#000;margin-top:8px";
+      s.append(vid); c.append(s);
+    });
+    const act = el("div", undefined, "actions");
+    if (p.pdf) { const a = el("a", "Leggi il protocollo in PDF", "btn alt"); a.href = "../docs/" + p.pdf; act.append(a); }
+    const back = el("a", "Torna al percorso", "btn"); back.href = "#/"; act.append(back);
+    c.append(act);
+    c.scrollIntoView({ block: "start" });
+  }
+
+
+  function rememberHash() { try { if (/^#\/(video|doc)\//.test(location.hash)) sessionStorage.setItem("academy-hash", location.hash); } catch (e) { /* niente */ } }
+  rememberHash();
 
   async function check() {
     if (!sess) { showLogin(); return; }
