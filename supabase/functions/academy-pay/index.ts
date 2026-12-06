@@ -1,7 +1,8 @@
 // Equistasi Academy: pagamento una tantum con Stripe Checkout.
 // Segreti da impostare in Supabase (Edge Functions → Secrets):
 //   STRIPE_SECRET_KEY      chiave segreta Stripe (sk_live_… / sk_test_…)
-//   STRIPE_PRICE_ID        prezzo del corso (price_…): il prezzo si cambia da Stripe, non dal codice
+//   STRIPE_PRICE_ID        (facoltativo) prezzo (price_…) o prodotto (prod_…) del corso. Se manca vale PRODUCT qui sotto:
+//                          si usa il prezzo predefinito del prodotto, quindi il prezzo si cambia da Stripe, non dal codice
 //   STRIPE_WEBHOOK_SECRET  (consigliato) segreto del webhook (whsec_…) per l'evento checkout.session.completed
 // Azioni (POST JSON, con il token dell'utente in Authorization):
 //   {action:"checkout"}  → {url}   pagina di pagamento Stripe
@@ -14,6 +15,9 @@ const ORIGINS = ["https://app.equistasi.com", "http://localhost:8765", "http://l
 const SITE = "https://app.equistasi.com/academy/";
 const STRIPE = "https://api.stripe.com/v1/";
 const env = (k: string) => Deno.env.get(k) || "";
+// Prodotto Stripe «Equistasi Academy – Easy Start» (59 €, modalità test)
+const PRODUCT = "prod_VlHKeNvt6lsrME";
+const PRICE = () => env("STRIPE_PRICE_ID") || PRODUCT;
 const admin = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
 
 function cors(origin: string | null) {
@@ -36,6 +40,16 @@ async function stripe(path: string, params?: Record<string, string>) {
   const data = await res.json();
   if (!res.ok) throw new Error(data?.error?.message || "stripe " + res.status);
   return data;
+}
+
+// prod_… → prezzo predefinito del prodotto; price_… → usato così com'è
+async function priceId(): Promise<string> {
+  const p = PRICE();
+  if (!p.startsWith("prod_")) return p;
+  const prod = await stripe("products/" + p);
+  const dp = typeof prod.default_price === "string" ? prod.default_price : prod.default_price?.id;
+  if (!dp) throw new Error("il prodotto Stripe non ha un prezzo predefinito");
+  return dp;
 }
 
 // Sessione pagata → riga in academy_access
@@ -88,7 +102,7 @@ Deno.serve(async (req) => {
   const { data: u } = await admin.auth.getUser(token);
   const user = u?.user;
   if (!user) return reply({ error: "login" }, 401, origin);
-  if (!env("STRIPE_SECRET_KEY") || !env("STRIPE_PRICE_ID")) return reply({ error: "config" }, 503, origin);
+  if (!env("STRIPE_SECRET_KEY")) return reply({ error: "config" }, 503, origin);
 
   let body: { action?: string; session_id?: string };
   try { body = await req.json(); } catch { return reply({ error: "json" }, 400, origin); }
@@ -100,7 +114,7 @@ Deno.serve(async (req) => {
     if (body.action === "checkout") {
       const s = await stripe("checkout/sessions", {
         mode: "payment",
-        "line_items[0][price]": env("STRIPE_PRICE_ID"),
+        "line_items[0][price]": await priceId(),
         "line_items[0][quantity]": "1",
         customer_email: user.email || "",
         client_reference_id: user.id,
