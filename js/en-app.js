@@ -389,5 +389,10 @@ window.I18N_EN = Object.assign(window.I18N_EN || {}, {
   "Zona del corpo": "Body area",
   "Per il professionista": "For the professional",
   "riservati al noleggio professionale": "reserved for professional rental devices",
+  "Video per professionisti": "Videos for professionals",
+  "Protocolli e casi clinici, riservati al noleggio professionale": "Protocols and clinical cases, reserved for professional rental devices",
+  "Area professionisti": "Professional area",
+  "Casi clinici": "Clinical cases",
+  "Sezione riservata ai professionisti.": "Section reserved for professionals.",
   "Leggi il protocollo ›": "Read the protocol ›",
 });
