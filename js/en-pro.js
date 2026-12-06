@@ -277,6 +277,8 @@ window.I18N_EN = Object.assign(window.I18N_EN || {}, {
   "Dove applicare Equistasi": "Where to apply Equistasi",
   "Protocollo {p} · {s}": "Protocol {p} · {s}",
   "Protocolli": "Protocols",
+  "Video per professionisti": "Videos for professionals",
+  "Protocolli e casi clinici in video": "Protocols and clinical cases on video",
   "Tutti i protocolli Equistasi, in app e in PDF": "All Equistasi protocols, in the app and in PDF",
   "Tutti i protocolli Equistasi, per ogni tipo di paziente.": "All Equistasi protocols, for every type of patient.",
   "Protocolli nell’app": "Protocols in the app",

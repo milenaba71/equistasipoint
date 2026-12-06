@@ -653,15 +653,15 @@
   });
   // Video riservati ai dispositivi a noleggio professionale (non passano da Airtable)
   const PRO_VIDEOS = [
-    { id: 'pro-msd', title: 'Protocollo MSD – Modulazione segmentaria del dolore', title_en: 'MSD protocol – Segmental pain modulation', cat: 'pro', order: 1,
+    { id: 'pro-msd', group: 'proto', title: 'Protocollo MSD – Modulazione segmentaria del dolore', title_en: 'MSD protocol – Segmental pain modulation', cat: 'pro', order: 1,
       url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/c583761f-b334-4d83-b476-ce4d6e5e5c38.mp4', thumb: 'img/video-msd.jpg', link: '#/pro/msd' },
-    { id: 'pro-fpf', title: 'Metodo FPF – Facilitazione propriocettiva funzionale', title_en: 'FPF method – Functional proprioceptive facilitation', cat: 'pro', order: 2,
+    { id: 'pro-fpf', group: 'proto', title: 'Metodo FPF – Facilitazione propriocettiva funzionale', title_en: 'FPF method – Functional proprioceptive facilitation', cat: 'pro', order: 2,
       url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/98289a59-7d6a-4d07-adf5-2afa1a89ce0b.mp4', thumb: 'img/video-fpf.jpg', link: '#/pro/razionale' },
-    { id: 'pro-mtp', title: 'Protocollo MTP – Modulazione dei trigger point miofasciali', title_en: 'MTP protocol – Myofascial trigger point modulation', cat: 'pro', order: 3,
+    { id: 'pro-mtp', group: 'proto', title: 'Protocollo MTP – Modulazione dei trigger point miofasciali', title_en: 'MTP protocol – Myofascial trigger point modulation', cat: 'pro', order: 3,
       url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/f84cd52d-eea1-4562-88ec-9b32f3353482.mp4', thumb: 'img/video-mtp.jpg', link: '#/pro/mtp' },
-    { id: 'pro-fpf-ginocchio', title: 'Protocollo FPF – Caso clinico: dolore al ginocchio', title_en: 'FPF protocol – Clinical case: knee pain', cat: 'pro', order: 4,
+    { id: 'pro-fpf-ginocchio', group: 'casi', title: 'Protocollo FPF – Caso clinico: dolore al ginocchio', title_en: 'FPF protocol – Clinical case: knee pain', cat: 'pro', order: 4,
       url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/59a91765-38c2-46d2-b1f1-ee3c664c8919.mp4', thumb: 'img/video-fpf-ginocchio.jpg', link: '#/pro/entesi' },
-    { id: 'pro-msd-ginocchio', title: 'Protocollo MSD – Caso clinico: dolore al ginocchio', title_en: 'MSD protocol – Clinical case: knee pain', cat: 'pro', order: 5,
+    { id: 'pro-msd-ginocchio', group: 'casi', title: 'Protocollo MSD – Caso clinico: dolore al ginocchio', title_en: 'MSD protocol – Clinical case: knee pain', cat: 'pro', order: 5,
       url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/47bfe669-4853-4724-932e-c46c010c6868.mp4', thumb: 'img/video-msd-ginocchio.jpg', link: '#/pro/msd' },
   ];
   const isProUser = () => !!(window.EqPro && window.EqPro.isPro());
@@ -688,7 +688,7 @@
       let h = '';
       h += tutCard;
       const pv = proVideos();
-      if (pv.length) h += '<div class="card"><h3>' + T('Per il professionista') + ' <span class="small muted" style="font-weight:400">· ' + T('riservati al noleggio professionale') + '</span></h3><div class="vgrid">' + pv.map((v) => vcard(v)).join('') + '</div></div>';
+      if (pv.length) h += '<a class="card vpromo" href="#/pro/video"><span><b>' + T('Video per professionisti') + '</b><br><span class="small muted">' + T('Protocolli e casi clinici, riservati al noleggio professionale') + ' · ' + pv.length + ' video</span></span><span class="chev" aria-hidden="true">›</span></a>';
       if (general.length) h += T('<div class="card"><h3>Guide all’applicazione</h3><div class="vgrid">') + general.map((v) => vcard(v)).join('') + '</div></div>';
       if (groups.size) {
         const keys = [...groups.keys()].sort((a, b) => (groups.get(b).m ? 1 : 0) - (groups.get(a).m ? 1 : 0) || a.localeCompare(b));
@@ -700,6 +700,17 @@
       }
       box.innerHTML = h || T('<div class="card"><p class="muted small" style="margin:0">Non ci sono ancora video.</p></div>');
     });
+  }
+
+  // Sezione video riservata ai professionisti (Strumenti per il professionista → Video)
+  function renderProVideos() {
+    setBack(true);
+    const pv = proVideos();
+    const grp = (k, title) => { const l = pv.filter((v) => v.group === k); return l.length ? '<div class="card"><h3>' + title + '</h3><div class="vgrid">' + l.map((v) => vcard(v)).join('') + '</div></div>' : ''; };
+    app.innerHTML = '<div class="detail-head"><div class="eyebrow">' + T('Area professionisti') + '</div><h1>' + T('Video per professionisti') + '</h1>' +
+      '<p class="muted small" style="margin:4px 0 14px">' + T('Riservati ai dispositivi Equistasi a noleggio professionale.') + '</p></div>' +
+      (pv.length ? grp('proto', T('Protocolli')) + grp('casi', T('Casi clinici')) : '<div class="card"><p class="muted small" style="margin:0">' + T('Sezione riservata ai professionisti.') + '</p></div>') +
+      '<a class="btn" href="#/pro">‹ ' + T('Strumenti per il professionista') + '</a>';
   }
 
   function renderVideo(id) {
@@ -714,7 +725,7 @@
         '<div class="player portrait" id="player">' + embed(v) + '</div>' +
         (m ? '<a class="btn" style="margin-top:14px" href="#/m/' + m.id + T('">Vedi la mappa del trigger point ›</a>') : '') +
         (v.link ? '<a class="btn primary" style="margin-top:14px" href="' + v.link + '">' + T('Leggi il protocollo ›') + '</a>' : '') +
-        T(' <a class="btn" style="margin-top:14px" href="#/video">Tutti i video</a>');
+        (v.cat === 'pro' ? ' <a class="btn" style="margin-top:14px" href="#/pro/video">' + T('Video per professionisti') + '</a>' : T(' <a class="btn" style="margin-top:14px" href="#/video">Tutti i video</a>'));
       fitPlayer(document.getElementById('player'), v);
     });
   }
@@ -936,6 +947,7 @@
     else if (page === 'pdf') renderPdf();
     else if (page === 'test') { setBack(true); window.EqTests.render(app, arg); }
     else if (page === 'pro' && arg === 'protocolli') renderProProtocols();
+    else if (page === 'pro' && arg === 'video' && window.EqPro && window.EqPro.isPro()) renderProVideos();
     else if (page === 'pro' && arg === 'razionale' && window.EqRationale && window.EqPro && window.EqPro.isPro()) { setBack(true); window.EqRationale.render(app); }
     else if (page === 'pro' && (arg === 'percorsi' || arg === 'msd' || arg === 'mtp' || arg === 'entesi') && window.EqPaths && window.EqPro && window.EqPro.isPro()) { setBack(true); if (arg === 'msd') window.EqPaths.renderMsd(app); else if (arg === 'entesi') window.EqPaths.renderEntesi(app); else if (arg === 'mtp') window.EqPaths.renderMtp(app); else window.EqPaths.renderHub(app); }
     else if (page === 'pro') { setBack(true); window.EqPro.render(app, arg); }
