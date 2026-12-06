@@ -21,7 +21,7 @@ Usa anche `fig_knee_meta.jpg` (creata da `figs.py`). Il PDF non è pubblicato ne
 
 ## Schede Equistasi® Academy · Easy Start (professionisti)
 
-`academy.py` crea `academy-<id>.html` (MSD, FPF, FPF ginocchio, FPF muscolo-tendine-entesi, MTP) con i testi dei video Academy e lo stile di `pro.py`.
+`academy.py` crea `academy-<id>.html` (MSD, MSD ginocchio, FPF, FPF ginocchio, FPF muscolo-tendine-entesi, MTP) con i testi dei video Academy e lo stile di `pro.py`.
 Servono `logo.png` e la cartella `img/` con le tavole dei video (`msd_*`, `fpf_*`, `gin_*`, `ent_*`, `mtp_*`). PDF:
 `HEADER="EQUISTASI® ACADEMY · EASY START · PROTOCOLLO MTP" REV="Rev. 1 – dicembre 2026" node pro_pdf.js academy-mtp.html out.pdf`.
 I PDF sono in `docs/academy/` e compaiono nell'app in Strumenti per il professionista › Protocolli.

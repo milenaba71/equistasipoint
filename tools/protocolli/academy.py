@@ -77,6 +77,35 @@ DOCS['msd'] = page(
     '<div class="motto">MSD – MODULAZIONE DEL DOLORE › FPF – RECUPERO DELLA FUNZIONE</div>',
     '<p>Schema applicativo orientativo riservato ai professionisti sanitari. Da personalizzare sulla base della valutazione clinica e delle istruzioni d’uso. Protocollo da sottoporre a validazione clinica.</p>')
 
+# ───────────── MSD GINOCCHIO ─────────────
+DOCS['msd-ginocchio'] = page(
+    'Protocollo <span>MSD</span> – Caso clinico: dolore al ginocchio',
+    'Metamero · Dermatomero · Modulazione del dolore · Rivalutazione funzionale',
+    K,
+    [('Destinatari:', 'professionisti sanitari.'),
+     ('Caso simulato:', 'dolore intenso al ginocchio mediale, limitazione articolare e contrazione muscolare protettiva. Priorità: modulazione del dolore.'),
+     ('Dispositivi:', 'esattamente 2 – proiezione cutanea di L3 e punto di massimo dolore al ginocchio mediale.')],
+    h2(1, 'Correlazione neuroanatomica') +
+    '<p>Il protocollo MSD considera la possibile correlazione tra organizzazione neurologica segmentaria e territorio doloroso periferico: '
+    'per il ginocchio mediale si valutano i livelli L3 e L4 e i rispettivi territori dermatomerici. '
+    'Il livello vertebrale osseo di riferimento non coincide con il segmento midollare corrispondente; il dispositivo agisce sulla cute e non stimola direttamente il midollo spinale.</p>' +
+    figs(('msdg_1', 'Caso clinico: flessione limitata e dolore al ginocchio'), ('msdg_2', 'Radici L3-L4 e territori dermatomerici (schema)')) +
+    h2(2, 'Procedura') +
+    '<ol class="steps">'
+    '<li><span><b>Valutazione clinica</b> della distribuzione del dolore e della limitazione articolare.</span></li>'
+    '<li><span><b>Palpazione</b> delicata delle apofisi spinose di L3 e L4: la valutazione clinica e palpatoria orienta la scelta del riferimento vertebrale (nel caso simulato L3, la più sensibile).</span></li>'
+    '<li><span><b>1° dispositivo</b> sulla proiezione cutanea posteriore di L3, sulla linea mediana.</span></li>'
+    '<li><span><b>2° dispositivo</b> sul punto di massimo dolore al ginocchio mediale, nel territorio dermatomerico clinicamente compatibile, per contribuire alla modulazione dell’informazione sensoriale periferica.</span></li>'
+    '</ol>' +
+    figs(('msdg_3', 'Palpazione schematica delle spinose: L3 evidenziata'), ('msdg_4', '1. Sede vertebrale – L3')) +
+    '<div class="warn"><h3>Sicurezza e tollerabilità</h3><p><b>Aumento del dolore: sospendere l’applicazione.</b> In caso di aumento significativo del dolore, '
+    'interrompere la stimolazione, rimuovere immediatamente i dispositivi e rivalutare clinicamente il paziente.</p></div>' +
+    h2(3, 'Rivalutazione funzionale') +
+    '<p>Quando il dolore diventa maggiormente tollerabile, rivalutare il movimento (flessione del ginocchio) e considerare il passaggio al protocollo FPF per la rieducazione dello schema motorio.</p>' +
+    figs(('msdg_5', '2. Ginocchio mediale – territorio dermatomerico'), ('msdg_6', 'Rivalutazione della flessione del ginocchio')) +
+    '<div class="motto">METAMERO · DERMATOMERO · MODULAZIONE DEL DOLORE · RIVALUTAZIONE</div>',
+    '<p>Caso clinico simulato. Schema applicativo orientativo da sottoporre a validazione clinica specifica. Nessuna riduzione del dolore è da considerarsi garantita.</p>')
+
 # ───────────── FPF ─────────────
 DOCS['fpf'] = page(
     'Protocollo <span>FPF</span> – Facilitazione propriocettiva funzionale',

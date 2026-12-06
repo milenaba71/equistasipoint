@@ -550,6 +550,7 @@
   /* Equistasi® Academy · Easy Start: schede PDF dei protocolli dei video Academy (cartella docs/academy/, create da tools/protocolli/academy.py) */
   const ACADEMY_DOCS = [
     { url: 'docs/academy/Equistasi_Academy_MSD_IT.pdf', title: 'Protocollo MSD · Modulazione segmentaria del dolore', subtitle: 'Approccio metamerico e dermatomerico · Rev. 1 12/2026', lang: 'it' },
+    { url: 'docs/academy/Equistasi_Academy_MSD_Ginocchio_IT.pdf', title: 'Protocollo MSD · Caso clinico: dolore al ginocchio', subtitle: 'Metamero, dermatomero, modulazione del dolore · Rev. 1 12/2026', lang: 'it' },
     { url: 'docs/academy/Equistasi_Academy_FPF_IT.pdf', title: 'Protocollo FPF · Facilitazione propriocettiva funzionale', subtitle: 'Riprogrammazione dello schema motorio · Rev. 1 12/2026', lang: 'it' },
     { url: 'docs/academy/Equistasi_Academy_FPF_Ginocchio_IT.pdf', title: 'Protocollo FPF · Caso clinico: dolore al ginocchio', subtitle: 'Muscolo, tendine, punto doloroso · Rev. 1 12/2026', lang: 'it' },
     { url: 'docs/academy/Equistasi_Academy_FPF_Muscolo_Tendine_Entesi_IT.pdf', title: 'Protocollo FPF · Muscolo, tendine ed entesi', subtitle: 'Razionale scientifico della scelta applicativa · Rev. 1 12/2026', lang: 'it' },
