@@ -1256,3 +1256,7 @@ button.vpromo { width: 100%; text-align: left; font: inherit; color: inherit; bo
 .adv-day { display: inline-block; background: var(--yellow, #FADC00); color: #23266f; font-weight: 800; border-radius: 999px; padding: 3px 12px; margin-bottom: 8px; }
 .pop-ov.advent .pop-img { margin-top: 8px; width: 100%; margin-left: 0; border-radius: 14px; }
 body.popup-open { overflow: hidden; }
+
+.ptime { width: 100%; border-collapse: collapse; font-size: 14px; }
+.ptime th, .ptime td { text-align: left; padding: 7px 6px; border-bottom: 1px solid rgba(41,35,92,.12); }
+.ptime th { white-space: nowrap; color: var(--indigo, #29235C); font-weight: 700; }

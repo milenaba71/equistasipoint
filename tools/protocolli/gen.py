@@ -42,13 +42,14 @@ def warn(title, items):
     return '<div class="warn"><h3>⚠ %s</h3><ul>%s</ul></div>' % (title, ''.join('<li>%s</li>' % i for i in items))
 
 
-def page(lang, title_short, body, p, n, first=None):
+def page(lang, title_short, body, p, n, first=None, rev=None):
     if first:
         head = ('<header><img class="logo" src="logo.png" alt="Equistasi"><div class="kicker">%s · %s</div><h1>%s</h1><p>%s</p></header>'
                 % (KICK[lang], first['kicker'], first['title'], first['intro']))
     else:
         head = '<header class="slim"><img class="logo" src="logo.png" alt="Equistasi"><span class="t">%s</span></header>' % title_short
-    d, rev = FOOT[lang]
+    d, rev0 = FOOT[lang]
+    rev = rev or rev0
     foot = ('<footer><div><p class="disc">%s</p><b>Equistasi S.r.l.</b> · www.equistasi.com · info@equistasi.com<br>%s</div>'
             '<img src="qr.png" alt="QR app.equistasi.com"></footer>') % (d, rev.format(p=p, n=n))
     return '<div class="page">%s<main>%s</main>%s</div>' % (head, body, foot)
@@ -192,34 +193,55 @@ def sport(L):
 
 
 # ─────────────── PARKINSON ───────────────
+# Schema da «Equistasi Academy · Parkinson · Protocollo operativo · Lezione 6» (Rev. 0.2):
+# C7 + soleo bilaterale, progressione di Volpe et al. 2014 su 8 settimane; dati da Volpe 2014 e Peppe 2019.
 def parkinson(L):
     it = L == 'it'
-    first = dict(kicker='Parkinson', title=('Parkinson: <span>equilibrio e stabilità posturale</span>' if it else 'Parkinson’s: <span>balance and postural stability</span>'), intro=(
-        'Equistasi® genera una stimolazione meccanica focale destinata a influenzare l’informazione propriocettiva; la risposta è individuale. Segui le indicazioni del tuo neurologo o fisioterapista.' if it else
-        'Equistasi® generates focal mechanical stimulation intended to influence proprioceptive information; the response is individual. Follow the advice of your neurologist or physiotherapist.'))
+    first = dict(kicker='Parkinson', title=('Parkinson: <span>equilibrio, postura e cammino</span>' if it else 'Parkinson’s: <span>balance, posture and walking</span>'), intro=(
+        'Equistasi® si integra nella riabilitazione motoria guidata dal fisioterapista, con l’obiettivo di migliorare controllo posturale, equilibrio e qualità del cammino. La risposta è individuale.' if it else
+        'Equistasi® is integrated into motor rehabilitation guided by your physiotherapist, with the aim of improving postural control, balance and walking quality. The response is individual.'))
     p1 = '<section>' + h2(1, 'Dove applicare i 3 dispositivi' if it else 'Where to apply the 3 devices') + where(steps([
         ('1', 'Settima vertebra cervicale (C7)' if it else 'Seventh cervical vertebra (C7)', 'Dietro al collo: è la vertebra più sporgente quando pieghi la testa in avanti.' if it else 'At the back of the neck: the most prominent vertebra when you bend your head forward.'),
-        ('2', 'Soleo destro' if it else 'Right soleus', 'Nella parte posteriore della gamba, alla base del polpaccio.' if it else 'At the back of the leg, at the base of the calf.'),
-        ('3', 'Soleo sinistro' if it else 'Left soleus', 'Nella stessa posizione sull’altra gamba.' if it else 'In the same position on the other leg.')]) + FIX[L],
+        ('2', 'Soleo destro' if it else 'Right soleus', 'Parte bassa del polpaccio, nella regione tendinea del soleo, sopra il tendine d’Achille.' if it else 'Lower part of the calf, over the tendinous region of the soleus, above the Achilles tendon.'),
+        ('3', 'Soleo sinistro' if it else 'Left soleus', 'Nella stessa posizione sull’altra gamba.' if it else 'In the same position on the other leg.')]) +
+        ('<p class="small" style="margin:2mm 0 0">I tre dispositivi si usano <b>contemporaneamente</b>.</p>' if it else '<p class="small" style="margin:2mm 0 0">The three devices are used <b>at the same time</b>.</p>') + FIX[L],
         fig('fig_c7_soleo.jpg', '<b>Vista da dietro.</b> 1 su C7, 2 e 3 sui due soleo.' if it else '<b>Back view.</b> 1 on C7, 2 and 3 on both soleus muscles.', 'tall')) + '</section>'
-    p1 += '<section>' + h2(2, 'Quanto tempo tenerlo' if it else 'How long to keep it on') + timetable([
-        ('Primo giorno' if it else 'First day', '<b>1 ora</b> consecutiva, preferibilmente nelle ore in cui ti muovi di più.' if it else '<b>1 hour</b> in a row, preferably at the times of day when you move the most.'),
-        ('Dal secondo giorno' if it else 'From the second day', '<b>2 ore al mattino</b> e <b>2 ore al pomeriggio</b>.' if it else '<b>2 hours in the morning</b> and <b>2 hours in the afternoon</b>.'),
-        ('Ogni settimana' if it else 'Every week', '<b>5 giorni</b> di utilizzo e <b>2 giorni di pausa</b>, per evitare che i recettori si abituino allo stimolo.' if it else '<b>5 days</b> of use and <b>2 days off</b>, so that the receptors do not get used to the stimulus.'),
+    p1 += '<section>' + h2(2, 'Quanto tempo tenerlo: programma di 8 settimane' if it else 'How long to keep it on: 8-week programme') + timetable([
+        ('Settimana 1' if it else 'Week 1', '<b>1 ora</b> al giorno, <b>6 giorni su 7</b>.' if it else '<b>1 hour</b> a day, <b>6 days out of 7</b>.'),
+        ('Settimana 2' if it else 'Week 2', '<b>2 ore</b> al giorno, <b>6 giorni su 7</b>.' if it else '<b>2 hours</b> a day, <b>6 days out of 7</b>.'),
+        ('Settimana 3' if it else 'Week 3', '<b>3 ore</b> al giorno, <b>6 giorni su 7</b>.' if it else '<b>3 hours</b> a day, <b>6 days out of 7</b>.'),
+        ('Settimane 4–8' if it else 'Weeks 4–8', '<b>4 ore</b> al giorno, <b>5 giorni su 7</b>.' if it else '<b>4 hours</b> a day, <b>5 days out of 7</b>.'),
     ], WEEK[L]) + '</section>'
-    p2 = '<section>' + h2(3, 'Cosa dicono gli studi' if it else 'What studies show') + '<ul class="plain">' + ''.join('<li>%s</li>' % x for x in ([
-        'Riduzione significativa del rischio di cadute (da 3,2 a 0,65 cadute al mese negli studi multicentrici).',
-        'Miglioramento della stabilità posturale e della propriocezione grazie alla stimolazione continua.',
-        'Cammino migliore: passo più lungo e meno episodi di blocco (freezing).'] if it else [
-        'Significant reduction in the risk of falls (from 3.2 to 0.65 falls per month in multicentre studies).',
-        'Better postural stability and proprioception thanks to continuous stimulation.',
-        'Better walking: longer steps and fewer freezing episodes.'])) + '</ul></section>'
-    p2 += '<section>' + warn('Avvertenze' if it else 'Warnings', [ANY[L],
-        'Se compaiono <b>nausea, mal di testa o capogiri</b>, togli subito i dispositivi e riduci i tempi di applicazione.' if it else 'If <b>nausea, headache or dizziness</b> appear, remove the devices immediately and reduce the application times.',
-        'I dispositivi sono <b>strettamente personali</b>: si adattano alla temperatura del tuo corpo e non devono essere scambiati.' if it else 'The devices are <b>strictly personal</b>: they adapt to your body temperature and must not be shared.']) + '</section>'
+    p2 = '<section>' + h2(3, 'Come organizzare la giornata' if it else 'How to plan the day') + '<ul class="plain">' + ''.join('<li>%s</li>' % x for x in ([
+        'Un’unica applicazione al mattino, prima della seduta se prevista: per esempio dalla 4ª settimana applicazione alle 9:00 e rimozione alle 13:00. Aumenta il tempo <b>solo se la settimana precedente è andata bene</b>; in caso di difficoltà non aumentare e parlane con il fisioterapista.',
+        'Le ore indicate sono il <b>tempo in cui porti il dispositivo</b>, non ore di esercizio: dopo la seduta continui le tue attività abituali fino al tempo previsto.',
+        'Negli studi la seduta durava 60 minuti, 5 giorni alla settimana: riscaldamento, allenamento dell’equilibrio e del cammino, defaticamento.',
+        'Equistasi <b>non sostituisce</b> la fisioterapia né i farmaci: non modificare la terapia senza il medico.'] if it else [
+        'A single application in the morning, before the session if scheduled: for example from week 4, apply at 9:00 and remove at 13:00. Increase the time <b>only if the previous week went well</b>; if you have difficulties, do not increase it and talk to your physiotherapist.',
+        'The hours shown are the <b>time you wear the device</b>, not hours of exercise: after the session you carry on with your usual activities until the time is up.',
+        'In the studies the session lasted 60 minutes, 5 days a week: warm-up, balance and walking training, cool-down.',
+        'Equistasi <b>does not replace</b> physiotherapy or medication: do not change your therapy without your doctor.'])) + '</ul></section>'
+    p2 += '<section>' + h2(4, 'Cosa dicono gli studi' if it else 'What studies show') + '<ul class="plain">' + ''.join('<li>%s</li>' % x for x in ([
+        '<b>Volpe 2014</b> (40 pazienti): con il dispositivo associato all’allenamento dell’equilibrio, miglioramenti dell’equilibrio, della sicurezza percepita e della qualità di vita, e meno cadute a fine trattamento.',
+        '<b>Peppe 2019</b> (40 pazienti, 8 settimane): velocità del cammino da 0,70 a 0,75 m/s in media e passo più lungo (ciclo del passo da 85 a 91 cm).',
+        'Sono risultati medi degli studi: la risposta del singolo paziente può essere diversa.'] if it else [
+        '<b>Volpe 2014</b> (40 patients): with the device combined with balance training, improvements in balance, perceived safety and quality of life, and fewer falls at the end of treatment.',
+        '<b>Peppe 2019</b> (40 patients, 8 weeks): average walking speed from 0.70 to 0.75 m/s and longer steps (stride from 85 to 91 cm).',
+        'These are average study results: the response of an individual patient may differ.'])) + '</ul></section>'
+    p2 += '<section>' + h2(5, 'Cosa tenere sotto controllo' if it else 'What to keep track of') + '<p style="margin:0">' + (
+        'Annota in un diario <b>cadute e quasi-cadute</b>. Il fisioterapista misura equilibrio e cammino prima di iniziare e alla 4ª e all’8ª settimana, sempre nelle stesse condizioni (orario, fase ON/OFF dei farmaci, ausili). '
+        'A 8 settimane decide con te se proseguire o modificare il percorso.' if it else
+        'Keep a diary of <b>falls and near-falls</b>. Your physiotherapist measures balance and walking before starting and at weeks 4 and 8, always in the same conditions (time of day, ON/OFF medication phase, walking aids). '
+        'At 8 weeks they decide with you whether to continue or change the programme.') + '</p></section>'
+    p2 += '<section>' + warn('Quando togliere i dispositivi' if it else 'When to remove the devices', [
+        'Se compaiono <b>peggioramento dell’equilibrio, vertigini, dolore, irritazione della pelle o nuovi sintomi</b>: fermati, mettiti al sicuro (siediti), togli i dispositivi e avvisa il fisioterapista.' if it else
+        'If your <b>balance gets worse, or you have dizziness, pain, skin irritation or new symptoms</b>: stop, get safe (sit down), remove the devices and tell your physiotherapist.',
+        'Se i sintomi sono forti o non passano, chiedi una <b>valutazione medica</b>.' if it else 'If symptoms are severe or do not go away, ask for a <b>medical assessment</b>.',
+        'I dispositivi sono <b>strettamente personali</b> e non devono essere scambiati.' if it else 'The devices are <b>strictly personal</b> and must not be shared.']) + '</section>'
     p2 += '<section>' + APPTIP[L] + '</section>'
     short = 'Parkinson · Equistasi®'
-    return doc(L, short, [page(L, short, p1, 1, 2, first), page(L, short, p2, 2, 2)])
+    rev = 'Rev. 2 – dicembre 2026 · pagina {p} di {n}' if it else 'Rev. 2 – December 2026 · page {p} of {n}'
+    return doc(L, short, [page(L, short, p1, 1, 2, first, rev), page(L, short, p2, 2, 2, None, rev)])
 
 
 # ─────────────── SCLEROSI MULTIPLA ───────────────

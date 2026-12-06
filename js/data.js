@@ -1695,5 +1695,31 @@ window.APP_PROTOCOLS = [
       ['Soleo destro e sinistro', 'Sulla parte bassa del polpaccio di entrambe le gambe, sopra il tendine d’Achille, al centro della zona evidenziata.'],
     ],
     profiles: ['sport', 'neuro'],
+  },  {
+    id: 'parkinson',
+    title: 'Parkinson: equilibrio, postura e cammino',
+    subtitle: 'C7 e soleo bilaterale · programma di 8 settimane',
+    img: 'img/protocollo-propriocezione.jpg',
+    thumb: 'img/protocollo-propriocezione-thumb.jpg',
+    intro: 'Si usano 3 dispositivi Equistasi contemporaneamente: uno su C7 e uno su ciascun soleo. Il percorso, guidato dal fisioterapista, punta al controllo posturale, all’equilibrio e alla qualità del cammino.',
+    points: [
+      ['C7', 'Alla base del collo, sulla vertebra più sporgente che senti al centro quando pieghi la testa in avanti.'],
+      ['Soleo destro e sinistro', 'Sulla parte bassa del polpaccio di entrambe le gambe, nella regione tendinea del soleo, sopra il tendine d’Achille.'],
+    ],
+    timing: [
+      ['Settimana 1', '1 ora al giorno, 6 giorni su 7'],
+      ['Settimana 2', '2 ore al giorno, 6 giorni su 7'],
+      ['Settimana 3', '3 ore al giorno, 6 giorni su 7'],
+      ['Settimane 4–8', '4 ore al giorno, 5 giorni su 7'],
+    ],
+    timingNotes: [
+      'Applica i dispositivi al mattino, prima della fisioterapia se è prevista, e toglili al termine del tempo del giorno. Esempio dalla 4ª settimana: applicazione alle 9:00, rimozione alle 13:00.',
+      'Le ore sono il tempo in cui porti il dispositivo, non ore di esercizio: dopo la seduta continui le tue attività abituali.',
+      'Aumenta il tempo solo se la settimana precedente è andata bene. Se hai difficoltà, non aumentare: parlane prima con il fisioterapista.',
+      'Equistasi non sostituisce la fisioterapia né i farmaci: non modificare la terapia senza il medico.',
+    ],
+    warn: 'Se compaiono peggioramento dell’equilibrio, vertigini, dolore, irritazione della pelle o nuovi sintomi: fermati, mettiti al sicuro (siediti), togli i dispositivi e avvisa il fisioterapista. Se i sintomi sono forti o non passano, chiedi una valutazione medica.',
+    profiles: ['neuro'],
+    patologie: ['parkinson'],
   },
 ];

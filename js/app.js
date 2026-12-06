@@ -557,6 +557,7 @@
     { url: 'docs/academy/Equistasi_Academy_FPF_Spalla_IT.pdf', title: 'Protocollo FPF · Caso clinico: dolore alla spalla', subtitle: 'Riprogrammazione dello schema motorio · Rev. 1 12/2026', lang: 'it' },
     { url: 'docs/academy/Equistasi_Academy_FPF_Muscolo_Tendine_Entesi_IT.pdf', title: 'Protocollo FPF · Muscolo, tendine ed entesi', subtitle: 'Razionale scientifico della scelta applicativa · Rev. 1 12/2026', lang: 'it' },
     { url: 'docs/academy/Equistasi_Academy_MTP_IT.pdf', title: 'Protocollo MTP · Modulazione dei trigger point miofasciali', subtitle: 'Individua, stimola, rivaluta · Rev. 1 12/2026', lang: 'it' },
+    { url: 'docs/academy/Equistasi_Academy_Parkinson_Lezione6_IT.pdf', title: 'Equistasi® nella malattia di Parkinson · Protocollo operativo', subtitle: 'Neuroriabilitazione · Lezione 6 · C7 e soleo bilaterale, 8 settimane · Rev. 0.2', lang: 'it' },
   ];
   /* Equistasi® Academy · Easy Start: video dei casi clinici (file 1080p con sottotitoli italiani già nel video) */
   const ACADEMY_VIDEOS = [
@@ -717,8 +718,8 @@
 
   /* ───────── PROTOCOLLI ILLUSTRATI (definiti in data.js) ───────── */
   function appProtocols() {
-    const t = (getProfile() || { type: 'dolore' }).type;
-    return (window.APP_PROTOCOLS || []).filter((x) => x.profiles.includes(t));
+    const pr = getProfile() || { type: 'dolore' };
+    return (window.APP_PROTOCOLS || []).filter((x) => x.profiles.includes(pr.type) && (!x.patologie || x.patologie.includes(pr.patologia)));
   }
   function appProtocolCards() {
     return appProtocols().map((x) => '<a class="card pcard" href="#/protocollo/' + x.id + '">' +
@@ -735,9 +736,12 @@
       T('<p class="small muted" style="margin:6px 4px 0">Tocca l’immagine per ingrandirla.</p></div></div><div>') +
       T('<div class="card"><h3>Dove applicare</h3><p class="small">') + esc(x.intro) + '</p><ol class="steps">' +
       x.points.map(([h, t]) => '<li><b>' + esc(h) + '.</b> ' + esc(t) + '</li>').join('') + '</ol></div>' +
+      (x.timing ? T('<div class="card"><h3>Quanto tempo tenerlo</h3><table class="ptime">') + x.timing.map(([k, v]) => '<tr><th>' + esc(k) + '</th><td>' + esc(v) + '</td></tr>').join('') + '</table>' +
+        (x.timingNotes || []).map((n) => '<p class="small" style="margin:8px 0 0">' + esc(n) + '</p>').join('') + '</div>' : '') +
       T('<div class="card"><h3>Come applicare il dispositivo</h3>') + applySteps() +
       T('<p class="small" style="margin:0">Pulisci e asciuga la pelle, fissa ogni dispositivo con il cerotto in dotazione, a contatto con la pelle, sul punto indicato. Per tempi e frequenza segui il tuo protocollo o le indicazioni del professionista che ti segue.</p></div>') +
-      T('<div class="card warn"><b>Toglilo prima se senti fastidio.</b> ') + esc(window.EQUISTASI.schedule.removeEarly) + ' ' + esc(window.EQUISTASI.schedule.reassure) + '</div>' +
+      (x.warn ? T('<div class="card warn"><b>Quando togliere i dispositivi.</b> ') + esc(x.warn) + '</div>' :
+      T('<div class="card warn"><b>Toglilo prima se senti fastidio.</b> ') + esc(window.EQUISTASI.schedule.removeEarly) + ' ' + esc(window.EQUISTASI.schedule.reassure) + '</div>') +
       '</div></div>';
   }
 

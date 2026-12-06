@@ -575,6 +575,28 @@
 
   /* ───────────── PROTOCOLLI CON TAVOLA ILLUSTRATA ───────────── */
   const PROTOCOLS = {
+    parkinson: {
+      title: 'Parkinson’s: balance, posture and walking',
+      subtitle: 'C7 and both soleus muscles · 8-week programme',
+      intro: 'Use 3 Equistasi devices at the same time: one on C7 and one on each soleus. The programme, guided by your physiotherapist, targets postural control, balance and walking quality.',
+      points: [
+        ['C7', 'At the base of the neck, on the most prominent vertebra you can feel in the middle when you bend your head forward.'],
+        ['Right and left soleus', 'On the lower part of the calf of both legs, over the tendinous region of the soleus, above the Achilles tendon.'],
+      ],
+      timing: [
+        ['Week 1', '1 hour a day, 6 days out of 7'],
+        ['Week 2', '2 hours a day, 6 days out of 7'],
+        ['Week 3', '3 hours a day, 6 days out of 7'],
+        ['Weeks 4–8', '4 hours a day, 5 days out of 7'],
+      ],
+      timingNotes: [
+        'Apply the devices in the morning, before physiotherapy if scheduled, and remove them when the day’s time is up. Example from week 4: apply at 9:00, remove at 13:00.',
+        'The hours are the time you wear the device, not hours of exercise: after the session you carry on with your usual activities.',
+        'Increase the time only if the previous week went well. If you have difficulties, do not increase it: talk to your physiotherapist first.',
+        'Equistasi does not replace physiotherapy or medication: do not change your therapy without your doctor.',
+      ],
+      warn: 'If your balance gets worse, or you have dizziness, pain, skin irritation or new symptoms: stop, get safe (sit down), remove the devices and tell your physiotherapist. If symptoms are severe or do not go away, ask for a medical assessment.',
+    },
     propriocezione: {
       title: 'Proprioception and motor control',
       subtitle: 'C7 and both soleus muscles',
