@@ -211,6 +211,7 @@
     s.src = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
     await new Promise((ok, ko) => { s.onload = ok; s.onerror = () => ko(new Error("Errore nel caricamento del corso.")); document.body.append(s); });
     loaded = true; gate.hidden = true; $("course").hidden = false;
+    if ($("dl")) $("dl").hidden = false; // PDF del corso completo (bucket privato, link firmato al clic)
     // pagina chiesta prima dell'accesso o del pagamento (es. QR code di un PDF)
     let back = ""; try { back = sessionStorage.getItem("academy-hash") || ""; sessionStorage.removeItem("academy-hash"); } catch (e) { back = ""; }
     if (back && !location.hash) history.replaceState(null, "", HERE + back);
