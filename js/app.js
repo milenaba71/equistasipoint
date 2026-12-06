@@ -556,6 +556,12 @@
     { url: 'docs/academy/Equistasi_Academy_FPF_Muscolo_Tendine_Entesi_IT.pdf', title: 'Protocollo FPF · Muscolo, tendine ed entesi', subtitle: 'Razionale scientifico della scelta applicativa · Rev. 1 12/2026', lang: 'it' },
     { url: 'docs/academy/Equistasi_Academy_MTP_IT.pdf', title: 'Protocollo MTP · Modulazione dei trigger point miofasciali', subtitle: 'Individua, stimola, rivaluta · Rev. 1 12/2026', lang: 'it' },
   ];
+  /* Equistasi® Academy · Easy Start: video dei casi clinici (file 1080p con sottotitoli italiani già nel video) */
+  const ACADEMY_VIDEOS = [
+    { url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/f79f6e96-2f81-4e05-abc4-08b11738a1e2.mp4', poster: 'img/academy/fpf-spalla.jpg', title: 'Protocollo FPF · Caso clinico: dolore alla spalla', subtitle: 'Riprogrammazione dello schema motorio · 1:09', lang: 'it' },
+  ];
+  const academyVideos = (list) => list.map((x) => '<div class="acad-video"><div class="player"><video src="' + esc(x.url) + '" poster="' + esc(x.poster) + '" controls playsinline preload="none" title="' + esc(x.title) + '"></video></div>' +
+    '<p style="margin:8px 0 12px"><b>' + esc(x.title) + '</b><br><span class="small muted">' + esc(x.subtitle) + (window.LANG === 'en' && x.lang === 'it' ? ' · ' + T('in italiano') : '') + '</span></p></div>').join('');
   const docLinks = (list) => list.map((x) => '<a class="proto" href="#/pdf" data-pdf="' + esc(x.url) + '" data-title="' + esc(x.title) + T('"><span class="pdf" aria-hidden="true">PDF</span>') +
     '<span><b>' + esc(x.title) + '</b><span class="small muted">' + esc(x.subtitle) + (window.LANG === 'en' && x.lang === 'it' ? ' · ' + T('in italiano') : '') + '</span></span><span class="chev" aria-hidden="true">›</span></a>').join('');
   /* Strumenti per il professionista → Protocolli: tutti i protocolli, per ogni profilo (app e PDF) */
@@ -568,7 +574,7 @@
       (appPs.length ? '<h2 class="sec-title">' + T('Protocolli nell’app') + '</h2>' + appPs.map((x) => '<a class="card pcard" href="#/protocollo/' + x.id + '">' +
         '<img src="' + esc(x.thumb || x.img) + '" alt="" loading="lazy" />' + T('<span><span class="eyebrow">Protocollo</span><b>') + esc(x.title) + '</b><span class="small muted">' + esc(x.subtitle) + '</span></span>' +
         '<span class="chev" aria-hidden="true">›</span></a>').join('') : '') +
-      '<div class="card"><h3>' + T('Equistasi® Academy · Easy Start') + '</h3><p class="small muted" style="margin:0 0 8px">' + T('Le schede in PDF dei protocolli dei video Academy.') + '</p>' + docLinks(ACADEMY_DOCS) + '</div>' +
+      '<div class="card"><h3>' + T('Equistasi® Academy · Easy Start') + '</h3><p class="small muted" style="margin:0 0 8px">' + T('I video dei casi clinici e le schede in PDF dei protocolli Academy.') + '</p>' + academyVideos(ACADEMY_VIDEOS) + docLinks(ACADEMY_DOCS) + '</div>' +
       '<div class="card"><h3>' + T('Procedure per il professionista') + '</h3>' + docLinks(PRO_DOCS) + '</div>' +
       '<div class="card"><h3>' + T('Protocolli in PDF') + '</h3><div id="pro-protos"><p class="muted small" style="margin:0">' + T('Caricamento…') + '</p></div></div>';
     loadContent().then((c) => {
