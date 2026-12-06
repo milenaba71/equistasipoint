@@ -148,6 +148,39 @@
     .tile.done { border: 2px solid var(--yellow); }
     .foot { margin-top: 20px; color: var(--muted); font-size: 13px; text-align: center; }
 
+
+    /* Video dei protocolli, diagramma dei tre percorsi e tabella di confronto: come nell'app */
+    .pvideo { width: 100%; aspect-ratio: 16 / 9; border-radius: 16px; background: #000; display: block; margin: 8px 0 4px; }
+    .fl { display: flex; flex-direction: column; align-items: stretch; margin: 10px 0; }
+    .fl-box { background: var(--chip); border-radius: 12px; padding: 10px 12px; text-align: center; font-weight: 600; line-height: 1.4; }
+    .fl-box.start { background: #29235C; color: #fff; }
+    .fl-box.stop { background: rgba(200,55,45,.12); border: 1.5px solid #c8372d; }
+    .fl-box.go { background: rgba(47,163,107,.14); border: 1.5px solid #2fa36b; }
+    .fl-box.end { background: var(--yellow); color: #29235C; }
+    .fl-q { border: 2px solid var(--head); border-radius: 14px; padding: 10px 12px; text-align: center; background: var(--card); }
+    .fl-q b { display: block; color: var(--head); }
+    .fl-q span { display: block; font-size: 13.5px; color: var(--muted); margin-top: 4px; line-height: 1.35; }
+    .fl-a, .fl-cond { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 0 6px; color: var(--muted); font-size: 18px; text-align: center; }
+    .fl-a i, .fl-cond i, .fl-side > i { font-style: normal; font-weight: 700; font-size: 13px; background: #29235C; color: #fff; border-radius: 12px; padding: 3px 12px; line-height: 1.35; }
+    .fl-cond em { font-style: normal; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; }
+    .fl-side { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: center; margin: 8px 0 0 14px; padding-left: 12px; border-left: 2px dashed #b8bcc8; }
+    .fl-side > i { justify-self: start; background: #c8372d; }
+    .fl-side.mid > i { background: #5D6480; }
+    .fl-side.ok > i { background: #2fa36b; }
+    .fl-side .fl-box { font-size: 14.5px; text-align: left; font-weight: 500; }
+    .fl-path { border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 4px; }
+    .fl-path.msd { background: rgba(72,140,197,.16); border: 1.5px solid #488cc5; }
+    .fl-path.mtp { background: rgba(200,55,45,.09); border: 1.5px solid #d98078; }
+    .fl-path.fpf { background: rgba(250,220,0,.22); border: 1.5px solid #d9b800; }
+    .fl-path b { color: var(--head); font-size: 17px; }
+    .fl-path .small { font-size: 13.5px; }
+    .fl-path ol { margin: 6px 0 8px; padding-left: 20px; }
+    .fl-path li { margin: 3px 0; line-height: 1.4; font-size: 14.5px; }
+    .fl-path .btn { align-self: flex-start; padding: 8px 16px; font-size: 14px; }
+    .cmp-wrap { overflow-x: auto; margin: 10px 0; }
+    .cmp { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 14px; }
+    .cmp th, .cmp td { padding: 9px 6px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    .cmp thead th { font-size: 13px; color: var(--head); }
     @media (max-width: 760px) {
       main { padding: 0 12px 40px; }
       .hero { margin: 0 -12px 16px; padding: 18px 16px 62px; }
@@ -317,7 +350,7 @@ const modules = [
       ["Un compenso è necessariamente negativo?", ["Sì", "No"], 1, "Può essere una risposta adattativa; occorre valutarne il ruolo."],
       ["Perché confrontare mobilità attiva e passiva?", ["Per diagnosticare sempre una causa precisa", "Per orientare la valutazione", "Per evitare altri test"], 1, "Il confronto informa il ragionamento clinico senza sostituire l’esame completo."],
     ] },
-  { title: "Scegli il protocollo", icon: "07", group: "Ragionamento clinico", desc: "Dolore segmentario, trigger point miofasciale o disfunzione motoria.",
+  { title: "Scegli il protocollo", icon: "07", paths: true, group: "Ragionamento clinico", desc: "Dolore segmentario, trigger point miofasciale o disfunzione motoria.",
     lessons: [
       ["Priorità clinica", "Se il dolore è intenso, recente, inspiegato o associato a segni di allarme, la priorità è l’approfondimento clinico. Non iniziare automaticamente un’applicazione."],
       ["Tre protocolli complementari", "La MSD modula il dolore con distribuzione segmentaria o irradiata; la MTP riguarda la componente miofasciale, con banda tesa e punto che riproduce il dolore abituale, ed è una proposta ancora da validare; la FPF lavora sulla funzione motoria. La priorità dipende dalla valutazione clinica: quando il dolore è più tollerabile, la FPF rieduca il gesto."],
@@ -537,6 +570,64 @@ function sourcesList(keys) {
   });
   return ul;
 }
+// Video dei protocolli (gli stessi dell'area professionisti dell'app)
+const protocolVideos = {"fpf": ["https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/98289a59-7d6a-4d07-adf5-2afa1a89ce0b.mp4", "../img/video-fpf.jpg"], "msd": ["https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/c583761f-b334-4d83-b476-ce4d6e5e5c38.mp4", "../img/video-msd.jpg"], "mtp": ["https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/f84cd52d-eea1-4562-88ec-9b32f3353482.mp4", "../img/video-mtp.jpg"]};
+// I tre percorsi: stessi testi del diagramma e della tabella dell'app (js/percorsi.js)
+const paths = {
+    eyebrow: 'Area professionisti · Razionale scientifico', title: 'I tre percorsi Equistasi®', lead: 'Tre protocolli complementari: due orientati al dolore, segmentario (MSD) o miofasciale (MTP), e uno alla rieducazione del movimento (FPF).', rev: 'Proposte applicative · Da validare',
+    msdT: 'MSD – Modulazione segmentaria del dolore', msdS: 'Approccio metamerico e dermatomerico: vertebra selezionata clinicamente e territorio correlato',
+    mtpT: 'MTP – Modulazione dei trigger point miofasciali', mtpS: 'Individua il trigger point alla palpazione, stimola sulla sua proiezione cutanea, rivaluta',
+    fpfT: 'FPF – Facilitazione propriocettiva funzionale', fpfS: 'Dal movimento alterato ai muscoli agonisti, antagonisti, sinergici e stabilizzatori',
+    flowH: 'Quale percorso scegliere', flowP: 'Diagramma di flusso per orientare la scelta. Non sostituisce la valutazione clinica.',
+    start: 'Paziente con dolore e/o limitazione del movimento',
+    q1: 'Ci sono segnali d’allarme o controindicazioni?', q1sub: 'Trauma, sospetta lesione strutturale, deficit neurologici nuovi o progressivi, febbre, dolorabilità ossea intensa e inspiegata.',
+    yes: 'Sì', no: 'No', stop: 'Non applicare. Approfondimento diagnostico e valutazione appropriata.',
+    q2: 'Qual è il quadro prevalente?', q2sub: 'Dopo anamnesi, esame del movimento e palpazione.',
+    cA: 'Dolore intenso, irradiato o a distribuzione segmentaria', cB: 'Dolore miofasciale: trigger point alla palpazione', cC: 'Disfunzione del movimento con dolore tollerabile, anche dopo MSD o MTP', or: 'oppure',
+    aT: 'Percorso MSD', aSub: 'Dolore segmentario predominante', a: ['Individuare il territorio doloroso e il segmento di riferimento.', 'Palpazione vertebrale delicata: scegliere il livello.', 'Dispositivo 1 sul livello vertebrale; dispositivo 2 sul dermatomero correlato.', 'Rivalutare: dolore (NRS 0–10), irradiazione, tolleranza al movimento.'],
+    mT: 'Percorso MTP', mSub: 'Dolore miofasciale predominante', m: ['Individua: banda muscolare tesa e punto che riproduce il dolore abituale.', 'Stimola: Equistasi® sulla proiezione cutanea del trigger point.', 'Rivaluta: sensibilità dolorosa locale e tolleranza al movimento.'],
+    bT: 'Percorso FPF', bSub: 'Disfunzione motoria predominante', b: ['Analizzare il gesto limitato e i compensi.', 'Valutare agonisti, antagonisti, sinergici e stabilizzatori.', 'Applicare sui punti motivati dai test, con il minimo numero di dispositivi.', 'Rieducazione motoria attiva, lenta e controllata.', 'Rivalutare: qualità e ampiezza del movimento.'],
+    q3: 'Dopo MSD o MTP: com’è il dolore?', up: 'Aumenta', upDo: 'Rimuovere subito il dispositivo (nella MSD prima quello vertebrale), sospendere, monitorare. Non riprendere prima di una rivalutazione; se persiste o compaiono disturbi neurologici, valutazione medica.',
+    same: 'Invariato', sameDo: 'Rivalutare punti e ipotesi; considerare l’altro percorso, altre cause e un approfondimento.',
+    down: 'Più tollerabile', downDo: 'Rivalutare il movimento e passare al percorso FPF.',
+    end: 'Obiettivo: recupero funzionale, da verificare clinicamente.',
+    tabH: 'Differenza tra i tre protocolli',
+    rows: [['Metodo', 'Modulazione segmentaria del dolore', 'Modulazione dei trigger point miofasciali', 'Facilitazione propriocettiva funzionale'], ['Obiettivo prioritario', 'Dolore', 'Dolore miofasciale locale', 'Movimento'], ['Criterio di applicazione', 'Metamero e dermatomero', 'Trigger point individuato alla palpazione', 'Analisi biomeccanica'], ['Punto di riferimento', 'Vertebra selezionata clinicamente', 'Proiezione cutanea del trigger point', 'Muscoli funzionalmente coinvolti'], ['Razionale', 'Modulazione dell’elaborazione nocicettiva', 'Modulazione dell’elaborazione somatosensoriale e nocicettiva locale', 'Integrazione sensomotoria'], ['Rivalutazione', 'Intensità del dolore', 'Sensibilità dolorosa locale e tolleranza al movimento', 'Qualità e ampiezza del movimento'], ['Priorità clinica', 'Dolore predominante', 'Trigger point che riproduce il dolore abituale', 'Disfunzione motoria predominante']],
+    warn: 'Proposte applicative basate su principi neuroanatomici, neurofisiologici e biomeccanici, da personalizzare e sottoporre a validazione clinica. L’applicazione deve rispettare le istruzioni d’uso del dispositivo.',
+    open: 'Apri il protocollo', back: 'Tutti i protocolli', cardT: 'Razionale scientifico di Equistasi®', cardS: 'Tre percorsi per il professionista: MSD e MTP per il dolore, FPF per il movimento. Con il diagramma per scegliere',
+};
+function renderVideo(c, key) {
+  const v = protocolVideos[key]; if (!v) return;
+  const box = el("section", undefined, "proto");
+  box.append(el("span", "Video", "tag"), el("h3", "Video del protocollo"));
+  const vd = el("video", undefined, "pvideo"); vd.controls = true; vd.preload = "none"; vd.playsInline = true; vd.poster = v[1]; vd.src = v[0];
+  box.append(vd); c.append(box);
+}
+function renderPaths(c) {
+  const t = paths, modOf = { msd: 3, mtp: 4, fpf: 2 };
+  const box = el("section", undefined, "proto");
+  box.append(el("span", "Diagramma", "tag"), el("h3", t.flowH), el("p", t.flowP, "muted"));
+  const fl = el("div", undefined, "fl");
+  const add = (...n) => fl.append(...n);
+  const q = (a, b) => { const d = el("div", undefined, "fl-q"); d.append(el("b", a)); if (b) d.append(el("span", b)); return d; };
+  const arrow = (lab) => { const d = el("div", undefined, "fl-a"); if (lab) d.append(el("i", lab)); d.append(el("span", "↓")); return d; };
+  const cond = (lab, pre) => { const d = el("div", undefined, "fl-cond"); if (pre) d.append(el("em", pre)); d.append(el("i", lab), el("span", "↓")); return d; };
+  const side = (lab, txt, cls, boxCls) => { const d = el("div", undefined, "fl-side" + (cls ? " " + cls : "")); d.append(el("i", lab), el("div", txt, "fl-box" + (boxCls ? " " + boxCls : ""))); return d; };
+  const path = (k, title, sub, steps) => {
+    const d = el("div", undefined, "fl-path " + k); d.append(el("b", title), el("span", sub, "small"));
+    const ol = el("ol"); steps.forEach((x) => ol.append(el("li", x))); d.append(ol);
+    d.append(button("Apri il modulo ›", () => go(modOf[k] - 1), "alt")); return d;
+  };
+  add(el("div", t.start, "fl-box start"), arrow(), q(t.q1, t.q1sub), side(t.yes, t.stop, "", "stop"), arrow(t.no), q(t.q2, t.q2sub),
+    cond(t.cA), path("msd", t.aT, t.aSub, t.a), cond(t.cB, t.or), path("mtp", t.mT, t.mSub, t.m), arrow(), q(t.q3),
+    side(t.up, t.upDo, "", "stop"), side(t.same, t.sameDo, "mid"), side(t.down, t.downDo, "ok", "go"),
+    cond(t.cC, t.or), path("fpf", t.bT, t.bSub, t.b), arrow(), el("div", t.end, "fl-box end"));
+  box.append(fl, el("h3", t.tabH));
+  const wrap = el("div", undefined, "cmp-wrap"), tb = el("table", undefined, "cmp"), th = el("thead"), hr = el("tr"), body = el("tbody");
+  ["", "MSD", "MTP", "FPF"].forEach((x) => hr.append(el("th", x))); th.append(hr);
+  t.rows.forEach((r) => { const tr = el("tr"); r.forEach((x, n) => tr.append(el(n ? "td" : "th", x))); body.append(tr); });
+  tb.append(th, body); wrap.append(tb); box.append(wrap, el("div", t.warn, "notice")); c.append(box);
+}
 function renderProtocol(c, p) {
   const box = el("section", undefined, "proto");
   const head = el("div", undefined, "proto-head");
@@ -586,7 +677,9 @@ function openModule(i) {
     }
     c.append(s);
   });
+  if (m.protocol) renderVideo(c, m.protocol);
   if (m.protocol && protocols[m.protocol]) renderProtocol(c, protocols[m.protocol]);
+  if (m.paths) renderPaths(c);
   if (m.cases) {
     cases.forEach((cs, j) => {
       const sec = el("section", undefined, "case");
