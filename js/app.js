@@ -658,7 +658,7 @@
     { id: 'pro-fpf', title: 'Metodo FPF – Facilitazione propriocettiva funzionale', title_en: 'FPF method – Functional proprioceptive facilitation', cat: 'pro', order: 2,
       url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/98289a59-7d6a-4d07-adf5-2afa1a89ce0b.mp4', thumb: 'img/video-fpf.jpg', link: '#/pro/razionale' },
     { id: 'pro-mtp', title: 'Protocollo MTP – Modulazione dei trigger point miofasciali', title_en: 'MTP protocol – Myofascial trigger point modulation', cat: 'pro', order: 3,
-      url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/f84cd52d-eea1-4562-88ec-9b32f3353482.mp4', thumb: 'img/video-mtp.jpg' },
+      url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/f84cd52d-eea1-4562-88ec-9b32f3353482.mp4', thumb: 'img/video-mtp.jpg', link: '#/pro/mtp' },
   ];
   const isProUser = () => !!(window.EqPro && window.EqPro.isPro());
   const proVideos = () => (isProUser() ? PRO_VIDEOS.map((v) => Object.assign({}, v, { title: (window.LANG === 'en' && v.title_en) || v.title })) : []);
@@ -933,7 +933,7 @@
     else if (page === 'test') { setBack(true); window.EqTests.render(app, arg); }
     else if (page === 'pro' && arg === 'protocolli') renderProProtocols();
     else if (page === 'pro' && arg === 'razionale' && window.EqRationale && window.EqPro && window.EqPro.isPro()) { setBack(true); window.EqRationale.render(app); }
-    else if (page === 'pro' && (arg === 'percorsi' || arg === 'msd') && window.EqPaths && window.EqPro && window.EqPro.isPro()) { setBack(true); if (arg === 'msd') window.EqPaths.renderMsd(app); else window.EqPaths.renderHub(app); }
+    else if (page === 'pro' && (arg === 'percorsi' || arg === 'msd' || arg === 'mtp') && window.EqPaths && window.EqPro && window.EqPro.isPro()) { setBack(true); if (arg === 'msd') window.EqPaths.renderMsd(app); else if (arg === 'mtp') window.EqPaths.renderMtp(app); else window.EqPaths.renderHub(app); }
     else if (page === 'pro') { setBack(true); window.EqPro.render(app, arg); }
     else if (page === 'postura') { setBack(true); window.EqPosture.render(app, arg, arg2, arg3); }
     else if (page === 'sedia' || page === 'beta') { setBack(true); window.EqChair.render(app, page === 'beta' ? 'beta' : arg); }

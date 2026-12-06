@@ -1352,3 +1352,8 @@ body.popup-open { overflow: hidden; }
 .rz-cmp thead th:nth-child(2) { color: #1D71B8; }
 .fl-side.mid > i { background: #5D6480; }
 .fl-side .fl-box { text-align: left; font-weight: 500; }
+.fl-path.mtp { background: rgba(200, 55, 45, .09); border: 1.5px solid #d98078; }
+.fl-cond { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 0 6px; color: var(--muted); font-size: 1.1rem; text-align: center; }
+.fl-cond em { font-style: normal; font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; }
+.fl-cond i { font-style: normal; font-weight: 700; font-size: .82rem; background: #29235C; color: #fff; border-radius: 12px; padding: 4px 12px; line-height: 1.35; }
+.rz-cmp thead th:nth-child(3) { color: #c8372d; }

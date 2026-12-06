@@ -1,5 +1,6 @@
 /* Percorsi professionali Equistasi (Strumenti per il professionista → Protocolli), solo noleggio prof.
-   - #/pro/percorsi: i due percorsi complementari, diagramma di flusso per scegliere e tabella delle differenze.
+   - #/pro/percorsi: i tre percorsi complementari, diagramma di flusso per scegliere e tabella delle differenze.
+   - #/pro/mtp: «Protocollo MTP», modulazione dei trigger point miofasciali (sintesi dal video).
    - #/pro/msd: «Protocollo di modulazione segmentaria del dolore (MSD)», approccio metamerico e dermatomerico.
    - #/pro/razionale: «Facilitazione propriocettiva funzionale (FPF)» (js/razionale.js).
    Testi forniti da Equistasi, in italiano e in inglese. Proposte applicative da validare clinicamente:
@@ -89,7 +90,7 @@
       ['Buonanno P. et al., 2024 – Potential Role of Focal Microvibration (Equistasi®) in the Management of Chronic Pain', 'Studio pilota randomizzato su 60 pazienti con dolore cronico.', 'PubMed', '10.1007/s40122-023-00562-6'],
       ['Nolet P.S. et al., 2021 – Reliability and validity of manual palpation', 'Limiti diagnostici e riproducibilità della palpazione vertebrale.', 'PubMed', ''],
     ],
-    back: 'I due percorsi',
+    back: 'I tre percorsi',
   };
   const MSD_EN = {
     eyebrow: 'Professional area · Protocol', title: 'Equistasi® – Segmental Pain Modulation protocol (MSD)', lead: 'Metameric and dermatomal approach.', rev: 'MSD · Application proposal · To be validated',
@@ -171,7 +172,7 @@
       ['Buonanno P. et al., 2024 – Potential Role of Focal Microvibration (Equistasi®) in the Management of Chronic Pain', 'Randomised pilot study on 60 patients with chronic pain.', 'PubMed', '10.1007/s40122-023-00562-6'],
       ['Nolet P.S. et al., 2021 – Reliability and validity of manual palpation', 'Diagnostic limits and reproducibility of vertebral palpation.', 'PubMed', ''],
     ],
-    back: 'The two pathways',
+    back: 'The three pathways',
   };
   const block = ([k, v]) => k === 'p' ? '<p>' + esc(v) + '</p>' : k === 'h4' ? '<h4>' + esc(v) + '</h4>' : k === 'note' ? '<div class="rz-note">' + esc(v) + '</div>'
     : k === 'warn' ? '<div class="warn">' + esc(v) + '</div>' : k === 'link' ? '<a class="btn" href="' + v[0] + '">' + esc(v[1]) + '</a>'
@@ -188,42 +189,90 @@
       '<a class="btn" href="#/pro/percorsi">‹ ' + esc(t.back) + '</a>';
   }
 
-  /* ───────── I due percorsi: diagramma di flusso e differenze ───────── */
+  /* ───────── MTP: sintesi dal video del protocollo (il testo completo è in preparazione) ───────── */
+  const MTP_IT = {
+    eyebrow: 'Area professionisti · Protocollo', title: 'Equistasi® – Protocollo MTP', lead: 'Modulazione dei trigger point miofasciali. Individua, stimola, rivaluta.', rev: 'MTP · Sintesi · Da validare',
+    sections: [
+      ['Il trigger point miofasciale', [['p', 'Il trigger point miofasciale è una regione ipersensibile, generalmente localizzata all’interno di una banda muscolare tesa, associata a dolore.']]],
+      ['Sensibilizzazione nocicettiva e alterazione funzionale', [['p', 'L’alterazione locale e la sensibilizzazione nocicettiva possono contribuire alla persistenza del dolore miofasciale e alla limitazione funzionale del movimento.']]],
+      ['Palpazione, ipersensibilità, dolore riferito', [['p', 'L’identificazione del trigger point avviene ricercando la banda muscolare tesa e verificando la riproduzione della sintomatologia abituale del paziente.']]],
+      ['Stimolazione meccanica focale', [['p', 'L’applicazione di Equistasi® sulla proiezione cutanea del trigger point propone, attraverso la microvibrazione meccanica focale, di modulare l’elaborazione dell’informazione somatosensoriale e nocicettiva.']]],
+      ['Obiettivi funzionali', [['p', 'L’obiettivo è favorire la modulazione della sensibilità dolorosa locale, migliorare la tolleranza al movimento e creare condizioni favorevoli alla rieducazione funzionale.'], ['ul', ['Modulazione della sensibilità dolorosa.', 'Controllo neuromuscolare.', 'Recupero funzionale.']]]],
+      ['In tre passi', [['ol', ['Individua: ricerca la banda muscolare tesa e il punto che riproduce il dolore abituale.', 'Stimola: applica Equistasi® sulla proiezione cutanea del trigger point, nel rispetto delle istruzioni d’uso.', 'Rivaluta: ripeti le stesse misure di dolore e movimento.']],
+        ['warn', 'Proposta applicativa basata su un razionale neurofisiologico, da sottoporre a validazione clinica specifica.'],
+        ['note', 'Questa pagina riassume il video del protocollo. Il testo completo del protocollo MTP è in preparazione.'],
+        ['link', ['#/', 'Apri la mappa dei trigger point ›']]]],
+    ], back: 'I tre percorsi', videoH: 'Video del protocollo',
+  };
+  const MTP_EN = {
+    eyebrow: 'Professional area · Protocol', title: 'Equistasi® – MTP protocol', lead: 'Myofascial trigger point modulation. Identify, stimulate, reassess.', rev: 'MTP · Summary · To be validated',
+    sections: [
+      ['The myofascial trigger point', [['p', 'The myofascial trigger point is a hypersensitive region, generally located within a taut muscle band, associated with pain.']]],
+      ['Nociceptive sensitisation and functional alteration', [['p', 'The local alteration and nociceptive sensitisation can contribute to the persistence of myofascial pain and to functional limitation of movement.']]],
+      ['Palpation, hypersensitivity, referred pain', [['p', 'The trigger point is identified by searching for the taut muscle band and checking that the patient’s usual symptoms are reproduced.']]],
+      ['Focal mechanical stimulation', [['p', 'Applying Equistasi® on the skin projection of the trigger point proposes, through focal mechanical microvibration, to modulate the processing of somatosensory and nociceptive information.']]],
+      ['Functional goals', [['p', 'The goal is to favour modulation of local pain sensitivity, improve tolerance to movement and create conditions favourable to functional re-education.'], ['ul', ['Modulation of pain sensitivity.', 'Neuromuscular control.', 'Functional recovery.']]]],
+      ['In three steps', [['ol', ['Identify: search for the taut muscle band and the point that reproduces the usual pain.', 'Stimulate: apply Equistasi® on the skin projection of the trigger point, in compliance with the instructions for use.', 'Reassess: repeat the same pain and movement measures.']],
+        ['warn', 'Application proposal based on a neurophysiological rationale, to be submitted to specific clinical validation.'],
+        ['note', 'This page summarises the protocol video. The full text of the MTP protocol is being prepared.'],
+        ['link', ['#/', 'Open the trigger point map ›']]]],
+    ], back: 'The three pathways', videoH: 'Video of the protocol',
+  };
+  function renderMtp(app) {
+    const t = en() ? MTP_EN : MTP_IT; const vc = window.EqProVideos && window.EqProVideos.card('pro-mtp');
+    app.innerHTML = '<div class="detail-head"><div class="eyebrow">' + esc(t.eyebrow) + '</div><h1>' + esc(t.title) + '</h1>' +
+      '<p class="small muted" style="margin:6px 0 0">' + esc(t.lead) + '</p><p class="rz-rev">' + esc(t.rev) + '</p></div>' +
+      (vc ? '<div class="card rz"><h3>' + esc(t.videoH) + '</h3><div class="vgrid">' + vc + '</div></div>' : '') +
+      t.sections.map(([h, bl]) => '<div class="card rz"><h3>' + esc(h) + '</h3>' + bl.map(block).join('') + '</div>').join('') +
+      '<a class="btn" href="#/pro/percorsi">‹ ' + esc(t.back) + '</a>';
+  }
+
+  /* ───────── I tre percorsi: diagramma di flusso e differenze ───────── */
   const HUB_IT = {
-    eyebrow: 'Area professionisti · Razionale scientifico', title: 'I due percorsi Equistasi®', lead: 'Due protocolli complementari: il primo orientato alla modulazione del dolore, il secondo alla rieducazione del movimento.', rev: 'Proposte applicative · Da validare',
-    msdT: 'MSD – Modulazione segmentaria del dolore', msdS: 'Approccio metamerico e dermatomerico: vertebra selezionata clinicamente e territorio correlato', fpfT: 'FPF – Facilitazione propriocettiva funzionale', fpfS: 'Dal movimento alterato ai muscoli agonisti, antagonisti, sinergici e stabilizzatori',
+    eyebrow: 'Area professionisti · Razionale scientifico', title: 'I tre percorsi Equistasi®', lead: 'Tre protocolli complementari: due orientati al dolore, segmentario (MSD) o miofasciale (MTP), e uno alla rieducazione del movimento (FPF).', rev: 'Proposte applicative · Da validare',
+    msdT: 'MSD – Modulazione segmentaria del dolore', msdS: 'Approccio metamerico e dermatomerico: vertebra selezionata clinicamente e territorio correlato',
+    mtpT: 'MTP – Modulazione dei trigger point miofasciali', mtpS: 'Individua il trigger point alla palpazione, stimola sulla sua proiezione cutanea, rivaluta',
+    fpfT: 'FPF – Facilitazione propriocettiva funzionale', fpfS: 'Dal movimento alterato ai muscoli agonisti, antagonisti, sinergici e stabilizzatori',
     flowH: 'Quale percorso scegliere', flowP: 'Diagramma di flusso per orientare la scelta. Non sostituisce la valutazione clinica.',
     start: 'Paziente con dolore e/o limitazione del movimento',
     q1: 'Ci sono segnali d’allarme o controindicazioni?', q1sub: 'Trauma, sospetta lesione strutturale, deficit neurologici nuovi o progressivi, febbre, dolorabilità ossea intensa e inspiegata.',
     yes: 'Sì', no: 'No', stop: 'Non applicare. Approfondimento diagnostico e valutazione appropriata.',
-    q2: 'Il dolore è l’ostacolo principale al movimento?', q2sub: 'Dolore intenso, contrattura di protezione, scarsa tolleranza alla mobilizzazione, movimento attivo impedito dal dolore.',
-    aT: 'Percorso MSD', aSub: 'Dolore predominante', a: ['Individuare il territorio doloroso e il segmento di riferimento.', 'Palpazione vertebrale delicata: scegliere il livello.', 'Dispositivo 1 sul livello vertebrale; dispositivo 2 sul dermatomero correlato.', 'Rivalutare: dolore (NRS 0–10), irradiazione, tolleranza al movimento.'],
+    q2: 'Qual è il quadro prevalente?', q2sub: 'Dopo anamnesi, esame del movimento e palpazione.',
+    cA: 'Dolore intenso, irradiato o a distribuzione segmentaria', cB: 'Dolore miofasciale: trigger point alla palpazione', cC: 'Disfunzione del movimento con dolore tollerabile, anche dopo MSD o MTP', or: 'oppure',
+    aT: 'Percorso MSD', aSub: 'Dolore segmentario predominante', a: ['Individuare il territorio doloroso e il segmento di riferimento.', 'Palpazione vertebrale delicata: scegliere il livello.', 'Dispositivo 1 sul livello vertebrale; dispositivo 2 sul dermatomero correlato.', 'Rivalutare: dolore (NRS 0–10), irradiazione, tolleranza al movimento.'],
+    mT: 'Percorso MTP', mSub: 'Dolore miofasciale predominante', m: ['Individua: banda muscolare tesa e punto che riproduce il dolore abituale.', 'Stimola: Equistasi® sulla proiezione cutanea del trigger point.', 'Rivaluta: sensibilità dolorosa locale e tolleranza al movimento.'],
     bT: 'Percorso FPF', bSub: 'Disfunzione motoria predominante', b: ['Analizzare il gesto limitato e i compensi.', 'Valutare agonisti, antagonisti, sinergici e stabilizzatori.', 'Applicare sui punti motivati dai test, con il minimo numero di dispositivi.', 'Rieducazione motoria attiva, lenta e controllata.', 'Rivalutare: qualità e ampiezza del movimento.'],
-    q3: 'Dopo MSD: com’è il dolore?', up: 'Aumenta', upDo: 'Rimuovere subito il dispositivo vertebrale, sospendere, monitorare. Non riprendere prima di una rivalutazione; se persiste o compaiono disturbi neurologici, valutazione medica.',
-    same: 'Invariato', sameDo: 'Rivalutare segmento e punti; considerare altre cause e un approfondimento.',
+    q3: 'Dopo MSD o MTP: com’è il dolore?', up: 'Aumenta', upDo: 'Rimuovere subito il dispositivo (nella MSD prima quello vertebrale), sospendere, monitorare. Non riprendere prima di una rivalutazione; se persiste o compaiono disturbi neurologici, valutazione medica.',
+    same: 'Invariato', sameDo: 'Rivalutare punti e ipotesi; considerare l’altro percorso, altre cause e un approfondimento.',
     down: 'Più tollerabile', downDo: 'Rivalutare il movimento e passare al percorso FPF.',
     end: 'Obiettivo: recupero funzionale, da verificare clinicamente.',
-    tabH: 'Differenza tra i due protocolli', rows: [['Metodo', 'Modulazione segmentaria del dolore', 'Facilitazione propriocettiva funzionale'], ['Obiettivo prioritario', 'Dolore', 'Movimento'], ['Criterio di applicazione', 'Metamero e dermatomero', 'Analisi biomeccanica'], ['Punto di riferimento', 'Vertebra selezionata clinicamente', 'Muscoli funzionalmente coinvolti'], ['Razionale', 'Modulazione dell’elaborazione nocicettiva', 'Integrazione sensomotoria'], ['Rivalutazione', 'Intensità del dolore', 'Qualità e ampiezza del movimento'], ['Priorità clinica', 'Dolore predominante', 'Disfunzione motoria predominante']],
+    tabH: 'Differenza tra i tre protocolli',
+    rows: [['Metodo', 'Modulazione segmentaria del dolore', 'Modulazione dei trigger point miofasciali', 'Facilitazione propriocettiva funzionale'], ['Obiettivo prioritario', 'Dolore', 'Dolore miofasciale locale', 'Movimento'], ['Criterio di applicazione', 'Metamero e dermatomero', 'Trigger point individuato alla palpazione', 'Analisi biomeccanica'], ['Punto di riferimento', 'Vertebra selezionata clinicamente', 'Proiezione cutanea del trigger point', 'Muscoli funzionalmente coinvolti'], ['Razionale', 'Modulazione dell’elaborazione nocicettiva', 'Modulazione dell’elaborazione somatosensoriale e nocicettiva locale', 'Integrazione sensomotoria'], ['Rivalutazione', 'Intensità del dolore', 'Sensibilità dolorosa locale e tolleranza al movimento', 'Qualità e ampiezza del movimento'], ['Priorità clinica', 'Dolore predominante', 'Trigger point che riproduce il dolore abituale', 'Disfunzione motoria predominante']],
     warn: 'Proposte applicative basate su principi neuroanatomici, neurofisiologici e biomeccanici, da personalizzare e sottoporre a validazione clinica. L’applicazione deve rispettare le istruzioni d’uso del dispositivo.',
-    open: 'Apri il protocollo', back: 'Tutti i protocolli', cardT: 'Razionale scientifico di Equistasi®', cardS: 'Due percorsi per il professionista: MSD per il dolore, FPF per il movimento. Con il diagramma per scegliere',
+    open: 'Apri il protocollo', back: 'Tutti i protocolli', cardT: 'Razionale scientifico di Equistasi®', cardS: 'Tre percorsi per il professionista: MSD e MTP per il dolore, FPF per il movimento. Con il diagramma per scegliere',
   };
   const HUB_EN = {
-    eyebrow: 'Professional area · Scientific rationale', title: 'The two Equistasi® pathways', lead: 'Two complementary protocols: the first aimed at pain modulation, the second at movement re-education.', rev: 'Application proposals · To be validated',
-    msdT: 'MSD – Segmental pain modulation', msdS: 'Metameric and dermatomal approach: clinically selected vertebra and related territory', fpfT: 'FPF – Functional proprioceptive facilitation', fpfS: 'From the altered movement to agonist, antagonist, synergist and stabiliser muscles',
+    eyebrow: 'Professional area · Scientific rationale', title: 'The three Equistasi® pathways', lead: 'Three complementary protocols: two aimed at pain, segmental (MSD) or myofascial (MTP), and one at movement re-education (FPF).', rev: 'Application proposals · To be validated',
+    msdT: 'MSD – Segmental pain modulation', msdS: 'Metameric and dermatomal approach: clinically selected vertebra and related territory',
+    mtpT: 'MTP – Myofascial trigger point modulation', mtpS: 'Identify the trigger point by palpation, stimulate on its skin projection, reassess',
+    fpfT: 'FPF – Functional proprioceptive facilitation', fpfS: 'From the altered movement to agonist, antagonist, synergist and stabiliser muscles',
     flowH: 'Which pathway to choose', flowP: 'Flowchart to guide the choice. It does not replace clinical assessment.',
     start: 'Patient with pain and/or limitation of movement',
     q1: 'Are there red flags or contraindications?', q1sub: 'Trauma, suspected structural lesion, new or progressive neurological deficits, fever, intense unexplained bone tenderness.',
     yes: 'Yes', no: 'No', stop: 'Do not apply. Further diagnostic investigation and appropriate assessment.',
-    q2: 'Is pain the main obstacle to movement?', q2sub: 'Intense pain, protective contracture, poor tolerance to mobilisation, active movement prevented by pain.',
-    aT: 'MSD pathway', aSub: 'Pain predominant', a: ['Identify the painful territory and the reference segment.', 'Gentle vertebral palpation: choose the level.', 'Device 1 on the vertebral level; device 2 on the related dermatome.', 'Reassess: pain (NRS 0–10), radiation, tolerance to movement.'],
+    q2: 'What is the prevailing picture?', q2sub: 'After history, movement examination and palpation.',
+    cA: 'Intense, radiating or segmentally distributed pain', cB: 'Myofascial pain: trigger point on palpation', cC: 'Movement dysfunction with tolerable pain, also after MSD or MTP', or: 'or',
+    aT: 'MSD pathway', aSub: 'Segmental pain predominant', a: ['Identify the painful territory and the reference segment.', 'Gentle vertebral palpation: choose the level.', 'Device 1 on the vertebral level; device 2 on the related dermatome.', 'Reassess: pain (NRS 0–10), radiation, tolerance to movement.'],
+    mT: 'MTP pathway', mSub: 'Myofascial pain predominant', m: ['Identify: taut muscle band and the point that reproduces the usual pain.', 'Stimulate: Equistasi® on the skin projection of the trigger point.', 'Reassess: local pain sensitivity and tolerance to movement.'],
     bT: 'FPF pathway', bSub: 'Motor dysfunction predominant', b: ['Analyse the limited movement and the compensations.', 'Assess agonists, antagonists, synergists and stabilisers.', 'Apply on the points justified by the tests, with the minimum number of devices.', 'Active, slow and controlled motor re-education.', 'Reassess: quality and range of movement.'],
-    q3: 'After MSD: how is the pain?', up: 'Increases', upDo: 'Immediately remove the vertebral device, suspend, monitor. Do not resume before reassessment; if it persists or neurological disturbances appear, medical assessment.',
-    same: 'Unchanged', sameDo: 'Reassess segment and points; consider other causes and further investigation.',
+    q3: 'After MSD or MTP: how is the pain?', up: 'Increases', upDo: 'Immediately remove the device (in MSD the vertebral one first), suspend, monitor. Do not resume before reassessment; if it persists or neurological disturbances appear, medical assessment.',
+    same: 'Unchanged', sameDo: 'Reassess points and hypothesis; consider the other pathway, other causes and further investigation.',
     down: 'More tolerable', downDo: 'Reassess movement and move on to the FPF pathway.',
     end: 'Goal: functional recovery, to be verified clinically.',
-    tabH: 'Difference between the two protocols', rows: [['Method', 'Segmental pain modulation', 'Functional proprioceptive facilitation'], ['Priority goal', 'Pain', 'Movement'], ['Application criterion', 'Metamere and dermatome', 'Biomechanical analysis'], ['Reference point', 'Clinically selected vertebra', 'Functionally involved muscles'], ['Rationale', 'Modulation of nociceptive processing', 'Sensorimotor integration'], ['Reassessment', 'Pain intensity', 'Quality and range of movement'], ['Clinical priority', 'Pain predominant', 'Motor dysfunction predominant']],
+    tabH: 'Difference between the three protocols',
+    rows: [['Method', 'Segmental pain modulation', 'Myofascial trigger point modulation', 'Functional proprioceptive facilitation'], ['Priority goal', 'Pain', 'Local myofascial pain', 'Movement'], ['Application criterion', 'Metamere and dermatome', 'Trigger point identified by palpation', 'Biomechanical analysis'], ['Reference point', 'Clinically selected vertebra', 'Skin projection of the trigger point', 'Functionally involved muscles'], ['Rationale', 'Modulation of nociceptive processing', 'Modulation of local somatosensory and nociceptive processing', 'Sensorimotor integration'], ['Reassessment', 'Pain intensity', 'Local pain sensitivity and tolerance to movement', 'Quality and range of movement'], ['Clinical priority', 'Pain predominant', 'Trigger point reproducing the usual pain', 'Motor dysfunction predominant']],
     warn: 'Application proposals based on neuroanatomical, neurophysiological and biomechanical principles, to be personalised and submitted to clinical validation. Application must comply with the device’s instructions for use.',
-    open: 'Open the protocol', back: 'All protocols', cardT: 'Scientific rationale of Equistasi®', cardS: 'Two pathways for the professional: MSD for pain, FPF for movement. With the flowchart to choose',
+    open: 'Open the protocol', back: 'All protocols', cardT: 'Scientific rationale of Equistasi®', cardS: 'Three pathways for the professional: MSD and MTP for pain, FPF for movement. With the flowchart to choose',
   };
   const H = () => (en() ? HUB_EN : HUB_IT);
   function renderHub(app) {
@@ -231,25 +280,27 @@
     const pcard = (href, a, b) => '<a class="card vpromo" href="' + href + '"><span><b>' + esc(a) + '</b><br><span class="small muted">' + esc(b) + '</span></span><span class="chev" aria-hidden="true">›</span></a>';
     const q = (title, sub) => '<div class="fl-q"><b>' + esc(title) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</div>';
     const arrow = (lab, cls) => '<div class="fl-a' + (cls ? ' ' + cls : '') + '">' + (lab ? '<i>' + esc(lab) + '</i>' : '') + '<span aria-hidden="true">↓</span></div>';
+    const cond = (lab, pre) => '<div class="fl-cond">' + (pre ? '<em>' + esc(pre) + '</em>' : '') + '<i>' + esc(lab) + '</i><span aria-hidden="true">↓</span></div>';
     const path = (cls, title, sub, steps, href) => '<div class="fl-path ' + cls + '"><b>' + esc(title) + '</b><span class="small">' + esc(sub) + '</span><ol>' + steps.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ol><a class="btn" href="' + href + '">' + esc(t.open) + ' ›</a></div>';
     app.innerHTML = '<div class="detail-head"><div class="eyebrow">' + esc(t.eyebrow) + '</div><h1>' + esc(t.title) + '</h1>' +
       '<p class="small muted" style="margin:6px 0 0">' + esc(t.lead) + '</p><p class="rz-rev">' + esc(t.rev) + '</p></div>' +
-      pcard('#/pro/msd', t.msdT, t.msdS) + pcard('#/pro/razionale', t.fpfT, t.fpfS) +
+      pcard('#/pro/msd', t.msdT, t.msdS) + pcard('#/pro/mtp', t.mtpT, t.mtpS) + pcard('#/pro/razionale', t.fpfT, t.fpfS) +
       '<div class="card rz"><h3>' + esc(t.flowH) + '</h3><p class="small muted">' + esc(t.flowP) + '</p><div class="fl" role="img" aria-label="' + esc(t.flowH) + '">' +
       '<div class="fl-box start">' + esc(t.start) + '</div>' + arrow() + q(t.q1, t.q1sub) +
       '<div class="fl-side"><i>' + esc(t.yes) + '</i><div class="fl-box stop">' + esc(t.stop) + '</div></div>' +
       arrow(t.no) + q(t.q2, t.q2sub) +
-      arrow(t.yes, 'msd') + path('msd', t.aT, t.aSub, t.a, '#/pro/msd') + arrow() + q(t.q3) +
+      cond(t.cA) + path('msd', t.aT, t.aSub, t.a, '#/pro/msd') +
+      cond(t.cB, t.or) + path('mtp', t.mT, t.mSub, t.m, '#/pro/mtp') + arrow() + q(t.q3) +
       '<div class="fl-side"><i>' + esc(t.up) + '</i><div class="fl-box stop">' + esc(t.upDo) + '</div></div>' +
       '<div class="fl-side mid"><i>' + esc(t.same) + '</i><div class="fl-box">' + esc(t.sameDo) + '</div></div>' +
       '<div class="fl-side ok"><i>' + esc(t.down) + '</i><div class="fl-box go">' + esc(t.downDo) + '</div></div>' +
-      '<div class="fl-join"><span>' + esc(t.q2) + ' <b>' + esc(t.no) + '</b> · ' + esc(t.down) + '</span><span aria-hidden="true">↓</span></div>' +
+      cond(t.cC, t.or) +
       path('fpf', t.bT, t.bSub, t.b, '#/pro/razionale') + arrow() + '<div class="fl-box end">' + esc(t.end) + '</div></div></div>' +
-      '<div class="card rz"><h3>' + esc(t.tabH) + '</h3><div class="pz-table-wrap"><table class="pz-table rz-cmp"><thead><tr><th></th><th>MSD</th><th>FPF</th></tr></thead><tbody>' +
-      t.rows.map(([a, b, c]) => '<tr><th>' + esc(a) + '</th><td>' + esc(b) + '</td><td>' + esc(c) + '</td></tr>').join('') + '</tbody></table></div><div class="warn" style="margin-top:12px">' + esc(t.warn) + '</div></div>' +
+      '<div class="card rz"><h3>' + esc(t.tabH) + '</h3><div class="pz-table-wrap"><table class="pz-table rz-cmp"><thead><tr><th></th><th>MSD</th><th>MTP</th><th>FPF</th></tr></thead><tbody>' +
+      t.rows.map(([a, b, c, d]) => '<tr><th>' + esc(a) + '</th><td>' + esc(b) + '</td><td>' + esc(c) + '</td><td>' + esc(d) + '</td></tr>').join('') + '</tbody></table></div><div class="warn" style="margin-top:12px">' + esc(t.warn) + '</div></div>' +
       '<a class="btn" href="#/pro/protocolli">‹ ' + esc(t.back) + '</a>';
   }
   const cardHtml = () => { const t = H(); return '<a class="card vpromo rz-card" href="#/pro/percorsi"><span class="vpromo-ico pz-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M8 15h8"/></svg></span>' +
     '<span><b>' + esc(t.cardT) + '</b><br><span class="small muted">' + esc(t.cardS) + '</span></span><span class="chev" aria-hidden="true">›</span></a>'; };
-  window.EqPaths = { renderHub, renderMsd, cardHtml };
+  window.EqPaths = { renderHub, renderMsd, renderMtp, cardHtml };
 })();
