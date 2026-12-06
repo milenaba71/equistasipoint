@@ -14,7 +14,7 @@
   const IT = {
     eyebrow: 'Area professionisti · Razionale scientifico', title: 'Facilitazione propriocettiva funzionale',
     lead: 'Proposta di metodo FPF per la rieducazione dello schema motorio in presenza di limitazioni funzionali del movimento.',
-    rev: 'FPF · Rev. 0.1 · 05.12.2026 · Da validare', pdf: 'Apri il documento in PDF', pdfTitle: 'Facilitazione propriocettiva funzionale (FPF)',
+    rev: 'FPF · Rev. 0.1 · 05.12.2026', pdf: 'Apri il documento in PDF', pdfTitle: 'Facilitazione propriocettiva funzionale (FPF)',
     parts: [
       { n: '01 / Razionale scientifico', key: 'Principio guida: partire dal movimento alterato e non esclusivamente dalla sede del dolore, senza presumere che il muscolo dolente sia la causa della disfunzione.',
         blocks: [
@@ -55,7 +55,7 @@
   const EN = {
     eyebrow: 'Professional area · Scientific rationale', title: 'Functional proprioceptive facilitation',
     lead: 'Proposed FPF method for re-education of the motor pattern in the presence of functional limitations of movement.',
-    rev: 'FPF · Rev. 0.1 · 05.12.2026 · To be validated', pdf: 'Open the PDF document (in Italian)', pdfTitle: 'Functional proprioceptive facilitation (FPF)',
+    rev: 'FPF · Rev. 0.1 · 05.12.2026', pdf: 'Open the PDF document (in Italian)', pdfTitle: 'Functional proprioceptive facilitation (FPF)',
     parts: [
       { n: '01 / Scientific rationale', key: 'Guiding principle: start from the altered movement and not only from the site of pain, without assuming that the painful muscle is the cause of the dysfunction.',
         blocks: [
