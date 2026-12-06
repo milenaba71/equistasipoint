@@ -690,7 +690,7 @@
       let h = '';
       h += tutCard;
       const pv = proVideos();
-      if (pv.length) h += '<a class="card vpromo" href="#/pro/video"><span><b>' + T('Video per professionisti') + '</b><br><span class="small muted">' + T('Protocolli e casi clinici, riservati al noleggio professionale') + ' · ' + pv.length + ' video</span></span><span class="chev" aria-hidden="true">›</span></a>';
+      if (pv.length) h += '<a class="card vpromo vpromo-noico" href="#/pro/video"><span><b>' + T('Video per professionisti') + '</b><br><span class="small muted">' + T('Protocolli e casi clinici, riservati al noleggio professionale') + ' · ' + pv.length + ' video</span></span><span class="chev" aria-hidden="true">›</span></a>';
       if (general.length) h += T('<div class="card"><h3>Guide all’applicazione</h3><div class="vgrid">') + general.map((v) => vcard(v)).join('') + '</div></div>';
       if (groups.size) {
         const keys = [...groups.keys()].sort((a, b) => (groups.get(b).m ? 1 : 0) - (groups.get(a).m ? 1 : 0) || a.localeCompare(b));
