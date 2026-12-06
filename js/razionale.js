@@ -49,7 +49,7 @@
     refNotes: ['Modello di adattamento motorio in presenza di dolore.', 'Fisiologia delle afferenze propriocettive e del senso del movimento.', 'Studio pilota non controllato: variazioni delle HFO, non prova di attivazione muscolare selettiva.', 'Studio pilota randomizzato su 60 pazienti con dolore cronico; non valida il metodo FPF.'],
     limH: 'Limiti e sicurezza',
     lim: 'Non è dimostrato che questo specifico algoritmo di posizionamento migliori selettivamente il reclutamento o riprogrammi stabilmente il movimento. Un miglioramento immediato non prova una modifica duratura dello schema motorio. In caso di trauma, sospetta lesione strutturale, deficit neurologici nuovi o progressivi, febbre o altri segnali d’allarme, sospendere e richiedere valutazione appropriata.',
-    status: 'Stato del documento: proposta tecnico-scientifica da validare clinicamente e verificare rispetto alla destinazione d’uso, alle istruzioni d’uso e alla documentazione regolatoria.',
+    status: 'Stato del documento: proposta tecnico-scientifica da validare clinicamente.',
     back: 'I tre percorsi', cardT: 'Razionale scientifico di Equistasi®', cardS: 'Facilitazione propriocettiva funzionale (FPF): razionale, selezione dei punti, percorso in 5 passi, evidenze e limiti',
   };
   const EN = {
@@ -90,7 +90,7 @@
     refNotes: ['Model of motor adaptation in the presence of pain.', 'Physiology of proprioceptive afferents and of the sense of movement.', 'Uncontrolled pilot study: changes in HFOs, not proof of selective muscle activation.', 'Randomised pilot study on 60 patients with chronic pain; it does not validate the FPF method.'],
     limH: 'Limits and safety',
     lim: 'It has not been demonstrated that this specific placement algorithm selectively improves recruitment or stably reprograms movement. An immediate improvement does not prove a lasting change in the motor pattern. In case of trauma, suspected structural lesion, new or progressive neurological deficits, fever or other red flags, stop and request appropriate assessment.',
-    status: 'Document status: technical-scientific proposal to be clinically validated and checked against the intended use, the instructions for use and the regulatory documentation.',
+    status: 'Document status: technical-scientific proposal to be clinically validated.',
     back: 'The three pathways', cardT: 'Scientific rationale of Equistasi®', cardS: 'Functional proprioceptive facilitation (FPF): rationale, selection of points, 5-step pathway, evidence and limits',
   };
   const L = () => (window.LANG === 'en' ? EN : IT);
