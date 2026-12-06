@@ -657,6 +657,8 @@
       url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/c583761f-b334-4d83-b476-ce4d6e5e5c38.mp4', thumb: 'img/video-msd.jpg', link: '#/pro/msd' },
     { id: 'pro-fpf', title: 'Metodo FPF – Facilitazione propriocettiva funzionale', title_en: 'FPF method – Functional proprioceptive facilitation', cat: 'pro', order: 2,
       url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/98289a59-7d6a-4d07-adf5-2afa1a89ce0b.mp4', thumb: 'img/video-fpf.jpg', link: '#/pro/razionale' },
+    { id: 'pro-mtp', title: 'Protocollo MTP – Modulazione dei trigger point miofasciali', title_en: 'MTP protocol – Myofascial trigger point modulation', cat: 'pro', order: 3,
+      url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/f84cd52d-eea1-4562-88ec-9b32f3353482.mp4', thumb: 'img/video-mtp.jpg' },
   ];
   const isProUser = () => !!(window.EqPro && window.EqPro.isPro());
   const proVideos = () => (isProUser() ? PRO_VIDEOS.map((v) => Object.assign({}, v, { title: (window.LANG === 'en' && v.title_en) || v.title })) : []);
