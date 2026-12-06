@@ -847,7 +847,17 @@
     if (!a) return;
     // Protocolli per professionisti (ex cartella docs/): ora sono riservati all'Academy (accesso con account e pagamento)
     const doc = /^docs\/([\w.-]+\.pdf)$/.exec(a.dataset.pdf || '');
-    if (doc) { ev.preventDefault(); location.href = 'academy/#/doc/' + doc[1]; return; }
+    if (doc) {
+      ev.preventDefault();
+      // nell'app per iPhone/Android i file sono nel telefono: l'Academy si apre dal sito, nel browser interno
+      const C = window.Capacitor;
+      if (C && C.isNativePlatform && C.isNativePlatform()) {
+        const url = 'https://app.equistasi.com/academy/#/doc/' + doc[1];
+        const B = C.Plugins && C.Plugins.Browser;
+        if (B) B.open({ url, toolbarColor: '#29235C' }).catch(() => { location.href = url; }); else location.href = url;
+      } else location.href = 'academy/#/doc/' + doc[1];
+      return;
+    }
     try { sessionStorage.setItem('tp-pdf', JSON.stringify({ url: a.dataset.pdf, title: a.dataset.title || T('Protocollo') })); } catch (e) { /* storage non disponibile */ }
   });
   let pdfjsPromise = null;
