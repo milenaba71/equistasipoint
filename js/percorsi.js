@@ -232,7 +232,7 @@
       t.bib.map(([a, b, src, url]) => '<tr><th>' + esc(a) + '<br><a class="small" href="' + url + '" target="_blank" rel="noopener">' + esc(t.src) + '</a></th><td>' + esc(b) + '</td></tr>').join('') + '</tbody></table></div><p class="small muted" style="margin-top:10px">' + esc(t.foot) + '</p></div>' +
       '<div class="btn-col"><a class="btn primary" href="#/pdf" data-pdf="docs/Equistasi_FPF_Razionale_Muscolo_Tendine_Entesi.pdf" data-title="' + esc(t.pdfTitle) + '">📄 ' + esc(t.pdf) + '</a><a class="btn" href="#/pro/razionale">‹ ' + esc(t.back) + '</a></div>';
   }
-  const entesiCard = () => { const t = en() ? ENT_EN : ENT_IT; return '<a class="card vpromo" href="#/pro/entesi"><span><b>' + esc(t.cardT) + '</b><br><span class="small muted">' + esc(t.cardS) + '</span></span><span class="chev" aria-hidden="true">›</span></a>'; };
+  const entesiCard = () => { const t = en() ? ENT_EN : ENT_IT; return '<a class="card vpromo vpromo-noico" href="#/pro/entesi"><span><b>' + esc(t.cardT) + '</b><br><span class="small muted">' + esc(t.cardS) + '</span></span><span class="chev" aria-hidden="true">›</span></a>'; };
 
   /* ───────── I tre percorsi: diagramma di flusso e differenze ───────── */
   const HUB_IT = {
@@ -284,7 +284,7 @@
   const H = () => (en() ? HUB_EN : HUB_IT);
   function renderHub(app) {
     const t = H();
-    const pcard = (href, a, b) => '<a class="card vpromo" href="' + href + '"><span><b>' + esc(a) + '</b><br><span class="small muted">' + esc(b) + '</span></span><span class="chev" aria-hidden="true">›</span></a>';
+    const pcard = (href, a, b) => '<a class="card vpromo vpromo-noico" href="' + href + '"><span><b>' + esc(a) + '</b><br><span class="small muted">' + esc(b) + '</span></span><span class="chev" aria-hidden="true">›</span></a>';
     const q = (title, sub) => '<div class="fl-q"><b>' + esc(title) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</div>';
     const arrow = (lab, cls) => '<div class="fl-a' + (cls ? ' ' + cls : '') + '">' + (lab ? '<i>' + esc(lab) + '</i>' : '') + '<span aria-hidden="true">↓</span></div>';
     const cond = (lab, pre) => '<div class="fl-cond">' + (pre ? '<em>' + esc(pre) + '</em>' : '') + '<i>' + esc(lab) + '</i><span aria-hidden="true">↓</span></div>';
