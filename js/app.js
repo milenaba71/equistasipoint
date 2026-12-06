@@ -661,6 +661,8 @@
       url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/f84cd52d-eea1-4562-88ec-9b32f3353482.mp4', thumb: 'img/video-mtp.jpg', link: '#/pro/mtp' },
     { id: 'pro-fpf-ginocchio', title: 'Protocollo FPF – Caso clinico: dolore al ginocchio', title_en: 'FPF protocol – Clinical case: knee pain', cat: 'pro', order: 4,
       url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/59a91765-38c2-46d2-b1f1-ee3c664c8919.mp4', thumb: 'img/video-fpf-ginocchio.jpg', link: '#/pro/entesi' },
+    { id: 'pro-msd-ginocchio', title: 'Protocollo MSD – Caso clinico: dolore al ginocchio', title_en: 'MSD protocol – Clinical case: knee pain', cat: 'pro', order: 5,
+      url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/47bfe669-4853-4724-932e-c46c010c6868.mp4', thumb: 'img/video-msd-ginocchio.jpg', link: '#/pro/msd' },
   ];
   const isProUser = () => !!(window.EqPro && window.EqPro.isPro());
   const proVideos = () => (isProUser() ? PRO_VIDEOS.map((v) => Object.assign({}, v, { title: (window.LANG === 'en' && v.title_en) || v.title })) : []);
