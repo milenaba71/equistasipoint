@@ -554,6 +554,7 @@
     const appPs = window.APP_PROTOCOLS || [];
     app.innerHTML = '<div class="detail-head"><div class="eyebrow">' + T('Professionista') + '</div><h1>' + T('Protocolli') + '</h1>' +
       '<p class="small muted" style="margin:6px 0 0">' + T('Tutti i protocolli Equistasi, per ogni tipo di paziente.') + '</p></div>' +
+      academyCard() +
       (window.EqPaths ? window.EqPaths.cardHtml() : window.EqRationale ? window.EqRationale.cardHtml() : '') +
       (appPs.length ? '<h2 class="sec-title">' + T('Protocolli nell’app') + '</h2>' + appPs.map((x) => '<a class="card pcard" href="#/protocollo/' + x.id + '">' +
         '<img src="' + esc(x.thumb || x.img) + '" alt="" loading="lazy" />' + T('<span><span class="eyebrow">Protocollo</span><b>') + esc(x.title) + '</b><span class="small muted">' + esc(x.subtitle) + '</span></span>' +
@@ -711,7 +712,7 @@
     const grp = (k, title) => { const l = pv.filter((v) => v.group === k); return l.length ? '<div class="card"><h3>' + title + '</h3><div class="vgrid">' + l.map((v) => vcard(v)).join('') + '</div></div>' : ''; };
     app.innerHTML = '<div class="detail-head"><div class="eyebrow">' + T('Area professionisti') + '</div><h1>' + T('Video per professionisti') + '</h1>' +
       '<p class="muted small" style="margin:4px 0 14px">' + T('Riservati ai dispositivi Equistasi a noleggio professionale.') + '</p></div>' +
-      (pv.length ? grp('proto', T('Protocolli')) + grp('casi', T('Casi clinici')) : '<div class="card"><p class="muted small" style="margin:0">' + T('Sezione riservata ai professionisti.') + '</p></div>') +
+      (pv.length ? academyCard() + grp('proto', T('Protocolli')) + grp('casi', T('Casi clinici')) : '<div class="card"><p class="muted small" style="margin:0">' + T('Sezione riservata ai professionisti.') + '</p></div>') +
       '<a class="btn" href="#/pro">‹ ' + T('Strumenti per il professionista') + '</a>';
   }
 
@@ -842,6 +843,27 @@
     app.innerHTML = T('<div class="detail-head"><div class="eyebrow">Promemoria</div><h1>Quanto tempo <span class="hl">tenerlo</span></h1></div>') +
       '<div class="home-grid"><div>' + window.EqTimer.cardHtml() + (window.EqCalib ? window.EqCalib.cardHtml() : '') + (window.EqPro ? window.EqPro.painCardHtml() : '') + '</div><div>' + scheduleCard() + '</div></div>';
   }
+
+  /* ───────── Equistasi Academy: inclusa nel Noleggio Prof ─────────
+     Sul sito l'Academy legge seriale e telefono dalla memoria del browser; nelle app per iPhone/Android si apre nel
+     browser interno e li riceve nell'indirizzo (#prof=…), poi li toglie. Il server verifica dispositivo e telefono. */
+  function academyCard() {
+    if (!(window.EqPro && window.EqPro.isPro())) return '';
+    return '<a class="card vpromo" href="academy/" data-academy><span class="vpromo-ico" aria-hidden="true" style="font-size:22px">🎓</span><span><b>' +
+      T('Equistasi Academy · inclusa nel tuo noleggio') + '</b><br><span class="small muted">' +
+      T('Corso completo con lezioni, casi clinici, quiz e attestato. Crea il tuo account e accedi gratis.') + '</span></span><span class="chev" aria-hidden="true">›</span></a>';
+  }
+  document.addEventListener('click', (ev) => {
+    const a = ev.target.closest('[data-academy]');
+    if (!a) return;
+    const C = window.Capacitor;
+    if (!(C && C.isNativePlatform && C.isNativePlatform())) return; // sul sito basta il link
+    ev.preventDefault();
+    const serial = String(store.get('tp-serial', '')).replace(/[^\w-]/g, '');
+    const url = 'https://app.equistasi.com/academy/' + (serial ? '#prof=' + serial + '~' + phoneId() : '');
+    const B = C.Plugins && C.Plugins.Browser;
+    if (B) B.open({ url, toolbarColor: '#29235C' }).catch(() => { location.href = url; }); else location.href = url;
+  });
 
   /* ───────── Visore PDF dentro l'app (così non si esce dall'app) ───────── */
   document.addEventListener('click', (ev) => {
