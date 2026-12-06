@@ -199,6 +199,26 @@
       .hero { background: #fff; color: #000; }
       .hero::after { display: none; }
     }
+    /* Area riservata: accesso e pagamento (academy/accesso.js) */
+    .gate { max-width: 520px; margin: 0 auto; }
+    .gate-card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 22px; }
+    .gate-card h2 { color: var(--head); margin: 6px 0 8px; }
+    .gate-card form { display: grid; gap: 12px; margin-top: 14px; }
+    .fld { display: grid; gap: 4px; font-weight: 600; font-size: 14px; }
+    .fld input { font: inherit; padding: 11px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); color: var(--txt); }
+    .chk { display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; }
+    .chk input { margin-top: 4px; }
+    .gate-card .btn { border: 0; border-radius: 99px; padding: 11px 18px; font-weight: 700; }
+    .gate-card .btn.primary { background: var(--indigo); color: #fff; }
+    .gate-card .btn.alt { background: var(--chip); color: var(--txt); }
+    .gate-card .btn:disabled { opacity: .55; cursor: default; }
+    .gate-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    .gate-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 14px; }
+    .gate-list { padding-left: 20px; }
+    .gate-msg { padding: 10px 12px; border-radius: 12px; background: var(--chip); margin: 10px 0 0; font-size: 14px; }
+    .gate-msg.ok { background: var(--ok-bg); color: var(--ok-txt); }
+    .gate-msg.ko { background: var(--ko-bg); color: var(--ko-txt); }
+    .gate-card hr { border: 0; border-top: 1px solid var(--border); margin: 16px 0 12px; }
   </style>
 </head>
 <body>
@@ -211,6 +231,9 @@
       <span>Academy</span>
     </a>
     <a href="#/" class="link">Percorso</a>
+    <button id="acct" class="icon-btn" type="button" aria-label="Esci dall’account" hidden style="border:0;background:none">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
   </header>
 
   <main id="main" tabindex="-1">
@@ -223,6 +246,9 @@
       <small>La tecnologia è Equistasi. La competenza è la tua.</small>
     </section>
 
+    <section id="gate" class="gate" aria-live="polite"><div class="gate-card"><p class="muted">Caricamento…</p></div></section>
+
+    <div id="course" hidden>
     <div class="layout">
       <aside class="panel">
         <div class="eyebrow">I tuoi moduli</div>
@@ -230,531 +256,12 @@
       </aside>
       <section id="content" class="panel content" aria-live="polite"></section>
     </div>
+    </div>
 
-    <p class="foot">Formazione per professionisti sanitari. Non sostituisce le istruzioni d’uso del dispositivo. Non inserire dati di pazienti. I progressi restano in questo browser.</p>
+    <p class="foot">Formazione per professionisti sanitari. Non sostituisce le istruzioni d’uso del dispositivo. Non inserire dati di pazienti. Accesso riservato agli iscritti. I progressi restano in questo browser.</p>
   </main>
 
-<script>
-"use strict";
-/* Equistasi Academy · corso Easy Start.
-   Contenuti revisione 0.2: ogni affermazione con la sua fonte (da approvare dal responsabile clinico).
-   Nessuna connessione a server o database: i progressi restano in localStorage. */
-/* Fonti citate nelle lezioni (DOI verificati). */
-const refs = {
-  volpe2014: ["Volpe D, Giantin MG, Fasano A. A wearable proprioceptive stabilizer (Equistasi®) for rehabilitation of postural instability in Parkinson's disease: a phase II randomized double-blind, double-dummy, controlled study. PLoS One 2014", "10.1371/journal.pone.0112065"],
-  peppe2019: ["Peppe A, et al. Proprioceptive Focal Stimulation (Equistasi®) may improve the quality of gait in middle-moderate Parkinson's disease patients. Double-blind, double-dummy, randomized, crossover, Italian multicentric study. Front Neurol 2019", "10.3389/fneur.2019.00998"],
-  spina2016: ["Spina E, et al. The effects of mechanical focal vibration on walking impairment in multiple sclerosis patients: a randomized, double-blinded vs placebo study. Restor Neurol Neurosci 2016", "10.3233/RNN-160665"],
-  buonanno2024: ["Buonanno P, et al. Potential role of focal microvibration (Equistasi®) in the management of chronic pain: a pilot study. Pain Ther 2024", "10.1007/s40122-023-00562-6"],
-  cruciani2022: ["Cruciani A, et al. Focal vibrations enhance somatosensory facilitation in healthy subjects: a pilot study on Equistasi® and high-frequency oscillations. Front Neurol 2022", "10.3389/fneur.2022.1052989"],
-  proske2012: ["Proske U, Gandevia SC. The proprioceptive senses: their roles in signaling body shape, body position and movement, and muscle force. Physiol Rev 2012", "10.1152/physrev.00048.2011"],
-  hodges2011: ["Hodges PW, Tucker K. Moving differently in pain: a new theory to explain the adaptation to pain. Pain 2011", "10.1016/j.pain.2010.10.020"],
-  melzack1965: ["Melzack R, Wall PD. Pain mechanisms: a new theory. Science 1965", "10.1126/science.150.3699.971"],
-  lee2008: ["Lee MWL, McPhee RW, Stringer MD. An evidence-based approach to human dermatomes. Clin Anat 2008;21:363–373", "10.1002/ca.20636"],
-  minsal2026: ["Ministero della Salute. Sistema di segnalazione per i dispositivi medici (agg. 22.07.2026). Riferimento per la vigilanza", ""],
-  fernandez2018: ["Fernández-de-las-Peñas C, Dommerholt J. International consensus on diagnostic criteria and clinical considerations of myofascial trigger points: a Delphi study. Pain Med 2018;19:142–150", ""],
-  rathbone2017: ["Interrater agreement of manual palpation for identification of myofascial trigger points: a systematic review and meta-analysis. 2017", ""],
-  lee2014: ["Lee G, et al. Evaluating the differential electrophysiological effects of the focal vibrator on the tendon and muscle belly in healthy people. Ann Rehabil Med 2014;38:494–505", "https://pubmed.ncbi.nlm.nih.gov/25229028/"],
-  alfonsi2015: ["Alfonsi E, et al. Acute effects of high-frequency microfocal vibratory stimulation on the H reflex of the soleus muscle. Funct Neurol 2015;30:269–274", "https://pubmed.ncbi.nlm.nih.gov/26727706/"],
-  shaw2026: ["Shaw H. Functional anatomy of entheses and enthesis organs. J Anat 2026;248:583–590", "https://pubmed.ncbi.nlm.nih.gov/41047478/"],
-  trek: ["TREK Education. Patellar tendinopathy: Anatomy. Risorsa anatomica didattica", "https://patellartendinopathy.trekeducation.org/anatomy/"],
-  nolet2021: ["Nolet PS, et al. Reliability and validity of manual palpation for the assessment of patients with low back pain: a systematic and critical review. Chiropr Man Therap 2021", "10.1186/s12998-021-00384-3"],
-};
-const protocols = {"fpf": {"title": "Protocollo FPF – Facilitazione propriocettiva funzionale", "lead": "Proposta di metodo FPF per la rieducazione dello schema motorio in presenza di limitazioni funzionali del movimento. Rev. 0.1.", "pdfUrl": "../docs/Equistasi_Facilitazione_Propriocettiva_Funzionale.pdf", "sections": [["1. Razionale scientifico", [["warn", "Principio guida: partire dal movimento alterato e non esclusivamente dalla sede del dolore, senza presumere che il muscolo dolente sia la causa della disfunzione."], ["h4", "Dolore e adattamento motorio"], ["p", "Il dolore può modificare la distribuzione dell’attività muscolare e le strategie di controllo del movimento. In alcuni pazienti si osservano co-contrazioni protettive, riduzione dell’escursione, alterazioni della coordinazione e compensi. Questi adattamenti non sono uniformi e vanno interpretati nel contesto clinico."], ["h4", "Propriocezione e controllo sensomotorio"], ["p", "I fusi neuromuscolari informano sulla lunghezza muscolare e sulle sue variazioni; gli organi tendinei del Golgi contribuiscono alla percezione della forza. Le afferenze muscolari, cutanee e articolari concorrono alla stima della posizione e del movimento corporeo."], ["h4", "Ruolo proposto di Equistasi®"], ["p", "Il dispositivo genera autonomamente una microvibrazione meccanica focale. Uno studio neurofisiologico pilota suggerisce una possibile modulazione dell’elaborazione somatosensoriale. L’ipotesi FPF è associare questo input alla pratica motoria per favorire l’apprendimento di strategie di movimento più funzionali."], ["note", "Ambito: limitazioni funzionali di diversi distretti corporei, previa valutazione sanitaria e nel rispetto delle istruzioni d’uso."], ["refs", ["hodges2011", "proske2012", "cruciani2022"]]]], ["2. Obiettivi funzionali", [["p", "L’applicazione di Equistasi®, associata alla rieducazione motoria, è orientata al perseguimento dei seguenti obiettivi, da verificare clinicamente:"], ["ul", ["Modulazione dell’informazione propriocettiva afferente.", "Facilitazione del reclutamento muscolare funzionale.", "Miglioramento della coordinazione tra agonisti, antagonisti e sinergici.", "Riduzione dei compensi motori e delle co-contrazioni non funzionali.", "Miglioramento del controllo motorio e della stabilità articolare.", "Recupero progressivo dell’escursione articolare.", "Rieducazione dello schema motorio fisiologico.", "Riduzione della disabilità associata al dolore."]]]], ["3. Meccanismo neurofisiologico di riferimento", [["p", "Schema dell’ipotesi di lavoro."], ["flow", ["Dolore o limitazione funzionale", "Alterazione delle strategie motorie", "Alterazione del reclutamento neuromuscolare", "Compensi, co-contrazioni e rigidità", "Stimolazione propriocettiva Equistasi®", "Modulazione dell’informazione afferente", "Integrazione sensomotoria", "Associata alla rieducazione motoria attiva", "Riorganizzazione dello schema motorio", "Obiettivo funzionale da verificare clinicamente"]]]], ["4. Selezione dei punti: dal gesto al target muscolare", [["p", "Criteri generali di ragionamento clinico, indipendenti dal distretto anatomico."], ["h4", "Analisi biomeccanica e neuromuscolare"], ["p", "Identificare il gesto limitato, la direzione del movimento, le articolazioni coinvolte e le strategie di compensazione. Confrontare, quando appropriato, movimento attivo e passivo e valutare il controllo del segmento durante il gesto."], ["h4", "Agonisti"], ["p", "Muscoli che producono il movimento richiesto. Considerare i deficit di reclutamento o di coordinazione emersi durante i test."], ["h4", "Antagonisti"], ["p", "Muscoli che regolano o contrastano il gesto. Valutare eventuale co-contrazione protettiva, senza presumere che debbano essere inibiti."], ["h4", "Sinergici e stabilizzatori"], ["p", "Muscoli che cooperano al movimento e al controllo articolare o posturale. Considerare i compensi lungo la catena cinetica."], ["h4", "Criteri di applicazione"], ["p", "Selezionare le proiezioni cutanee pertinenti alle strutture funzionalmente rilevanti, verificando l’appropriatezza anatomica e le istruzioni d’uso. Preferire il numero minimo di dispositivi compatibile con la valutazione, senza sovrapporre stimoli non motivati. Un eventuale punto segmentario va giustificato clinicamente e non è obbligatorio."], ["note", "Nota: la stimolazione superficiale non garantisce il reclutamento selettivo del muscolo sottostante, soprattutto in presenza di strutture profonde o sovrapposte."]]], ["5. Percorso operativo: valutare, applicare, rivalutare", [["p", "Sequenza proposta per il professionista sanitario."], ["steps", [["Valutazione preliminare", "Raccogliere anamnesi, identificare il gesto limitato e verificare controindicazioni e segnali di allarme. Registrare dolore, mobilità e qualità del movimento."], ["Analisi funzionale", "Valutare agonisti, antagonisti, sinergici e stabilizzatori. Distinguere, per quanto possibile, limitazione strutturale, protezione antalgica e alterazione del controllo motorio."], ["Applicazione individualizzata", "Scegliere i punti cutanei motivati dai test. Registrare sedi, numero di dispositivi e durata secondo le istruzioni d’uso; non applicare su sedi controindicate."], ["Rieducazione motoria", "Associare movimenti attivi, lenti e controllati, eventualmente assistiti manualmente. Ricercare precisione, fluidità e progressione tollerata; non forzare il blocco o il dolore."], ["Rivalutazione e adattamento", "Ripetere gli stessi test con condizioni comparabili. Documentare la risposta, eventuali effetti indesiderati e la persistenza del beneficio. Modificare o sospendere l’applicazione se indicato."]]], ["note", "Misure consigliate: dolore (NRS 0–10), escursione attiva (gradi, se misurabile), qualità del gesto e compensi, capacità di svolgere il compito funzionale. Rivalutare anche senza dispositivo quando appropriato."]]], ["6. Principio conclusivo", [["p", "Il punto doloroso rappresenta la manifestazione clinica della disfunzione, ma non necessariamente la sua origine funzionale."], ["p", "L’approccio propriocettivo-funzionale con Equistasi® propone di intervenire sul sistema di controllo del movimento, associando la stimolazione somatosensoriale alla rieducazione neuromuscolare."]]], ["7. Evidenze e limiti", [["p", "Bibliografia essenziale con collegamenti alle pubblicazioni originali."], ["ul", ["Hodges e Tucker 2011: Modello di adattamento motorio in presenza di dolore.", "Proske e Gandevia 2012: Fisiologia delle afferenze propriocettive e del senso del movimento.", "Cruciani et al. 2022: Studio pilota non controllato: variazioni delle HFO, non prova di attivazione muscolare selettiva.", "Buonanno et al. 2024: Studio pilota randomizzato su 60 pazienti con dolore cronico; non valida il metodo FPF."]], ["h4", "Limiti e sicurezza"], ["p", "Non è dimostrato che questo specifico algoritmo di posizionamento migliori selettivamente il reclutamento o riprogrammi stabilmente il movimento. Un miglioramento immediato non prova una modifica duratura dello schema motorio. In caso di trauma, sospetta lesione strutturale, deficit neurologici nuovi o progressivi, febbre o altri segnali d’allarme, sospendere e richiedere valutazione appropriata."], ["warn", "Stato del documento: proposta tecnico-scientifica."]]], ["Bibliografia", [["refs", ["hodges2011", "proske2012", "cruciani2022", "buonanno2024"]]]]]}, "fpf-entesi": {"title": "FPF · Approfondimento – Muscolo, tendine ed entesi", "lead": "Razionale scientifico per la selezione della sede di stimolazione propriocettiva con Equistasi®. Rev. 0.1.", "heading": "Approfondimento: muscolo, tendine ed entesi", "tag": "Approfondimento", "pdf": "Equistasi-FPF-Muscolo-Tendine-Entesi.pdf", "sections": [["1. Principi", [["p", "La scelta del punto di applicazione non riguarda soltanto il muscolo coinvolto nel gesto motorio: riguarda anche la regione anatomica dell’unità muscolo-tendinea sulla quale viene applicato lo stimolo cutaneo."], ["h4", "Propriocezione e afferenze sensoriali"], ["p", "Il sistema nervoso integra informazioni provenienti da muscoli, cute e articolazioni. I fusi neuromuscolari (afferenti Ia e II) contribuiscono alla percezione di lunghezza e velocità di allungamento; gli organi tendinei del Golgi (afferenti Ib) segnalano la tensione dell’unità muscolo-tendinea."], ["h4", "Perché la sede può fare la differenza"], ["p", "Ventre muscolare, giunzione muscolo-tendinea, tendine ed entesi presentano geometria, rigidità e condizioni di carico differenti. La trasmissione dello stimolo meccanico e il contributo delle afferenze possono quindi variare. La vibrazione tendinea può coinvolgere anche i fusi neuromuscolari: non esiste una corrispondenza esclusiva tra sede di applicazione e recettore."], ["note", "Principio FPF: definire l’obiettivo funzionale, individuare la struttura rilevante e verificare la risposta con un test ripetibile. La stimolazione non equivale automaticamente ad attivazione selettiva."], ["refs", ["proske2012", "lee2014"]]]], ["2. Quattro regioni, quattro razionali", [["p", "Le finalità riportate sono ipotesi da valutare, non effetti selettivi dimostrati del dispositivo."], ["h4", "01 · Ventre muscolare"], ["p", "Regione contrattile con fusi neuromuscolari distribuiti nel muscolo. Obiettivo ipotizzato: reclutamento, coordinazione e controllo del gesto."], ["h4", "02 · Giunzione muscolo-tendinea"], ["p", "Transizione tra fibre muscolari e tendine; gli organi del Golgi sono disposti in serie rispetto alle fibre. Obiettivo ipotizzato: informazione relativa alla tensione e alla forza."], ["h4", "03 · Tendine"], ["p", "Tessuto connettivo che trasmette forza e può trasmettere vibrazioni all’unità muscolo-tendinea. Obiettivo ipotizzato: integrazione sensoriale durante il controllo articolare."], ["h4", "04 · Entesi (inserzione)"], ["p", "Interfaccia tendine-osso, sede di distribuzione delle sollecitazioni; non coincide con la giunzione muscolo-tendinea. Obiettivo ipotizzato: valutazione della sensibilità locale e del dolore inserzionale."], ["refs", ["shaw2026"]]]], ["3. L’apparato estensore del ginocchio", [["p", "Schema semplificato, vista anteriore; non rappresenta una prescrizione di posizionamento."], ["img", ["../img/fpf-estensore-ginocchio.png", "Apparato estensore del ginocchio: ventre del quadricipite, giunzione muscolo-tendinea, tendine quadricipitale, rotula, entesi prossimale, tendine rotuleo, entesi distale sulla tuberosità tibiale"]], ["p", "I quattro capi del quadricipite (retto femorale, vasto mediale, laterale e intermedio) sono innervati dal nervo femorale (L2–L4). Convergono nel tendine quadricipitale, inserito sulla rotula; il tendine rotuleo collega il polo inferiore della rotula alla tuberosità tibiale. Il complesso trasmette la forza estensoria e controlla la flessione sotto carico."], ["note", "Schema riferito dall’esperienza applicativa: quadricipite + tendine rotuleo + punto di massimo dolore. La configurazione integra tre regioni funzionali."], ["refs", ["trek"]]]], ["4. Cosa dimostra la ricerca", [["p", "Distinguere gli effetti neurofisiologici osservati dalle ipotesi di efficacia clinica."], ["h4", "Lee et al. (2014) — confronto tra sedi"], ["p", "In dieci volontari sani, la vibrazione a 70 Hz è stata applicata al tendine di Achille e al ventre del gastrocnemio mediale. La riduzione del riflesso H è risultata maggiore durante la stimolazione del ventre."], ["p", "Limite: tecnologia, parametri e distretto differenti da Equistasi e dal ginocchio. Lo studio non consente di concludere quale sede sia clinicamente superiore con Equistasi."], ["h4", "Alfonsi et al. (2015) — studio Equistasi®"], ["p", "In uno studio in doppio cieco su soggetti sani, Equistasi ha aumentato l’inibizione del riflesso H del soleo indotta da uno stimolo vibratorio tonico e ha ridotto il rapporto Hmax/Mmax."], ["p", "Interpretazione: evidenza di modulazione dei circuiti riflessi propriocettivi, non prova di facilitazione selettiva, analgesia inserzionale o superiorità di un posizionamento rispetto a un altro."], ["warn", "Non è scientificamente corretto affermare che il ventre stimoli solo i fusi, il tendine solo gli organi del Golgi o che l’entesi determini necessariamente un effetto analgesico. La specificità recettoriale e clinica deve essere dimostrata."], ["h4", "Ipotesi di studio comparativo"], ["p", "Confrontare quattro condizioni: ventre, tendine, entesi e dispositivo placebo, con valutatori in cieco, controllo delle condizioni di carico e misure di dolore, senso di posizione, EMG, forza e movimento. Riflesso H solo dove tecnicamente appropriato."], ["refs", ["lee2014", "alfonsi2015"]]]], ["5. Dalla valutazione alla scelta", [["p", "Criteri trasferibili ad altri distretti muscolo-tendinei."], ["ul", ["Valuta. Definisci il gesto limitato, dolore, forza e compensi; escludi condizioni che richiedono approfondimento.", "Seleziona. Individua la proiezione cutanea della regione funzionale, nel rispetto delle istruzioni d’uso. Non aggiungere dispositivi senza motivazione.", "Rivaluta. Ripeti lo stesso test: NRS, ROM, qualità del gesto e tollerabilità. Documenta anche mancata risposta o peggioramento.", "Proteggi. In caso di aumento significativo del dolore o nuovi sintomi, rimuovi i dispositivi e rivaluta. Se persiste dolore severo o emergono segni neurologici, richiedi valutazione medica."]]]], ["Bibliografia", [["refs", ["proske2012", "lee2014", "alfonsi2015", "shaw2026", "trek"]]]]]}, "msd": {"title": "Protocollo MSD – Modulazione segmentaria del dolore", "lead": "Approccio metamerico e dermatomerico. Rev. 0.1.", "pdf": "Equistasi-Protocollo-MSD.pdf", "sections": [["1. Razionale scientifico e neurofisiologico", [["p", "Il dolore rappresenta il risultato di un complesso processo di elaborazione delle informazioni nocicettive da parte del sistema nervoso periferico e centrale."], ["p", "La trasmissione degli stimoli nocicettivi avviene prevalentemente attraverso le fibre Aδ e C, che raggiungono il corno posteriore del midollo spinale, dove l’informazione viene elaborata e modulata prima di essere trasmessa ai centri nervosi superiori."], ["p", "Secondo la teoria del Gate Control, formulata da Melzack e Wall, l’attivazione delle afferenze sensoriali non nocicettive può influenzare la trasmissione dell’informazione dolorosa attraverso circuiti spinali di modulazione e inibizione. Questo modello costituisce un fondamento fisiologico generale, non la dimostrazione di un effetto analgesico specifico di Equistasi® in sede vertebrale."], ["p", "Equistasi®, attraverso la generazione autonoma di microvibrazioni meccaniche focali, fornisce uno stimolo somatosensoriale potenzialmente in grado di influenzare l’elaborazione delle informazioni afferenti."], ["p", "Il razionale del presente approccio consiste nell’utilizzare la correlazione neuroanatomica tra il segmento spinale e il territorio periferico, con l’obiettivo di modulare l’informazione dolorosa attraverso una stimolazione a livello vertebrale e dermatomerico."], ["note", "L’applicazione vertebrale costituisce una stimolazione periferica in sede assiale, attraverso la quale si ipotizza una modulazione dei circuiti del sistema nervoso centrale. Non rappresenta una stimolazione diretta del midollo spinale."], ["warn", "Stato delle evidenze. L’effetto inibitorio sul dolore, la selettività segmentaria e i tempi di risposta non sono dimostrati per questa configurazione."], ["refs", ["melzack1965", "cruciani2022", "buonanno2024"]]]], ["2. Concetto di metamero e dermatomero", [["p", "Il metamero rappresenta un’unità di organizzazione segmentaria del sistema nervoso, alla quale sono correlate differenti strutture anatomiche."], ["p", "A ciascun segmento spinale possono essere associati:"], ["ul", ["Dermatomero: territorio cutaneo innervato prevalentemente da una determinata radice spinale.", "Miotomo: insieme dei muscoli o delle funzioni muscolari prevalentemente associati a una radice spinale.", "Sclerotomo: territorio di strutture connettivali, ossee e articolari correlate all’organizzazione segmentaria."]], ["p", "Queste correlazioni costituiscono un riferimento neuroanatomico per orientare la scelta dei punti di applicazione."], ["h4", "Livello vertebrale ≠ segmento midollare"], ["p", "La proiezione cutanea di un processo spinoso è un riferimento topografico, non l’identificazione certa del segmento midollare o della radice. La corrispondenza varia lungo il rachide; la distribuzione dermatomerica presenta sovrapposizioni e variabilità individuale."], ["warn", "Attenzione: non tutti i dolori seguono un dermatomero. Dolore riferito, dolore muscolare, articolare e radicolare richiedono differenziazione clinica. Non attribuire arbitrariamente il dolore a una radice."], ["refs", ["lee2008"]]]], ["3. Indicazioni per la scelta dell’approccio", [["p", "L’approccio di modulazione segmentaria del dolore può essere valutato quando la sintomatologia dolorosa rappresenta il principale ostacolo al recupero funzionale."], ["p", "In particolare, in presenza di:"], ["ul", ["Dolore di elevata intensità.", "Limitazione funzionale prevalentemente condizionata dal dolore.", "Contrattura muscolare di protezione.", "Dolore localizzato o irradiato.", "Ridotta tolleranza alla mobilizzazione.", "Difficoltà nell’esecuzione del movimento attivo a causa della sintomatologia dolorosa."]], ["warn", "Prima dell’applicazione è necessario identificare eventuali condizioni che richiedano un approfondimento diagnostico."], ["p", "Il principio operativo è quello di valutare prioritariamente la modulazione del dolore e, successivamente, intervenire sulla rieducazione dello schema motorio."]]], ["4. Individuazione del punto di applicazione vertebrale", [["p", "Il professionista procede attraverso una valutazione anatomica, neurologica e palpatoria."], ["h4", "Prima fase – Identificazione del territorio doloroso"], ["p", "Individuare la sede del dolore, la sua eventuale irradiazione, le caratteristiche della sintomatologia e il possibile coinvolgimento segmentario."], ["h4", "Seconda fase – Identificazione del segmento di riferimento"], ["p", "Attraverso la conoscenza delle mappe dermatomeriche e miotomeriche, individuare i livelli spinali potenzialmente correlati alla sintomatologia."], ["h4", "Terza fase – Palpazione vertebrale"], ["p", "Eseguire una palpazione delicata e progressiva delle apofisi spinose e delle strutture adiacenti, confrontando la sensibilità dei livelli vertebrali potenzialmente coinvolti."], ["p", "Prestare particolare attenzione alla struttura che presenta una maggiore sensibilità alla pressione o che riproduce la sintomatologia abituale del paziente."], ["note", "La dolorabilità palpatoria rappresenta un criterio orientativo di selezione e non costituisce, da sola, una conferma diagnostica del segmento neurologico responsabile del dolore."], ["warn", "Una dolorabilità ossea intensa, soprattutto se recente, inspiegata o conseguente a trauma, richiede una valutazione diagnostica prima dell’applicazione."], ["h4", "Quarta fase – Applicazione del primo dispositivo"], ["p", "Applicare un dispositivo Equistasi® sulla proiezione cutanea posteriore del livello vertebrale selezionato, nel rispetto delle istruzioni d’uso e della tolleranza individuale."], ["p", "L’obiettivo ipotizzato è modulare l’informazione somatosensoriale attraverso le afferenze locali e i circuiti segmentari di elaborazione del dolore."], ["note", "Regola: la scelta non è «la vertebra più dolorosa in assoluto», ma una sede clinicamente appropriata, compatibile con l’ipotesi anatomica e priva di segnali di rischio."], ["refs", ["nolet2021"]]]], ["5. Individuazione del punto dermatomerico", [["p", "Il secondo dispositivo viene posizionato nel territorio periferico potenzialmente correlato al segmento spinale individuato."], ["p", "La scelta deve tenere conto:"], ["ul", ["Della distribuzione anatomica del dolore.", "Della corrispondenza dermatomerica.", "Della sensibilità cutanea.", "Della presenza di iperalgesia o allodinia.", "Della risposta del paziente alla stimolazione."]], ["p", "Quando clinicamente appropriato, il punto di applicazione può coincidere con la regione di maggiore dolorabilità periferica."], ["note", "Non tutti i dolori muscoloscheletrici seguono una distribuzione dermatomerica. In assenza di una correlazione neuroanatomica plausibile, non è opportuno attribuire arbitrariamente la sintomatologia a un determinato metamero."]]], ["6. Configurazione applicativa", [["p", "La configurazione proposta prevede due dispositivi Equistasi®:"], ["h4", "Dispositivo 1 – Stimolazione assiale"], ["p", "Applicazione sulla proiezione cutanea del livello vertebrale individuato mediante valutazione clinica e palpatoria."], ["h4", "Dispositivo 2 – Stimolazione periferica"], ["p", "Applicazione sul territorio dermatomerico correlato, possibilmente in corrispondenza della regione dolorosa, quando appropriato e tollerato."], ["p", "L’ipotesi neurofisiologica è che la stimolazione associata delle due sedi possa contribuire alla modulazione dell’elaborazione somatosensoriale."], ["note", "Nei pazienti particolarmente sensibili è opportuno introdurre i dispositivi progressivamente, verificando la risposta individuale prima di associare ulteriori punti di stimolazione."], ["p", "Numero, durata e modalità devono rispettare le istruzioni d’uso aggiornate; non è stabilita una dose MSD."]]], ["7. Monitoraggio e gestione delle reazioni indesiderate", [["h4", "Prima dell’applicazione"], ["p", "Verificare appropriatezza clinica, indicazioni e controindicazioni delle istruzioni d’uso, integrità cutanea e del dispositivo, consenso e possibilità di monitorare il paziente. Non procedere in presenza di segni di allarme non chiariti (es. deficit neurologico progressivo, febbre con dolore vertebrale, trauma sospetto)."], ["p", "La risposta alla stimolazione propriocettiva può variare in relazione alle caratteristiche individuali del paziente e allo stato di sensibilizzazione del sistema nervoso."], ["p", "Durante l’applicazione, soprattutto in sede vertebrale, può verificarsi un aumento della sintomatologia dolorosa."], ["p", "Tale manifestazione potrebbe essere compatibile con un’eccessiva risposta allo stimolo sensoriale, definita operativamente come possibile sovrastimolazione. Il meccanismo specifico non è tuttavia dimostrato e devono essere considerate eventuali altre cause cliniche."], ["h4", "In presenza di un aumento significativo del dolore:"], ["ol", ["Rimuovere immediatamente il dispositivo vertebrale e gli altri dispositivi applicati.", "Interrompere gli esercizi in corso e rivalutare.", "Non attendere che il dolore passi lasciando il dispositivo in sede.", "Monitorare l’evoluzione della sintomatologia.", "Non riprendere l’applicazione prima di una rivalutazione professionale."]], ["p", "Secondo l’esperienza applicativa riferita, alcune reazioni possono attenuarsi spontaneamente nell’arco di pochi minuti dopo la rimozione del dispositivo. Tale risoluzione non può essere garantita."], ["warn", "Qualora il dolore persista, aumenti ulteriormente o si associ alla comparsa di disturbi neurologici, è necessaria una tempestiva valutazione medica; in caso di sintomi gravi, assistenza urgente."], ["p", "Ulteriori manifestazioni da monitorare comprendono irritazione cutanea, ipersensibilità locale, comparsa di nuove parestesie e intolleranza allo stimolo."], ["h4", "Documentazione e vigilanza"], ["p", "Registrare sede, durata, dispositivo/lotto se disponibile, sintomi, orario di insorgenza, azioni intraprese ed esito. Gestire gli incidenti sospetti secondo le procedure di dispositivo-vigilanza, informando il fabbricante e, ove previsto, il Ministero della Salute."]]], ["8. Rivalutazione clinica", [["p", "Prima e dopo l’applicazione, il professionista valuta:"], ["ul", ["Intensità del dolore mediante scala NRS da 0 a 10.", "Estensione della regione dolorosa.", "Eventuale irradiazione della sintomatologia.", "Tolleranza al movimento.", "Escursione articolare.", "Presenza di compensi e contratture di protezione.", "Risposta immediata e successiva all’applicazione."]], ["p", "Ripetere NRS e lo stesso test funzionale, annotando esito favorevole, assente o sfavorevole."], ["note", "La riduzione del dolore non deve essere interpretata automaticamente come risoluzione della causa patologica. Un miglioramento immediato non prova da solo un effetto causale."]]], ["9. Passaggio alla facilitazione propriocettiva funzionale", [["p", "Una volta ottenuta una condizione di dolore maggiormente tollerabile, il professionista può rivalutare il movimento e considerare il passaggio al protocollo di facilitazione propriocettiva funzionale (FPF)."], ["p", "In questa seconda fase, la scelta dei punti di applicazione non è più prevalentemente orientata dalla distribuzione del dolore, ma dall’analisi dei muscoli agonisti, antagonisti, sinergici e stabilizzatori coinvolti nel movimento alterato."], ["p", "Il percorso riabilitativo viene pertanto articolato secondo due obiettivi complementari:"], ["ul", ["Prima fase: modulazione del dolore.", "Seconda fase: rieducazione e riprogrammazione dello schema motorio."]]]], ["10. Conclusioni", [["p", "Il metodo di modulazione segmentaria del dolore propone un approccio basato sulla correlazione tra sede vertebrale, organizzazione neurologica segmentaria e territorio periferico."], ["p", "La finalità è creare condizioni sensoriali e funzionali più favorevoli alla successiva rieducazione neuromuscolare."], ["p", "Il presente documento costituisce una proposta applicativa basata su principi neuroanatomici e neurofisiologici, integrati con l’esperienza professionale riferita nell’utilizzo di Equistasi®."]]], ["Meccanismo neurofisiologico ipotizzato", [["flow", ["Stimolazione somatosensoriale assiale e periferica", "Modulazione dei circuiti spinali e sovraspinali", "Possibile riduzione della percezione dolorosa"]], ["note", "Rappresentazione concettuale del razionale, non dimostrazione di un effetto inibitorio diretto."]]], ["Bibliografia", [["refs", ["melzack1965", "lee2008", "nolet2021", "cruciani2022", "buonanno2024", "minsal2026"]]]]]}, "mtp": {"title": "Protocollo MTP – Modulazione dei trigger point miofasciali", "lead": "Materiale formativo per professionisti sanitari. Rev. 0.1.", "pdf": "Equistasi-Protocollo-MTP.pdf", "sections": [["1. Definizione clinica", [["p", "Il trigger point miofasciale (TrP) è una regione ipersensibile associata a una banda muscolare tesa. La pressione può evocare dolore locale o riferito."], ["p", "Un TrP attivo riproduce sintomi riconosciuti dal paziente; un TrP latente non riproduce necessariamente la sintomatologia spontanea. La definizione si basa su criteri clinici condivisi, non su un singolo test diagnostico."], ["refs", ["fernandez2018", "rathbone2017"]]]], ["2. Neurofisiologia del dolore miofasciale", [["p", "La sensibilizzazione delle afferenze nocicettive e le modificazioni del controllo neuromuscolare possono concorrere al dolore e alla limitazione funzionale."], ["p", "L’interazione tra input sensoriali non nocicettivi e circuiti di elaborazione del dolore offre un razionale generale per la modulazione somatosensoriale."], ["refs", ["melzack1965"]]]], ["3. Razionale Equistasi®", [["p", "La microvibrazione meccanica focale autogenerata dal dispositivo fornisce uno stimolo vibrotattile. L’ipotesi MTP è che l’applicazione sulla proiezione cutanea del TrP possa influenzare l’elaborazione sensoriale associata al distretto miofasciale, favorendo la tolleranza al movimento."], ["warn", "Stato delle evidenze: l’effetto specifico sul TrP, la sua eventuale inattivazione e l’aumento della soglia dolorifica alla pressione non sono dimostrati dagli studi Equistasi qui citati."], ["refs", ["cruciani2022", "buonanno2024"]]]], ["4. Come scegliere il punto", [["p", "Dalla valutazione palpatoria alla selezione della sede cutanea."], ["h4", "1. Identificare la componente miofasciale"], ["p", "Raccogliere anamnesi, sede e distribuzione dei sintomi; valutare il movimento e il dolore abituale. Escludere segni di allarme, patologie o condizioni che richiedono approfondimenti prima di procedere."], ["h4", "2. Individuare il muscolo"], ["p", "Considerare anatomia, origine, inserzione, innervazione e funzione del muscolo sospetto. Posizionare il paziente in modo confortevole e palpare delicatamente il ventre muscolare, quando accessibile e appropriato."], ["h4", "3. Ricercare il trigger point"], ["p", "Valutare la presenza di una banda tesa, di un punto ipersensibile e di una risposta dolorosa locale o riferita. Verificare se il dolore evocato è riconosciuto come abituale. Una zona dolente isolata non è sufficiente; la concordanza tra operatori è limitata."], ["h4", "4. Selezionare la sede di applicazione"], ["p", "Nel modello MTP, il punto candidato è la proiezione cutanea del TrP individuato, non necessariamente la sede in cui si manifesta il dolore riferito. Evitare di aggiungere dispositivi senza una motivazione funzionale. Numero, sedi e durata devono rispettare le istruzioni d’uso e i criteri del protocollo approvato."], ["note", "Principio: il punto di applicazione deriva dalla valutazione clinica individuale; non esiste una mappa universale valida per tutti i pazienti."], ["refs", ["fernandez2018", "rathbone2017"]]]], ["5. Applicazione e rivalutazione", [["p", "Sequenza formativa proposta."], ["h4", "Prima della stimolazione"], ["p", "Consultare le istruzioni d’uso aggiornate, verificare appropriatezza, controindicazioni, integrità di cute e dispositivo, informare il paziente e ottenere il consenso. Registrare dolore NRS (0–10), movimento test e, se disponibile, soglia dolorifica alla pressione con algometro e procedura standardizzata."], ["h4", "Durante la seduta"], ["p", "Una volta approvata la procedura MTP, valutare l’applicazione locale sulla proiezione cutanea del TrP. Integrare, se appropriato, la riabilitazione manuale e la ripetizione controllata del gesto motorio, evitando forzature dolorose. Monitorare la risposta individuale."], ["h4", "Rivalutazione"], ["p", "Ripetere lo stesso test nelle medesime condizioni: NRS, mobilità, dolore evocato e funzionalità. Registrare anche risposte assenti o sfavorevoli e il tempo trascorso. Un cambiamento immediato non prova da solo un effetto causale del dispositivo."]]], ["6. Sicurezza e sospensione", [["p", "In caso di aumento significativo del dolore, irritazione, parestesie nuove o intolleranza, rimuovere i dispositivi e rivalutare."], ["warn", "Dolore severo persistente o nuovi deficit neurologici richiedono tempestiva valutazione medica."], ["p", "Documentare le sospette reazioni e seguire le procedure di dispositivo-vigilanza. Non presumere che ogni peggioramento sia sovrastimolazione o che si risolva in pochi minuti."], ["note", "Obiettivi da misurare, non risultati garantiti: sensibilità dolorosa locale, soglia alla pressione, tolleranza al movimento e recupero funzionale."]]], ["7. MTP, MSD e FPF", [["p", "Tre razionali complementari; la priorità dipende dalla valutazione clinica."], ["ul", ["MTP – componente miofasciale: identificazione clinica del TrP e ipotesi di modulazione sensoriale locale.", "MSD – dolore segmentario: correlazione neuroanatomica tra territorio periferico e livello di riferimento assiale.", "FPF – funzione motoria: analisi del gesto e dei distretti muscolari rilevanti, con rieducazione funzionale."]]]], ["Bibliografia", [["refs", ["fernandez2018", "rathbone2017", "melzack1965", "cruciani2022", "buonanno2024"]]]]]}, "neuro": {"title": "Procedura Equistasi® per pazienti neurologici", "lead": "Checklist operativa in 5 fasi: selezione del paziente, verifica della terapia, valutazione in video, analisi dei video, avvio e monitoraggio.", "pdf": "", "pdfUrl": "../docs/Equistasi_Procedura_Neurologica_IT.pdf", "sections": [["Come usare la procedura", [["ol", ["Esegui le fasi in ordine, da 1 a 5.", "Non iniziare una fase prima di completare la precedente.", "Se arrivi a uno STOP, fermati: non applicare il dispositivo.", "Usa la checklist rapida per ogni paziente."]]]], ["Fase 1 · Selezione del paziente", [["p", "Obiettivo: decidere se il paziente può iniziare e quale risposta aspettarsi."], ["steps", [["La paziente è in gravidanza?", "Sì: STOP, non applicare il dispositivo. No: prosegui."], ["Il paziente ha un pacemaker?", "Sì: STOP, non applicare il dispositivo. No: prosegui."], ["Il paziente ha una neoplasia maligna?", "Sì: STOP, non applicare il dispositivo. No: prosegui."], ["Il paziente ha una stimolazione cerebrale profonda (DBS)?", "Sì: decide lo specialista. Se approva puoi provare, aspettandoti un beneficio di Equistasi® probabilmente scarso; registralo come fuori standard. No: prosegui."], ["Il paziente corrisponde al profilo standard?", "Sì: risposta documentata e prevedibile. No: fuori standard, applicazione possibile con risposta più soggettiva; registralo nella scheda del paziente."]]], ["note", "Gravidanza, pacemaker e neoplasia maligna sono arresti: non si applica. Con la DBS l'applicazione è possibile solo con il parere favorevole dello specialista, e il beneficio atteso è scarso."], ["note", "Fuori standard comprende: pazienti con DBS approvati dallo specialista, esiti di ictus, parkinsonismi, altre forme di atassia, forme più avanzate, terapia modificata da meno di 3 mesi, anziani senza malattie neurologiche."]]], ["Profilo standard: Parkinson", [["ul", ["Parkinson idiopatico, bilaterale, forma rigido-acinetica.", "Hoehn e Yahr 3–4.", "Malattia da almeno 4 anni.", "Risponde alla terapia; regime stabile da almeno 3 mesi.", "Freezing e disturbi dell’equilibrio non controllati dalla terapia.", "MMSE superiore a 24/30.", "UPDRS III superiore a 32."]], ["p", "Dispositivi: 3–4, in base alla gravità. Schema studiato: C7 e tendine del soleo destro e sinistro."], ["p", "Esclusioni di protocollo (non controindicazioni): malattie sistemiche, demenza, depressione maggiore, comportamenti compulsivi."], ["refs", ["volpe2014", "peppe2019"]]]], ["Profilo standard: sclerosi multipla", [["ul", ["Diagnosi secondo i criteri di McDonald rivisti.", "Forma recidivante-remittente, primariamente o secondariamente progressiva: la recidivante-remittente risponde meglio, nelle forme progressive la risposta è più contenuta.", "Meno di 12 anni di malattia.", "Disturbi dell’equilibrio documentati con esame neurologico e scale.", "Con o senza compromissione piramidale."]], ["p", "Dispositivi: 4. Monitora la spasticità prima dell’avvio e a ogni controllo. Esclusioni di protocollo: malattie sistemiche, demenza."], ["refs", ["spina2016"]]]], ["Profilo standard: atassie", [["ul", ["Atassia di Friedreich o SCA tipo 1, 2, 3, 28.", "SARA inferiore a 12.", "Disturbi dell’equilibrio documentati con esame neurologico e scale.", "In grado di eseguire il test del cammino di 6 minuti (6MWT)."]], ["p", "Dispositivi: 4. Utilizzabile anche in altre forme di atassia, con risposta da documentare. Esclusioni di protocollo: malattie sistemiche, demenza."]]], ["Fase 2 · Verifica della terapia", [["p", "Obiettivo: sapere quanto dei cambiamenti osservati dipende da Equistasi® e quanto dalla terapia."], ["note", "La terapia è invariata da almeno 3 mesi, con stessi farmaci e stessi dosaggi? Sì: condizione standard, quella degli studi, con il risultato migliore e un confronto prima/dopo affidabile. No: puoi applicare comunque, registrando il paziente come fuori standard; la risposta sarà probabilmente minore. Annota data e tipo di modifica."], ["ol", ["Controlla i farmaci in corso: alcuni possono ridurre o inibire la risposta ai dispositivi. Valuta la terapia con il medico curante prima dell’avvio.", "Concorda con il medico curante che la terapia non cambi durante il trattamento."]], ["note", "Se la terapia cambia durante il trattamento, registra data e modifica: il confronto con la baseline diventa meno affidabile. Perché 3 mesi: un cambio di farmaco o di dosaggio modifica i parametri motori e rende fuorviante il confronto prima/dopo."]]], ["Fase 3 · Valutazione baseline in video", [["p", "Obiettivo: registrare in video il punto di partenza. Senza video il trattamento non parte."], ["steps", [["Consenso", "Ottieni il consenso informato del paziente alla registrazione video."], ["Condizioni di ripresa", "Annota e mantieni uguali a ogni controllo: percorso di lunghezza fissa; videocamera in posizione e inquadratura fisse; calzature ed eventuali ausili; orario rispetto ai farmaci (Parkinson: fase ON o OFF)."], ["Test da registrare", "Timed Up and Go (TUG), test di Romberg, Functional Reach Test (FRT). Solo nei pazienti più abili: cammino sugli scalini. Solo sclerosi multipla: valuta e annota la spasticità. Altri test se il clinico li ritiene utili."]]], ["warn", "Tutti i video sono registrati? Se no: STOP, non iniziare il trattamento."], ["note", "Il video rende visibili anche i cambiamenti piccoli. Se le condizioni di ripresa cambiano, il confronto non è valido."]]], ["Fase 4 · Analisi dei video", [["p", "Obiettivo: leggere ogni video con gli stessi parametri e confrontarlo con la baseline. Compila una colonna per ogni video (baseline e controlli)."], ["h4", "A · Risultati dei test"], ["ul", ["TUG (secondi).", "Romberg (esito).", "FRT (cm).", "Scalini, se eseguito.", "Spasticità (solo sclerosi multipla)."]], ["h4", "B · Parametri del cammino"], ["ol", ["Baricentro, da fermo e durante il cammino.", "Base d’appoggio: larghezza (stabilità del baricentro).", "Lunghezza del passo.", "Velocità del passo.", "Cambio di direzione: fluidità e velocità.", "Tempi di doppio appoggio.", "Posizione delle braccia.", "Postura.", "Sicurezza del passo.", "Tempo di percorrenza del tragitto."]]]], ["Fase 5 · Avvio e monitoraggio", [["p", "Applica i dispositivi come indicato nelle istruzioni d’uso. Numero di dispositivi: Parkinson 3–4 in base alla gravità; sclerosi multipla 4; atassie 4."], ["h4", "Ogni 2 settimane"], ["steps", [["Registra", "Gli stessi test in video, nelle stesse condizioni."], ["Analizza", "Il video con i parametri della Fase 4."], ["Confronta", "Con la baseline e con il controllo precedente."], ["Annota", "Modifiche di terapia, cadute e altri eventi."]]], ["note", "Salva ogni video con codice paziente e data, in ordine cronologico. Se la terapia è cambiata dall’ultimo controllo, registra data e modifica e valuta con il medico curante."]]], ["Checklist rapida", [["h4", "A · Prima della prima applicazione"], ["ul", ["Gravidanza: esclusa.", "Pacemaker: assente.", "Neoplasia maligna: assente.", "DBS: assente, oppure approvata dallo specialista e paziente registrato come fuori standard.", "Profilo del paziente (standard o fuori standard): registrato.", "Terapia invariata da almeno 3 mesi: confermata, oppure paziente registrato come fuori standard.", "Farmaci in corso: verificati con il medico curante.", "Consenso alla registrazione video: ottenuto.", "Condizioni di ripresa: annotate.", "Video baseline (TUG, Romberg, FRT): registrati.", "Spasticità baseline (solo sclerosi multipla): annotata.", "Analisi della baseline (Fase 4): completata.", "Numero di dispositivi: secondo la patologia."]], ["h4", "B · A ogni controllo (ogni 2 settimane)"], ["ul", ["Video nelle stesse condizioni: registrato.", "Parametri della Fase 4: confrontati con la baseline.", "Terapia, cadute, eventi: annotati."]]]]]}};
-const modules = [
-  { title: "Conosci Equistasi®", icon: "01", group: "Conoscenza", desc: "Tecnologia, propriocezione ed evidenze scientifiche.",
-    lessons: [
-      ["Il dispositivo", "Equistasi® è un dispositivo medico indossabile, sottile, che si fissa sulla cute con un cerotto. Il calore del corpo lo attiva e produce una microvibrazione meccanica focale ad alta frequenza, che il paziente non percepisce. Lo stimolo raggiunge i recettori della cute e del muscolo e arriva al sistema nervoso come informazione propriocettiva. Per indicazioni, controindicazioni e modalità d'uso fa fede il foglietto delle istruzioni d'uso.", ["buonanno2024", "cruciani2022"]],
-      ["Il sistema propriocettivo", "Fusi neuromuscolari, organi tendinei del Golgi e recettori cutanei informano il sistema nervoso su posizione, forza e movimento. Quando questa informazione si altera, per dolore, malattia neurologica o inattività, peggiorano il controllo posturale e la qualità del gesto. Lavorare sull'informazione propriocettiva è un principio consolidato della riabilitazione: Equistasi® ti dà uno strumento in più per farlo.", ["proske2012"]],
-      ["Cosa dicono gli studi", "Equistasi® è stato studiato in trial randomizzati, controllati con un dispositivo placebo. Nel Parkinson, l'allenamento dell'equilibrio associato a Equistasi® ha dato risultati migliori su alcune misure dell'equilibrio rispetto al solo allenamento (40 pazienti); in uno studio multicentrico crossover su 40 pazienti il dispositivo attivo ha migliorato velocità del cammino, lunghezza del passo e doppio appoggio. Nella sclerosi multipla recidivante-remittente ha migliorato parametri del cammino rispetto al placebo (20 pazienti). Nel dolore cronico, in uno studio pilota randomizzato su 60 pazienti, Equistasi® associato alla terapia ha dato risultati favorevoli su dolore e disabilità rispetto alla sola terapia farmacologica. Uno studio neurofisiologico mostra una modulazione dell'elaborazione somatosensoriale dopo l'applicazione. Ogni studio riguarda una popolazione precisa: con il tuo paziente li usi per orientare la scelta, e la risposta la misuri tu.", ["volpe2014", "peppe2019", "spina2016", "buonanno2024", "cruciani2022"]],
-    ],
-    quiz: [
-      ["Qual è la funzione del dispositivo?", ["Stimolazione propriocettiva", "Diagnosi automatica", "Guarigione garantita"], 0, "Equistasi® fornisce uno stimolo propriocettivo; le scelte cliniche restano del professionista."],
-      ["Come usi gli studi su Parkinson e sclerosi multipla con un paziente diverso?", ["Li applico identici", "Orientano la scelta; la risposta del paziente la misuro", "Non servono"], 1, "Le evidenze guidano il ragionamento; la misura prima e dopo verifica la risposta del singolo paziente."],
-    ] },
-  { title: "Protocollo FPF", icon: "02", group: "Conoscenza", desc: "Facilitazione propriocettiva funzionale e riprogrammazione dello schema motorio.",
-    protocol: "fpf",
-    basis: "Su cosa si basa: adattamento motorio al dolore e fisiologia propriocettiva (letteratura consolidata) · Protocollo FPF: metodo clinico Equistasi®",
-    lessons: [
-      ["Razionale neurofisiologico", "Il dolore cambia il modo in cui ci muoviamo: il sistema nervoso ridistribuisce l'attività tra i muscoli per proteggere la zona. Queste strategie, utili all'inizio, possono restare anche quando non servono più e diventare loro stesse fonte di sovraccarico. La FPF unisce la stimolazione propriocettiva di Equistasi® alla rieducazione del gesto, per aiutare il paziente a ritrovare uno schema motorio efficiente.", ["hodges2011", "proske2012", "cruciani2022"]],
-      ["Scelta dei distretti", "Parti dal movimento alterato, non dal punto doloroso. Analizza agonisti, antagonisti, sinergici, stabilizzatori e compensi, e scegli i distretti funzionali che partecipano al gesto. Pochi punti ben motivati valgono più di molti dispositivi: ogni applicazione deve avere una ragione che sai spiegare. Ricorda che lo stimolo informa il sistema nervoso sul distretto: non comanda la contrazione di un singolo muscolo."],
-      ["Valuta e rivaluta", "Prima di applicare scegli un test ripetibile: gradi di movimento, dolore da 0 a 10, qualità del gesto, compensi. Ripetilo nelle stesse condizioni dopo l'applicazione e nelle sedute successive. È questa misura a dirti se la tua scelta funziona su quel paziente. In Equistasi Point trovi gli strumenti per farlo: analisi del movimento, dolore e uso del dispositivo, report in PDF."],
-    ],
-    quiz: [
-      ["Quale criterio orienta la FPF?", ["Solo il punto doloroso", "Analisi del movimento e dei distretti funzionali", "Numero fisso di dispositivi"], 1, "Si parte dalla funzione alterata, non da una configurazione universale."],
-      ["Quanti dispositivi usi nella FPF?", ["Sempre lo stesso numero", "Il numero minimo compatibile con la valutazione", "Il massimo disponibile"], 1, "Ogni punto deve essere motivato dai test; stimoli non motivati non si sovrappongono."],
-      ["Cosa associ alla stimolazione nella FPF?", ["Riposo assoluto", "Movimenti attivi, lenti e controllati", "Stretching forzato sul blocco"], 1, "La FPF unisce stimolazione propriocettiva e rieducazione motoria attiva, senza forzare il dolore."],
-      ["Come verifichi l'effetto della FPF sul tuo paziente?", ["Chiedo se si sente meglio", "Ripeto lo stesso test prima e dopo", "Aggiungo dispositivi"], 1, "Una misura ripetibile, nelle stesse condizioni, rende il risultato confrontabile e documentabile."],
-    ] },
-  { title: "Protocollo MSD", icon: "03", group: "Conoscenza", desc: "Modulazione segmentaria del dolore, metameri, dermatomeri e palpazione.",
-    protocol: "msd",
-    basis: "Su cosa si basa: modulazione spinale del dolore (Gate Control) e organizzazione dermatomerica · Protocollo MSD: metodo clinico Equistasi®",
-    lessons: [
-      ["Razionale segmentario", "Gli stimoli tattili e vibratori viaggiano su fibre che, nel corno dorsale del midollo, riducono la trasmissione del segnale doloroso: è il principio del Gate Control, alla base di decenni di ricerca sul dolore. MSD applica questo principio scegliendo il segmento in base al dermatomero e alla palpazione, per ridurre il dolore e rendere possibile il lavoro sul movimento.", ["melzack1965", "buonanno2024"]],
-      ["Metamero e dermatomero", "Il dermatomero è un territorio cutaneo collegato prevalentemente a una radice spinale. Le mappe si sovrappongono e il livello della vertebra non coincide necessariamente con il segmento midollare: per questo la scelta del segmento parte dai sintomi del paziente, non solo dalla mappa.", ["lee2008"]],
-      ["Selezione e sicurezza", "Combina anamnesi, distribuzione dei sintomi e palpazione per individuare il segmento: un dispositivo sulla proiezione cutanea del livello vertebrale e uno sul territorio dermatomerico correlato. La palpazione orienta la scelta, ma da sola non identifica la radice: integrala sempre con l'esame clinico. Lo stimolo agisce sulla cute, non direttamente sul midollo. Dolore intenso e inspiegato o dolorabilità ossea marcata vanno prima approfonditi. Se il dolore aumenta durante l'applicazione, rimuovi i dispositivi e rivaluta.", ["nolet2021"]],
-    ],
-    quiz: [
-      ["La palpazione vertebrale identifica con certezza una radice?", ["Sì", "No"], 1, "La palpazione orienta e va integrata con l'esame clinico."],
-      ["Se il dolore aumenta durante l'applicazione?", ["Aggiungo un dispositivo", "Rimuovo i dispositivi e rivaluto", "Insisto"], 1, "Si sospende lo stimolo e si valutano eventuali cause cliniche."],
-      ["Qual è la configurazione MSD?", ["Due dispositivi: proiezione vertebrale e territorio dermatomerico", "Un dispositivo solo sul punto più doloroso", "Quattro dispositivi intorno alla colonna"], 0, "Stimolazione assiale sul livello vertebrale e periferica sul dermatomero correlato."],
-      ["Aumento significativo del dolore durante l'applicazione: cosa fai?", ["Aspetto qualche minuto con i dispositivi in sede", "Rimuovo subito il dispositivo vertebrale e gli altri dispositivi, interrompo gli esercizi e rivaluto", "Rimuovo solo quello periferico"], 1, "Non si attende che il dolore passi lasciando il dispositivo in sede; non si riprende prima della rivalutazione."],
-      ["Quando passi dalla MSD alla FPF?", ["Quando il dolore è più tollerabile e puoi rivalutare il movimento", "Mai", "Prima di valutare il dolore"], 0, "Prima si modula il dolore, poi si rieduca lo schema motorio."],
-    ] },
-  { title: "Protocollo MTP", icon: "04", group: "Conoscenza", desc: "Modulazione dei trigger point miofasciali: definizione, scelta del punto, rivalutazione.",
-    protocol: "mtp",
-    basis: "Su cosa si basa: criteri clinici di consenso sui trigger point e razionale generale di modulazione del dolore · Protocollo MTP: proposta Equistasi®, Rev. 0.1",
-    lessons: [
-      ["Che cos'è un trigger point", "Il trigger point miofasciale (TrP) è una regione ipersensibile associata a una banda muscolare tesa; la pressione può evocare dolore locale o riferito. Un TrP attivo riproduce sintomi che il paziente riconosce; un TrP latente non riproduce necessariamente i sintomi spontanei. La definizione si basa su criteri clinici condivisi, non su un singolo test.", ["fernandez2018"]],
-      ["Il razionale e i suoi limiti", "Il dispositivo fornisce uno stimolo vibrotattile. L'ipotesi MTP è che, applicato sulla proiezione cutanea del TrP, possa influenzare l'elaborazione sensoriale del distretto miofasciale e favorire la tolleranza al movimento. L'effetto specifico sul TrP, la sua inattivazione e l'aumento della soglia dolorifica alla pressione non sono dimostrati dagli studi Equistasi®.", ["melzack1965", "cruciani2022", "buonanno2024"]],
-      ["Come scegliere il punto", "Raccogli anamnesi e distribuzione dei sintomi ed escludi i segni di allarme. Individua il muscolo sospetto e palpalo con delicatezza. Cerca banda tesa, punto ipersensibile e dolore locale o riferito, e verifica che il dolore evocato sia quello abituale. Una zona dolente isolata non basta, e la concordanza tra operatori è limitata. Il punto candidato è la proiezione cutanea del TrP, non necessariamente la sede del dolore riferito: non esiste una mappa valida per tutti.", ["fernandez2018", "rathbone2017"]],
-      ["Applica, rivaluta, in sicurezza", "Prima: istruzioni d'uso, controindicazioni, consenso, dolore NRS, movimento test e, se disponibile, soglia alla pressione con algometro. Dopo: stesso test nelle stesse condizioni, registrando anche le risposte assenti o sfavorevoli. Un cambiamento immediato non prova da solo un effetto del dispositivo. Se il dolore aumenta in modo significativo o compaiono irritazione, parestesie nuove o intolleranza, rimuovi i dispositivi e rivaluta."],
-    ],
-    quiz: [
-      ["Che differenza c'è tra TrP attivo e latente?", ["L'attivo riproduce sintomi riconosciuti dal paziente", "Il latente è sempre più doloroso", "Nessuna"], 0, "Il TrP latente non riproduce necessariamente la sintomatologia spontanea."],
-      ["Una zona dolente isolata basta per identificare un TrP?", ["Sì", "No: servono banda tesa, punto ipersensibile e dolore riconosciuto come abituale"], 1, "La palpazione ha una concordanza limitata tra operatori: usa tutti i criteri."],
-      ["Dove si applica il dispositivo nel modello MTP?", ["Sulla proiezione cutanea del TrP individuato", "Sempre dove il paziente sente il dolore riferito", "Su una mappa uguale per tutti"], 0, "Non necessariamente nella sede del dolore riferito; la scelta deriva dalla valutazione individuale."],
-      ["Gli studi Equistasi® dimostrano l'inattivazione del trigger point?", ["Sì", "No: l'effetto specifico sul TrP non è dimostrato"], 1, "L'effetto specifico sul TrP e sulla soglia alla pressione non è dimostrato dagli studi citati."],
-      ["Il dolore cala subito dopo l'applicazione. Cosa concludi?", ["Che il dispositivo ha funzionato di sicuro", "Che da solo non prova un effetto causale: ripeto la misura nelle stesse condizioni e la documento", "Che posso aggiungere dispositivi"], 1, "Si registrano anche le risposte assenti o sfavorevoli e il tempo trascorso."],
-    ] },
-  { title: "Pazienti neurologici: Parkinson ed equilibrio", icon: "05", group: "Conoscenza", desc: "Paziente tipo, punti di applicazione, tempi, valutazione e controlli nel Parkinson; cenni su sclerosi multipla e atassie.",
-    protocol: "neuro",
-    basis: "Su cosa si basa: due trial randomizzati, in doppio cieco e controllati con placebo, su Equistasi® nel Parkinson (Volpe 2014; Peppe 2019) · Procedura Equistasi® per pazienti neurologici, versione 1.0",
-    lessons: [
-      ["Perché la propriocezione nel Parkinson", "Nel Parkinson il controllo posturale si affida molto alla vista, per compensare un deficit propriocettivo. I fusi neuromuscolari sono molto sensibili alle vibrazioni applicate dall'esterno: in queste condizioni inviano al sistema nervoso centrale un flusso propriocettivo che modula l'eccitabilità dei riflessi spinali e le risposte muscolari alle perturbazioni posturali. Equistasi® porta questo stimolo in modo continuo e indossabile, durante le attività e l'allenamento.", ["volpe2014", "proske2012"]],
-      ["Il paziente tipo", "Secondo la procedura Equistasi® il paziente con Parkinson è nel profilo standard, cioè con una risposta documentata e prevedibile, se soddisfa tutti questi criteri: Parkinson idiopatico, bilaterale, forma rigido-acinetica; Hoehn e Yahr 3–4; malattia da almeno 4 anni; risponde alla terapia, con regime stabile da almeno 3 mesi; freezing e disturbi dell'equilibrio non controllati dalla terapia; MMSE superiore a 24/30; UPDRS III superiore a 32. Negli studi: Volpe ha incluso pazienti in Hoehn e Yahr da 2 a meno di 4 (mediana 3), con almeno una caduta in passato e malattia da circa 6 anni; Peppe pazienti in Hoehn e Yahr 2–3, da oltre 5 anni, con MMSE superiore a 24 e cammino autonomo. Il miglioramento del cammino è stato maggiore in Hoehn e Yahr 3.", ["volpe2014", "peppe2019"]],
-      ["Fuori standard ed esclusioni", "Fuori standard significa che l'applicazione è possibile ma la risposta è più soggettiva: pazienti con DBS approvati dallo specialista, parkinsonismi, forme più avanzate, terapia modificata da meno di 3 mesi, esiti di ictus, altre atassie, anziani senza malattie neurologiche. Annotalo nella scheda del paziente. Le esclusioni di protocollo (malattie sistemiche, demenza, depressione maggiore, comportamenti compulsivi) servivano a rendere omogenei i campioni degli studi: non sono controindicazioni, ma vanno considerate quando valuti i risultati."],
-      ["Prima di iniziare: i controlli", "Gravidanza: STOP, non applicare. Pacemaker: STOP, non applicare. Neoplasia maligna: STOP, non applicare. Stimolazione cerebrale profonda (DBS): decide lo specialista; se approva puoi provare, ma il beneficio di Equistasi® è probabilmente scarso, e il paziente è fuori standard. Terapia: negli studi era invariata da almeno 3 mesi, con stessi farmaci e stessi dosaggi, per rendere confrontabili i pazienti. È la condizione in cui ti aspetti il risultato migliore e più facile da leggere. Se la terapia è cambiata da poco puoi comunque applicare Equistasi®, che negli studi non ha dato eventi avversi importanti: considera il paziente fuori standard, aspettati una risposta probabilmente minore e annota data e tipo di modifica. Controlla i farmaci in corso, perché alcuni possono ridurre la risposta ai dispositivi, e concorda con il medico curante di non modificare la terapia durante il trattamento."],
-      ["Punti di applicazione", "Lo schema studiato nel Parkinson usa 3 dispositivi: uno sulla settima vertebra cervicale (C7), la spinosa più sporgente alla base del collo quando il capo è flesso; uno sul tendine del soleo destro e uno sul tendine del soleo sinistro, nella parte posteriore e bassa della gamba, sopra il calcagno. È lo stesso schema in entrambi i trial. La procedura prevede 3–4 dispositivi in base alla gravità. Prepara la cute pulita e asciutta, senza creme né oli, e fissa ogni dispositivo con il cerotto in dotazione, a contatto con la pelle.", ["volpe2014", "peppe2019"]],
-      ["Tempi e associazione con l'esercizio", "Negli studi l'uso è stato progressivo: 1 ora al giorno nella prima settimana, poi un'ora in più ogni settimana fino a 4 ore al giorno dalla quarta settimana, 5 giorni su 7, per 8 settimane. Nello studio di Volpe i dispositivi si applicavano al mattino, prima della fisioterapia: 60 minuti al giorno, 5 giorni a settimana per 2 mesi, di cui 40 minuti di allenamento dell'equilibrio basato su perturbazioni, fino al limite di stabilità in condizioni protette. Segui sempre le istruzioni d'uso per tempi e pause.", ["volpe2014", "peppe2019"]],
-      ["Valutazione in video e controlli", "Senza video di partenza il trattamento non inizia. Ottieni il consenso alla ripresa e fissa le condizioni: percorso di lunghezza fissa, videocamera nella stessa posizione, stesse calzature e ausili, stesso orario rispetto ai farmaci (fase ON o OFF). Registra Timed Up and Go, Romberg e Functional Reach Test; nei pazienti più abili anche il cammino sugli scalini. Ogni 2 settimane ripeti gli stessi test nelle stesse condizioni, confronta con la partenza e annota cambi di terapia, cadute e altri eventi. Gli strumenti di Equistasi Point (Timed Up and Go, analisi del cammino, cammino su 10 metri) ti aiutano a misurare."],
-      ["Cosa dicono gli studi", "Volpe 2014, 40 pazienti, entrambi i gruppi con 2 mesi di allenamento dell'equilibrio: nei pazienti che cadevano, nel gruppo Equistasi® le cadute sono scese da una mediana di 4 a 0 a fine trattamento; la scala di Berg è migliorata di 10 punti contro 5,5 del gruppo di controllo; anche fiducia nell'equilibrio (ABC), paura di cadere (FES) e qualità di vita (PDQ-39) sono migliorate più che nel controllo. Timed Up and Go e UPDRS III non hanno mostrato differenze tra i gruppi. Due mesi dopo la sospensione le cadute erano tornate verso i valori iniziali: l'effetto va mantenuto nel tempo. Nessun evento avverso importante. Peppe 2019, 40 pazienti in crossover: con il dispositivo attivo velocità del cammino da 0,70 a 0,75 m/s, passo più lungo di 5–6 cm, doppio appoggio ridotto; con il placebo nessun cambiamento del cammino.", ["volpe2014", "peppe2019"]],
-      ["Sclerosi multipla e atassie", "Sclerosi multipla, profilo standard: diagnosi secondo i criteri di McDonald, forma recidivante-remittente (risponde meglio), primariamente o secondariamente progressiva, meno di 12 anni di malattia, disturbi dell'equilibrio documentati; 4 dispositivi; valuta la spasticità prima dell'avvio e a ogni controllo. Gli schemi Equistasi®: per equilibrio e lunghezza del passo C7, L5 e i due polpacci; per la spasticità di una gamba C7, medio gluteo, quadricipite e tibiale anteriore o polpaccio dal lato colpito. Atassie: atassia di Friedreich o SCA 1, 2, 3, 28, SARA inferiore a 12, in grado di eseguire il test del cammino di 6 minuti; 4 dispositivi.", ["spina2016"]],
-    ],
-    quiz: [
-      ["Dove si applicano i 3 dispositivi nello schema studiato per il Parkinson?", ["C7 e tendine del soleo destro e sinistro", "L5 e quadricipiti", "Solo sui punti dolorosi"], 0, "È lo schema usato sia da Volpe 2014 sia da Peppe 2019."],
-      ["Il paziente ha cambiato il dosaggio di levodopa 3 settimane fa. Cosa fai?", ["Non posso applicare Equistasi® finché la terapia non è stabile da 3 mesi", "Posso applicarlo: è fuori standard, mi aspetto una risposta probabilmente minore e annoto il cambio di terapia", "Raddoppio i dispositivi"], 1, "I 3 mesi di terapia stabile servono a standardizzare e danno il risultato migliore. Con la terapia appena cambiata puoi applicare comunque, ma il confronto prima/dopo dipende anche dai farmaci."],
-      ["Manca il video di partenza. Puoi iniziare?", ["Sì", "No"], 1, "Senza baseline in video il trattamento non parte: non avresti un confronto affidabile."],
-      ["Ogni quanto ripeti i controlli?", ["Ogni 2 settimane, nelle stesse condizioni", "Solo a fine trattamento", "Quando il paziente lo chiede"], 0, "Stessi test, stessa ripresa, stesso orario rispetto ai farmaci."],
-      ["Negli studi, in quale stadio il cammino è migliorato di più?", ["Hoehn e Yahr 2", "Hoehn e Yahr 3", "Nessuna differenza"], 1, "Peppe 2019: miglioramenti maggiori di UPDRS III e doppio appoggio in Hoehn e Yahr 3."],
-      ["Cosa è successo alle cadute 2 mesi dopo la sospensione (Volpe 2014)?", ["Sono rimaste a zero", "Sono tornate verso i valori iniziali", "Sono raddoppiate"], 1, "L'effetto va mantenuto: programma la continuità del trattamento e dei controlli."],
-      ["Quali condizioni sono uno STOP?", ["Gravidanza, pacemaker, neoplasia maligna", "Solo la gravidanza", "Qualunque terapia farmacologica"], 0, "In queste tre condizioni non si applica. La DBS non è uno STOP: decide lo specialista."],
-      ["Paziente con Parkinson e DBS: cosa fai?", ["STOP, non applico mai", "Chiedo il parere dello specialista; se approva posso provare, aspettandomi un beneficio scarso", "Applico come in un paziente standard"], 1, "Con la DBS si può provare solo con il via libera dello specialista; il beneficio atteso è scarso e il paziente è fuori standard."],
-    ] },
-  { title: "Impara a leggere il movimento", icon: "06", group: "Ragionamento clinico", desc: "Agonisti, antagonisti, sinergici, stabilizzatori e compensi.",
-    lessons: [
-      ["Osserva il movimento", "Identifica il gesto limitato e osserva il paziente da più prospettive. Il dolore può alterare la strategia motoria; la sede dolorosa non identifica necessariamente la causa."],
-      ["Agonisti e antagonisti", "Nella flessione del gomito brachiale e bicipite contribuiscono al gesto; il tricipite contribuisce al controllo e all’estensione. L’attività è coordinata, non semplicemente accensione e spegnimento."],
-      ["Sinergici e stabilizzatori", "Nell’elevazione del braccio il deltoide contribuisce al movimento, la cuffia dei rotatori al controllo omerale e trapezio e dentato anteriore alla rotazione scapolare."],
-      ["Compensi", "Una rotazione del tronco durante la rotazione del capo o uno spostamento di carico durante un piegamento possono essere strategie adattative da valutare."],
-      ["Mobilità attiva e passiva", "Il confronto orienta l’analisi di forza, dolore, controllo motorio e mobilità articolare; nessun singolo test è diagnostico."],
-      ["Catene cinetiche", "Valuta come piede, caviglia, ginocchio, anca, bacino e tronco cooperano durante il cammino."],
-      ["Sintesi", "Quale gesto è alterato? Quali muscoli lo producono e lo controllano? Quali compensi emergono? Il limite prevalente è dolore o funzione?"],
-    ],
-    quiz: [
-      ["Quale muscolo contribuisce alla rotazione destra del capo?", ["Splenio della testa destro", "Tricipite", "Quadricipite"], 0, "Lo splenio della testa contribuisce alla rotazione omolaterale."],
-      ["Un compenso è necessariamente negativo?", ["Sì", "No"], 1, "Può essere una risposta adattativa; occorre valutarne il ruolo."],
-      ["Perché confrontare mobilità attiva e passiva?", ["Per diagnosticare sempre una causa precisa", "Per orientare la valutazione", "Per evitare altri test"], 1, "Il confronto informa il ragionamento clinico senza sostituire l’esame completo."],
-    ] },
-  { title: "Scegli il protocollo", icon: "07", paths: true, group: "Ragionamento clinico", desc: "Dolore segmentario, trigger point miofasciale o disfunzione motoria.",
-    lessons: [
-      ["Priorità clinica", "Se il dolore è intenso, recente, inspiegato o associato a segni di allarme, la priorità è l’approfondimento clinico. Non iniziare automaticamente un’applicazione."],
-      ["Tre protocolli complementari", "La MSD modula il dolore con distribuzione segmentaria o irradiata; la MTP riguarda la componente miofasciale, con banda tesa e punto che riproduce il dolore abituale; la FPF lavora sulla funzione motoria. La priorità dipende dalla valutazione clinica: quando il dolore è più tollerabile, la FPF rieduca il gesto."],
-      ["Decisione professionale", "Dopo la valutazione, formula un obiettivo misurabile e scegli l’intervento, nel rispetto delle istruzioni d’uso."],
-    ],
-    quiz: [
-      ["Dolore improvviso intenso e inspiegato: quale priorità?", ["Applicare subito MSD", "Approfondimento clinico", "Applicare FPF"], 1, "Prima si escludono condizioni che richiedono valutazione medica."],
-      ["Se prevale una disfunzione motoria, quale protocollo studiare?", ["FPF", "MSD sempre", "Nessun esame necessario"], 0, "La FPF è il protocollo orientato al recupero del gesto."],
-      ["Banda muscolare tesa con un punto che riproduce il dolore abituale: quale protocollo considerare?", ["MTP", "FPF", "Nessuno"], 0, "È il quadro della componente miofasciale."],
-    ] },
-  { title: "La tua prima applicazione", icon: "08", practice: true, group: "Esperienza applicativa", desc: "Valutazione, scelta dei punti e rivalutazione.",
-    lessons: [
-      ["Prova la procedura", "Qui ti eserciti sulla procedura completa con un caso simulato. Prima di applicare su un paziente completa il modulo Sicurezza e precauzioni e la verifica pratica con il tutor."],
-      ["Valuta, applica, rivaluta", "Definisci un test funzionale e un obiettivo; formula una scelta anatomica motivata; descrivi come ripeteresti il test nelle medesime condizioni."],
-      ["Registra la risposta", "Annota l’esito: favorevole, assente o sfavorevole. Un miglioramento si conferma ripetendo la stessa misura nelle sedute successive."],
-    ],
-    quiz: [
-      ["Cosa fare prima di applicare su un paziente?", ["Completare le verifiche di sicurezza e leggere le istruzioni d’uso", "Saltare la valutazione", "Usare tutti i dispositivi"], 0, "La formazione teorica si completa con le verifiche di sicurezza e la pratica supervisionata."],
-      ["Come confrontare l’esito?", ["Cambiare test", "Ripetere lo stesso test", "Registrare solo i successi"], 1, "La misurazione deve essere comparabile."],
-    ] },
-  { title: "Caso clinico FPF: dolore al ginocchio", icon: "09", practice: true, group: "Esperienza applicativa", desc: "Dal caso al posizionamento: muscolo, tendine, punto doloroso. Con l'approfondimento su muscolo, tendine ed entesi.",
-    video: "fpf-ginocchio",
-    protocol: "fpf-entesi",
-    basis: "Su cosa si basa: Protocollo FPF, metodo clinico Equistasi® · Schema applicativo derivato dall'esperienza professionale, da personalizzare sul paziente",
-    lessons: [
-      ["Presentazione del caso", "Paziente con dolore al ginocchio e flessione limitata. Come in ogni applicazione FPF si parte dal gesto alterato: quale movimento è limitato, quali muscoli lo producono e lo controllano, dove compare il dolore. Prima di applicare escludi i segnali di allarme e registra dolore (NRS 0–10) e ampiezza del movimento."],
-      ["1. Quadricipite femorale: componente muscolare", "Il primo dispositivo va sulla proiezione cutanea del quadricipite femorale, il muscolo che controlla il ginocchio nel gesto. È il ventre muscolare: una regione contrattile con fusi neuromuscolari distribuiti nel muscolo. Obiettivo ipotizzato: reclutamento, coordinazione e controllo del gesto."],
-      ["2. Tendine rotuleo: componente propriocettiva muscolo-tendinea", "Il secondo dispositivo va sul tendine rotuleo, sotto la rotula. Il tendine trasmette la forza e può trasmettere le vibrazioni all'unità muscolo-tendinea. Obiettivo ipotizzato: integrazione sensoriale durante il controllo articolare. Non esiste una corrispondenza esclusiva tra sede di applicazione e recettore: la vibrazione sul tendine può coinvolgere anche i fusi neuromuscolari."],
-      ["3. Punto doloroso: componente sensoriale", "Il terzo dispositivo va sul punto doloroso indicato dal paziente e confermato alla palpazione. È la componente sensoriale dello schema: non è il punto di partenza del ragionamento, ma completa l'applicazione."],
-      ["Integrazione e riprogrammazione motoria", "Con i tre dispositivi applicati (muscolo, tendine, punto doloroso) fai eseguire il movimento in modo attivo, lento e controllato, senza forzare il dolore. Poi ripeti le stesse misure dell'inizio. Lo schema è un esempio: numero e sedi dei dispositivi vanno personalizzati sul paziente e devono rispettare le istruzioni d'uso."],
-    ],
-    quiz: [
-      ["Quali sono le tre componenti dello schema FPF per il ginocchio mostrato nel video?", ["Muscolo, tendine, punto doloroso", "Vertebra, dermatomero, punto doloroso", "Solo il punto doloroso"], 0, "Quadricipite femorale, tendine rotuleo e punto doloroso."],
-      ["Dove va il dispositivo della componente muscolare?", ["Sul quadricipite femorale", "Sul tendine d'Achille", "Su C7"], 0, "Il quadricipite è il muscolo che controlla il ginocchio nel gesto."],
-      ["Che cosa rappresenta il dispositivo sul tendine rotuleo?", ["La componente propriocettiva muscolo-tendinea", "La componente segmentaria", "Un punto di sicurezza"], 0, "Il tendine trasmette forza e vibrazioni all'unità muscolo-tendinea; la sede non seleziona un solo tipo di recettore."],
-      ["Dopo aver applicato i dispositivi, cosa fai?", ["Movimento attivo, lento e controllato, poi ripeto le stesse misure", "Riposo assoluto", "Aggiungo altri dispositivi"], 0, "La FPF associa lo stimolo alla rieducazione motoria e verifica con la rivalutazione."],
-    ] },
-  { title: "Caso clinico MSD: dolore al ginocchio", icon: "10", practice: true, group: "Esperienza applicativa", desc: "Dal dolore intenso alla scelta delle sedi: metamero, dermatomero, rivalutazione.",
-    video: "msd-ginocchio",
-    basis: "Su cosa si basa: Protocollo MSD, metodo clinico Equistasi® · Caso clinico simulato, schema applicativo orientativo da personalizzare sul paziente",
-    lessons: [
-      ["Presentazione del caso", "Paziente con dolore intenso al ginocchio, movimento limitato e reazione protettiva. Qui il dolore è il principale ostacolo: la priorità riabilitativa è modularlo, prima di lavorare sul gesto. Escludi i segnali di allarme e registra dolore (NRS 0–10) e un movimento test tollerabile."],
-      ["Metamero e dermatomero", "La MSD usa la correlazione tra organizzazione neurologica segmentaria e territorio periferico: al dolore del ginocchio si associa un livello di riferimento lombare e un territorio cutaneo compatibile. Le mappe dermatomeriche si sovrappongono e variano da persona a persona: sono un orientamento, non una certezza.", ["lee2008"]],
-      ["Individuazione della vertebra: L3", "Nel caso del video il riferimento vertebrale scelto è L3. La scelta nasce dall'ipotesi segmentaria e da una palpazione delicata e comparativa dei livelli vicini. La proiezione cutanea di una vertebra è un riferimento topografico, non l'identificazione certa della radice; la scelta non è «la vertebra più dolorosa in assoluto». Il primo dispositivo va sulla cute sopra il livello scelto.", ["nolet2021"]],
-      ["Applicazione periferica: territorio dermatomerico", "Il secondo dispositivo va sul territorio cutaneo compatibile: nel video, il lato mediale del ginocchio, in corrispondenza della zona dolorosa. L'obiettivo è contribuire alla modulazione dell'informazione dolorosa. Verifica sensibilità, cute e tollerabilità."],
-      ["Sicurezza e tollerabilità", "Tieni il paziente sotto osservazione. In caso di aumento significativo del dolore, rimuovi immediatamente i dispositivi, interrompi gli esercizi e rivaluta: non aspettare che passi con il dispositivo in sede. Se il dolore persiste o compaiono nuovi sintomi neurologici, serve una valutazione medica."],
-      ["Rivalutazione funzionale e passaggio alla FPF", "Ripeti NRS e lo stesso movimento test. Quando il dolore diventa più tollerabile, rivaluta il gesto e considera il passaggio al protocollo FPF per la rieducazione dello schema motorio."],
-    ],
-    quiz: [
-      ["Perché in questo caso si parte dalla MSD?", ["Perché il dolore intenso è il principale ostacolo al movimento", "Perché è sempre il primo protocollo", "Perché il ginocchio non si può trattare con la FPF"], 0, "La priorità è modulare il dolore; il gesto si rieduca dopo."],
-      ["Quali sono le due sedi dello schema mostrato nel video?", ["Sede vertebrale L3 e ginocchio mediale (territorio dermatomerico)", "Quadricipite e tendine rotuleo", "C7 e soleo"], 0, "Un dispositivo sul riferimento vertebrale e uno sul territorio periferico compatibile."],
-      ["La proiezione cutanea di L3 identifica con certezza la radice?", ["Sì", "No: è un riferimento topografico"], 1, "Mappe e livelli variano; la scelta si integra con l'esame clinico."],
-      ["Il dolore aumenta in modo significativo durante l'applicazione: cosa fai?", ["Aspetto con i dispositivi in sede", "Rimuovo subito i dispositivi e rivaluto", "Aggiungo un dispositivo"], 1, "Si rimuovono immediatamente e non si riprende prima della rivalutazione."],
-      ["Quando il dolore è più tollerabile, qual è il passo successivo?", ["Rivaluto il movimento e considero la FPF", "Ripeto la MSD all'infinito", "Sospendo ogni valutazione"], 0, "MSD per il dolore, poi FPF per la rieducazione dello schema motorio."],
-    ] },
-  { title: "Casi clinici interattivi", icon: "11", practice: true, cases: true, group: "Esperienza applicativa", desc: "Analisi del paziente, scelta del protocollo e ragionamento anatomico.",
-    lessons: [
-      ["Esercitati sui casi", "Ci sono casi muscoloscheletrici e neurologici. Per ogni caso scegli il protocollo e il distretto anatomico da valutare. Le spiegazioni mostrano il ragionamento clinico atteso. I casi sono simulati: non inserire dati di pazienti reali."],
-    ],
-    quiz: [] },
-  { title: "Sicurezza e precauzioni", icon: "12", group: "Consolidamento", desc: "Precauzioni, reazioni indesiderate e vigilanza.",
-    lessons: [
-      ["Prima dell'uso", "Consulta le istruzioni d’uso aggiornate, verifica appropriatezza clinica, controindicazioni, integrità della cute e del dispositivo, informa il paziente e ottieni il consenso."],
-      ["Durante l'uso", "Monitora la tollerabilità. In caso di aumento significativo del dolore, irritazione o nuovi sintomi interrompi e rimuovi i dispositivi. Rivaluta; se compaiono segni neurologici nuovi o dolore severo persistente, richiedi una tempestiva valutazione medica."],
-      ["Dopo l'uso", "Documenta eventuali reazioni e segui le procedure di dispositivo-vigilanza. Non attribuire automaticamente ogni sintomo a sovrastimolazione e non promettere tempi di risoluzione."],
-    ],
-    quiz: [
-      ["Aumento significativo del dolore: cosa fare?", ["Attendere necessariamente alcuni minuti", "Rimuovere e rivalutare", "Aumentare la stimolazione"], 1, "L’interruzione è prioritaria."],
-      ["Dove verificare le controindicazioni?", ["Nelle istruzioni d’uso aggiornate", "Solo nei commenti online", "Nel quiz"], 0, "Le istruzioni ufficiali sono il riferimento."],
-      ["Occorre registrare anche le reazioni sfavorevoli?", ["Sì", "No"], 0, "La vigilanza richiede documentazione appropriata."],
-    ] },
-  { title: "Integra Equistasi nella seduta", icon: "13", group: "Consolidamento", desc: "Riabilitazione manuale e rieducazione motoria.",
-    lessons: [
-      ["Integra, non sostituire", "Il dispositivo affianca il programma riabilitativo, nel rispetto delle istruzioni d’uso. Il fisioterapista conserva la responsabilità delle scelte."],
-      ["Cinque azioni", "Valuta, applica secondo le istruzioni d’uso, rivaluta, rieduca e misura. Ripeti il test iniziale e documenta anche l’assenza di benefici."],
-      ["Continuità", "Le eventuali istruzioni per casa le personalizzi tu: modalità, durata, precauzioni e quando sospendere."],
-    ],
-    quiz: [
-      ["Equistasi sostituisce il trattamento manuale?", ["Sì", "No"], 1, "È uno strumento integrativo."],
-      ["La risposta assente va documentata?", ["Sì", "No"], 0, "Anche la mancata risposta è informativa."],
-    ] },
-  { title: "Verifica delle competenze", icon: "14", group: "Autonomia professionale", desc: "Test teorico, valutazione pratica e completamento.",
-    lessons: [
-      ["Verifica teorica", "Ripassa i principi di propriocezione, lettura del movimento, valutazione segmentaria e sicurezza."],
-      ["Valutazione pratica", "Il percorso si completa con la verifica pratica insieme a un tutor qualificato. La formazione Easy Start non attribuisce crediti ECM né titoli abilitanti."],
-    ],
-    quiz: [
-      ["Il primo passo è:", ["Applicare", "Valutare"], 1, "Prima viene la valutazione."],
-      ["La sede dolorosa coincide sempre con la causa?", ["Sì", "No"], 1, "Non necessariamente."],
-      ["La vertebra dolente prova il metamero responsabile?", ["Sì", "No"], 1, "Non è un test diagnostico isolato."],
-      ["In caso di peggioramento:", ["Sospendere e rivalutare", "Insistere"], 0, "La sicurezza ha priorità."],
-      ["Come confermi che il tuo paziente risponde al protocollo?", ["Con una misura ripetuta prima e dopo", "Con l’impressione a fine seduta"], 0, "La misura ripetuta rende la risposta verificabile e documentabile."],
-      ["Perché la terapia stabile da 3 mesi è la condizione ideale nel Parkinson?", ["Perché il risultato è migliore e il cambiamento dipende da Equistasi®, non dai farmaci", "Perché altrimenti è vietato applicarlo"], 0, "È il criterio degli studi per standardizzare. Con terapia non stabile si può applicare, con un risultato probabilmente minore."],
-      ["Chi mantiene la responsabilità clinica?", ["L'app", "Il professionista"], 1, "La decisione clinica resta del professionista."],
-    ] },
-];
-const cases = [
-  { title: "Cervicalgia e rotazione destra limitata", story: "Caso simulato: dolore moderato, rotazione attiva ridotta verso destra, compenso del tronco, nessun segno di allarme riferito.",
-    questions: [
-      ["Quale protocollo approfondire?", ["FPF", "MSD automaticamente", "Nessuna valutazione"], 0, "Il problema prevalente è funzionale; valuta comunque il dolore e la sicurezza."],
-      ["Quale distretto contribuisce alla rotazione destra?", ["Splenio della testa destro", "Tricipite", "Quadricipite"], 0, "Lo splenio destro contribuisce alla rotazione omolaterale; valuta anche sinergici e stabilizzatori."],
-    ] },
-  { title: "Lombalgia intensa", story: "Caso simulato: dolore lombare improvviso, intenso e inspiegato, con dolorabilità ossea marcata.",
-    questions: [["Quale decisione ha priorità?", ["Applicare sul livello più dolente", "Approfondimento clinico prima di applicare", "Aggiungere dispositivi"], 1, "Dolorabilità ossea e dolore intenso richiedono una valutazione prima della stimolazione."]] },
-  { title: "Spalla e compenso scapolare", story: "Caso simulato: elevazione del braccio limitata con marcato compenso del tronco.",
-    questions: [["Quali strutture valutare?", ["Solo il deltoide", "Deltoide, cuffia e controllo scapolare", "Solo il punto doloroso"], 1, "Il gesto richiede coordinazione gleno-omerale e scapolare."]] },
-  { title: "Ginocchio e carico asimmetrico", story: "Caso simulato: durante un piegamento il paziente sposta il peso sull'altro arto.",
-    questions: [["Quale analisi è appropriata?", ["Catena anca, ginocchio, caviglia e distribuzione dei carichi", "Solo il dolore", "Nessun test"], 0, "Il gesto va valutato nella sua globalità."]] },
-  { title: "Dolore in aumento dopo stimolazione", story: "Caso simulato: durante un’applicazione il paziente riferisce aumento significativo del dolore.",
-    questions: [["Quale risposta è corretta?", ["Aggiungere un dispositivo", "Rimuovere i dispositivi e rivalutare", "Garantire che passi in pochi minuti"], 1, "Sospendi e rivaluta; se persiste o compaiono nuovi sintomi, approfondisci."]] },
-  { title: "Dolore al trapezio con punto ipersensibile", story: "Caso simulato: dolore localizzato al trapezio superiore destro, senza irradiazione segmentaria né segni di allarme. Alla palpazione banda muscolare tesa con un punto che riproduce il dolore abituale.",
-    questions: [
-      ["Quale protocollo considerare?", ["MTP", "MSD automaticamente", "Nessuna valutazione"], 0, "Banda tesa e punto che riproduce il dolore abituale orientano verso la MTP."],
-      ["Cosa fai dopo l'applicazione?", ["Ripeto le stesse misure di dolore e movimento", "Aggiungo dispositivi", "Nulla"], 0, "Stesso test nelle stesse condizioni, registrando anche le risposte assenti o sfavorevoli."],
-    ] },
-  { title: "Parkinson con cadute", story: "Caso simulato: 68 anni, Parkinson idiopatico bilaterale rigido-acinetico da 7 anni, Hoehn e Yahr 3, MMSE 27/30, UPDRS III 38. Terapia invariata da 6 mesi. Due cadute negli ultimi due mesi, freezing non controllato dai farmaci.",
-    questions: [
-      ["In quale profilo rientra?", ["Profilo standard", "Fuori standard", "Escluso"], 0, "Soddisfa tutti i criteri della procedura per il Parkinson."],
-      ["Dove applichi i dispositivi?", ["C7 e tendine del soleo destro e sinistro", "L5 e quadricipiti", "Solo sul punto più rigido"], 0, "È lo schema usato negli studi di Volpe 2014 e Peppe 2019."],
-      ["Cosa fai prima della prima applicazione?", ["Registro in video TUG, Romberg e FRT in condizioni fisse", "Niente, applico subito", "Chiedo solo come si sente"], 0, "La baseline in video è il riferimento per i controlli ogni 2 settimane."],
-    ] },
-  { title: "Parkinson con terapia appena modificata", story: "Caso simulato: 72 anni, Parkinson in Hoehn e Yahr 3. Il neurologo ha aumentato la levodopa 3 settimane fa. Il paziente chiede di iniziare subito per l'equilibrio.",
-    questions: [["Quale decisione è corretta?", ["Non posso iniziare: servono 3 mesi di terapia stabile", "Posso iniziare: lo registro come fuori standard, annoto il cambio di terapia, registro comunque il video di partenza e mi aspetto una risposta probabilmente minore", "Inizio con 4 dispositivi per compensare"], 1, "Equistasi® si può usare anche con terapia non stabile. Il risultato sarà probabilmente minore e in parte legato ai farmaci: per questo annoti la modifica e rileggi i controlli con questa informazione."]] },
-  { title: "Sclerosi multipla e spasticità", story: "Caso simulato: 41 anni, sclerosi multipla recidivante-remittente da 8 anni, disturbi dell'equilibrio documentati e spasticità della gamba destra che limita il passo.",
-    questions: [
-      ["Quale schema consideri?", ["C7, medio gluteo, quadricipite e tibiale anteriore o polpaccio a destra", "C7 e i due soleo", "Solo L5"], 0, "È lo schema Equistasi® per la spasticità di una gamba; tibiale anteriore o polpaccio si scelgono in base alla caviglia."],
-      ["Cosa valuti in più rispetto al Parkinson?", ["La spasticità, prima dell'avvio e a ogni controllo", "Nulla", "Solo il dolore"], 0, "Nella sclerosi multipla la procedura chiede di annotare la spasticità a ogni controllo."],
-    ] },
-];
-// PDF dei protocolli completi, nella cartella academy/pdf/
-const PDF_BASE = "pdf/";
-const KEY = "eq-academy-easy-start-v4";
-// v2: aggiunto il modulo MTP in quarta posizione; v3: aggiunto il caso clinico FPF in nona posizione; v4: il caso clinico MSD in decima.
-// I progressi salvati con le versioni precedenti scalano di conseguenza; il test finale va rifatto.
-try {
-  if (!localStorage.getItem(KEY)) {
-    const move = (old, at, last) => {
-      const sh = (n) => (n >= at ? n + 1 : n), scores = {};
-      Object.keys(old.scores || {}).forEach((k) => { scores[sh(Number(k))] = old.scores[k]; });
-      return { done: old.done.filter((n) => Number.isInteger(n) && n < last).map(sh), scores };
-    };
-    let st = null;
-    const old = (v) => { const o = JSON.parse(localStorage.getItem("eq-academy-easy-start-v" + v)); return o && Array.isArray(o.done) ? o : null; };
-    const v3 = old(3), v2 = old(2), v1 = old(1);
-    if (v3) st = move(v3, 9, 12);
-    else if (v2) st = move(move(v2, 8, 11), 9, 12);
-    else if (v1) st = move(move(move(v1, 3, 10), 8, 11), 9, 12);
-    if (st) localStorage.setItem(KEY, JSON.stringify(st));
-  }
-} catch (e) { /* nessun progresso precedente */ }
-const N = modules.length;
-let state = { done: [], scores: {}, current: -1 };
-try {
-  const saved = JSON.parse(localStorage.getItem(KEY));
-  if (saved && Array.isArray(saved.done)) {
-    state = {
-      done: [...new Set(saved.done.filter((n) => Number.isInteger(n) && n >= 0 && n < N))],
-      scores: saved.scores && typeof saved.scores === "object" ? saved.scores : {},
-      current: -1,
-    };
-  }
-} catch (e) { /* dati salvati non leggibili: si riparte da zero */ }
-
-const $ = (id) => document.getElementById(id);
-function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage non disponibile */ } }
-function el(tag, txt, cls) { const n = document.createElement(tag); if (txt !== undefined) n.textContent = txt; if (cls) n.className = cls; return n; }
-function button(txt, fn, cls) { const b = el("button", txt, "btn" + (cls ? " " + cls : "")); b.type = "button"; b.onclick = fn; return b; }
-const prevDone = () => state.done.filter((x) => x !== N - 1).length === N - 1;
-const firstOpen = () => { const i = modules.findIndex((m, k) => !state.done.includes(k)); return i === -1 ? N - 1 : i; };
-const go = (i) => { location.hash = i < 0 ? "#/" : "#/modulo/" + (i + 1); };
-
-function nav() {
-  const n = $("nav"); n.replaceChildren();
-  modules.forEach((m, i) => {
-    const b = el("button"); b.type = "button"; b.onclick = () => go(i);
-    b.classList.toggle("active", state.current === i);
-    if (state.current === i) b.setAttribute("aria-current", "page");
-    const done = state.done.includes(i);
-    b.append(el("span", done ? "✓" : m.icon, "num" + (done ? " done" : "")), el("span", m.title));
-    if (done) b.setAttribute("aria-label", m.title + ", completato");
-    n.append(b);
-  });
-  $("progress").style.width = (state.done.length / N * 100) + "%";
-  $("progressText").textContent = state.done.length + (state.done.length === 1 ? " modulo completato su " : " moduli completati su ") + N;
-  document.querySelector(".bar").setAttribute("aria-valuenow", state.done.length);
-}
-
-function overview() {
-  state.current = -1; save(); nav();
-  const c = $("content");
-  c.replaceChildren(
-    el("span", "Programma formativo", "eyebrow"),
-    el("h2", "Il tuo percorso"),
-    el("p", "Conosci. Comprendi. Applica. Valuta."),
-    el("div", "Ogni modulo ha lezioni con le fonti scientifiche e una verifica. Superata la verifica si apre il modulo successivo. Il test finale si sblocca dopo tutti gli altri moduli e il percorso si completa con la verifica pratica insieme al tutor.", "info")
-  );
-  const a = el("div", undefined, "actions");
-  a.append(
-    button(state.done.length ? "Riprendi il percorso" : "Inizia il percorso", () => go(firstOpen())),
-    button("Azzera progressi", () => {
-      if (confirm("Azzerare i progressi salvati in questo browser?")) { state = { done: [], scores: {}, current: -1 }; save(); overview(); }
-    }, "alt")
-  );
-  c.append(a);
-  const g = el("div", undefined, "overview");
-  modules.forEach((m, i) => {
-    const done = state.done.includes(i);
-    const t = el("div", undefined, "tile" + (done ? " done" : ""));
-    t.append(el("span", m.group + " · " + m.icon, "tag"), el("h3", m.title), el("p", m.desc), button(done ? "Rivedi" : "Apri modulo", () => go(i), "alt"));
-    g.append(t);
-  });
-  c.append(g);
-}
-
-function quizBlock(parent, questions, idx) {
-  const f = el("form"); const refs = [];
-  questions.forEach((q, j) => {
-    const field = el("fieldset", undefined, "question");
-    field.append(el("legend", (j + 1) + ". " + q[0]));
-    q[1].forEach((a, k) => {
-      const label = el("label", undefined, "option");
-      const input = el("input"); input.type = "radio"; input.name = "q" + j; input.value = String(k); input.required = true;
-      label.append(input, document.createTextNode(a)); field.append(label);
-    });
-    const fb = el("div", undefined, "feedback"); fb.hidden = true; field.append(fb); refs.push(fb);
-    f.append(field);
-  });
-  const submit = el("button", "Verifica risposte", "btn"); submit.type = "submit";
-  const result = el("p", "", "result"); result.setAttribute("role", "status");
-  f.append(submit, result);
-  f.onsubmit = (e) => {
-    e.preventDefault();
-    const fd = new FormData(f); let score = 0;
-    questions.forEach((q, j) => {
-      const ok = Number(fd.get("q" + j)) === q[2]; if (ok) score++;
-      refs[j].hidden = false; refs[j].className = "feedback " + (ok ? "ok" : "ko");
-      refs[j].textContent = (ok ? "Corretta. " : "Da approfondire. ") + q[3];
-    });
-    const passed = score === questions.length;
-    state.scores[idx] = { score, total: questions.length };
-    if (passed && !state.done.includes(idx)) state.done.push(idx);
-    if (!passed) state.done = state.done.filter((x) => x !== idx);
-    save(); nav();
-    result.textContent = score + "/" + questions.length + (passed ? " · Verifica superata" : " · Rivedi le risposte e riprova");
-    const n = $("next"); if (n) n.disabled = !state.done.includes(idx);
-  };
-  parent.append(f);
-}
-
-function sourcesList(keys) {
-  const ul = el("ul", undefined, "sources");
-  keys.forEach((k) => {
-    const r = refs[k]; if (!r) return;
-    const li = el("li", r[0] + ". "); if (!r[1]) { ul.append(li); return; }
-    const a = el("a", r[1].includes("pubmed") ? "PubMed" : r[1].startsWith("http") ? "Fonte" : "doi:" + r[1]);
-    a.href = r[1].startsWith("http") ? r[1] : "https://doi.org/" + r[1]; a.target = "_blank"; a.rel = "noopener";
-    li.append(a); ul.append(li);
-  });
-  return ul;
-}
-// Video dei protocolli (gli stessi dell'area professionisti dell'app)
-const protocolVideos = {"msd-ginocchio": ["https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/47bfe669-4853-4724-932e-c46c010c6868.mp4", "../img/video-msd-ginocchio.jpg"], "fpf-ginocchio": ["https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/59a91765-38c2-46d2-b1f1-ee3c664c8919.mp4", "../img/video-fpf-ginocchio.jpg"], "fpf": ["https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/98289a59-7d6a-4d07-adf5-2afa1a89ce0b.mp4", "../img/video-fpf.jpg"], "msd": ["https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/c583761f-b334-4d83-b476-ce4d6e5e5c38.mp4", "../img/video-msd.jpg"], "mtp": ["https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/f84cd52d-eea1-4562-88ec-9b32f3353482.mp4", "../img/video-mtp.jpg"]};
-// I tre percorsi: stessi testi del diagramma e della tabella dell'app (js/percorsi.js)
-const paths = {
-    eyebrow: 'Area professionisti · Razionale scientifico', title: 'I tre percorsi Equistasi®', lead: 'Tre protocolli complementari: due orientati al dolore, segmentario (MSD) o miofasciale (MTP), e uno alla rieducazione del movimento (FPF).', rev: 'Proposte applicative',
-    msdT: 'MSD – Modulazione segmentaria del dolore', msdS: 'Approccio metamerico e dermatomerico: vertebra selezionata clinicamente e territorio correlato',
-    mtpT: 'MTP – Modulazione dei trigger point miofasciali', mtpS: 'Individua il trigger point alla palpazione, stimola sulla sua proiezione cutanea, rivaluta',
-    fpfT: 'FPF – Facilitazione propriocettiva funzionale', fpfS: 'Dal movimento alterato ai muscoli agonisti, antagonisti, sinergici e stabilizzatori',
-    flowH: 'Quale percorso scegliere', flowP: 'Diagramma di flusso per orientare la scelta. Non sostituisce la valutazione clinica.',
-    start: 'Paziente con dolore e/o limitazione del movimento',
-    q1: 'Ci sono segnali d’allarme o controindicazioni?', q1sub: 'Trauma, sospetta lesione strutturale, deficit neurologici nuovi o progressivi, febbre, dolorabilità ossea intensa e inspiegata.',
-    yes: 'Sì', no: 'No', stop: 'Non applicare. Approfondimento diagnostico e valutazione appropriata.',
-    q2: 'Qual è il quadro prevalente?', q2sub: 'Dopo anamnesi, esame del movimento e palpazione.',
-    cA: 'Dolore intenso, irradiato o a distribuzione segmentaria', cB: 'Dolore miofasciale: trigger point alla palpazione', cC: 'Disfunzione del movimento con dolore tollerabile, anche dopo MSD o MTP', or: 'oppure',
-    aT: 'Percorso MSD', aSub: 'Dolore segmentario predominante', a: ['Individuare il territorio doloroso e il segmento di riferimento.', 'Palpazione vertebrale delicata: scegliere il livello.', 'Dispositivo 1 sul livello vertebrale; dispositivo 2 sul dermatomero correlato.', 'Rivalutare: dolore (NRS 0–10), irradiazione, tolleranza al movimento.'],
-    mT: 'Percorso MTP', mSub: 'Dolore miofasciale predominante', m: ['Individua: banda muscolare tesa e punto che riproduce il dolore abituale.', 'Stimola: Equistasi® sulla proiezione cutanea del trigger point.', 'Rivaluta: sensibilità dolorosa locale e tolleranza al movimento.'],
-    bT: 'Percorso FPF', bSub: 'Disfunzione motoria predominante', b: ['Analizzare il gesto limitato e i compensi.', 'Valutare agonisti, antagonisti, sinergici e stabilizzatori.', 'Applicare sui punti motivati dai test, con il minimo numero di dispositivi.', 'Rieducazione motoria attiva, lenta e controllata.', 'Rivalutare: qualità e ampiezza del movimento.'],
-    q3: 'Dopo MSD o MTP: com’è il dolore?', up: 'Aumenta', upDo: 'Rimuovere subito tutti i dispositivi applicati, sospendere, monitorare. Non riprendere prima di una rivalutazione; se persiste o compaiono disturbi neurologici, valutazione medica.',
-    same: 'Invariato', sameDo: 'Rivalutare punti e ipotesi; considerare l’altro percorso, altre cause e un approfondimento.',
-    down: 'Più tollerabile', downDo: 'Rivalutare il movimento e passare al percorso FPF.',
-    end: 'Obiettivo: recupero funzionale, da verificare clinicamente.',
-    tabH: 'Differenza tra i tre protocolli',
-    rows: [['Metodo', 'Modulazione segmentaria del dolore', 'Modulazione dei trigger point miofasciali', 'Facilitazione propriocettiva funzionale'], ['Obiettivo prioritario', 'Dolore', 'Dolore miofasciale locale', 'Movimento'], ['Criterio di applicazione', 'Metamero e dermatomero', 'Trigger point individuato alla palpazione', 'Analisi biomeccanica'], ['Punto di riferimento', 'Vertebra selezionata clinicamente', 'Proiezione cutanea del trigger point', 'Muscoli funzionalmente coinvolti'], ['Razionale', 'Modulazione dell’elaborazione nocicettiva', 'Modulazione dell’elaborazione somatosensoriale e nocicettiva locale', 'Integrazione sensomotoria'], ['Rivalutazione', 'Intensità del dolore', 'Sensibilità dolorosa locale e tolleranza al movimento', 'Qualità e ampiezza del movimento'], ['Priorità clinica', 'Dolore predominante', 'Trigger point che riproduce il dolore abituale', 'Disfunzione motoria predominante']],
-    warn: 'Proposte applicative basate su principi neuroanatomici, neurofisiologici e biomeccanici, da personalizzare. L’applicazione deve rispettare le istruzioni d’uso del dispositivo.',
-    open: 'Apri il protocollo', back: 'Tutti i protocolli', cardT: 'Razionale scientifico di Equistasi®', cardS: 'Tre percorsi per il professionista: MSD e MTP per il dolore, FPF per il movimento. Con il diagramma per scegliere',
-};
-function renderVideo(c, key, title) {
-  const v = protocolVideos[key]; if (!v) return;
-  const box = el("section", undefined, "proto");
-  box.append(el("span", "Video", "tag"), el("h3", title || "Video del protocollo"));
-  const vd = el("video", undefined, "pvideo"); vd.controls = true; vd.preload = "none"; vd.playsInline = true; vd.poster = v[1]; vd.src = v[0];
-  box.append(vd); c.append(box);
-}
-function renderPaths(c) {
-  const t = paths, modOf = { msd: 3, mtp: 4, fpf: 2 };
-  const box = el("section", undefined, "proto");
-  box.append(el("span", "Diagramma", "tag"), el("h3", t.flowH), el("p", t.flowP, "muted"));
-  const fl = el("div", undefined, "fl");
-  const add = (...n) => fl.append(...n);
-  const q = (a, b) => { const d = el("div", undefined, "fl-q"); d.append(el("b", a)); if (b) d.append(el("span", b)); return d; };
-  const arrow = (lab) => { const d = el("div", undefined, "fl-a"); if (lab) d.append(el("i", lab)); d.append(el("span", "↓")); return d; };
-  const cond = (lab, pre) => { const d = el("div", undefined, "fl-cond"); if (pre) d.append(el("em", pre)); d.append(el("i", lab), el("span", "↓")); return d; };
-  const side = (lab, txt, cls, boxCls) => { const d = el("div", undefined, "fl-side" + (cls ? " " + cls : "")); d.append(el("i", lab), el("div", txt, "fl-box" + (boxCls ? " " + boxCls : ""))); return d; };
-  const path = (k, title, sub, steps) => {
-    const d = el("div", undefined, "fl-path " + k); d.append(el("b", title), el("span", sub, "small"));
-    const ol = el("ol"); steps.forEach((x) => ol.append(el("li", x))); d.append(ol);
-    d.append(button("Apri il modulo ›", () => go(modOf[k] - 1), "alt")); return d;
-  };
-  add(el("div", t.start, "fl-box start"), arrow(), q(t.q1, t.q1sub), side(t.yes, t.stop, "", "stop"), arrow(t.no), q(t.q2, t.q2sub),
-    cond(t.cA), path("msd", t.aT, t.aSub, t.a), cond(t.cB, t.or), path("mtp", t.mT, t.mSub, t.m), arrow(), q(t.q3),
-    side(t.up, t.upDo, "", "stop"), side(t.same, t.sameDo, "mid"), side(t.down, t.downDo, "ok", "go"),
-    cond(t.cC, t.or), path("fpf", t.bT, t.bSub, t.b), arrow(), el("div", t.end, "fl-box end"));
-  box.append(fl, el("h3", t.tabH));
-  const wrap = el("div", undefined, "cmp-wrap"), tb = el("table", undefined, "cmp"), th = el("thead"), hr = el("tr"), body = el("tbody");
-  ["", "MSD", "MTP", "FPF"].forEach((x) => hr.append(el("th", x))); th.append(hr);
-  t.rows.forEach((r) => { const tr = el("tr"); r.forEach((x, n) => tr.append(el(n ? "td" : "th", x))); body.append(tr); });
-  tb.append(th, body); wrap.append(tb); box.append(wrap, el("div", t.warn, "notice")); c.append(box);
-}
-function renderProtocol(c, p) {
-  const box = el("section", undefined, "proto");
-  const head = el("div", undefined, "proto-head");
-  head.append(el("h3", p.heading || "Il protocollo completo"));
-  if (p.pdf || p.pdfUrl) { const pdf = el("a", "Leggi il protocollo in PDF", "btn alt"); pdf.href = p.pdfUrl || PDF_BASE + p.pdf; pdf.target = "_blank"; pdf.rel = "noopener"; head.append(pdf); }
-  box.append(el("span", p.tag || "Protocollo", "tag"), head, el("p", p.title + ". " + p.lead, "muted"));
-  p.sections.forEach(([title, blocks]) => {
-    const d = el("details", undefined, "psec");
-    d.append(el("summary", title));
-    const body = el("div", undefined, "pbody");
-    blocks.forEach(([k, v]) => {
-      if (k === "p") body.append(el("p", v));
-      else if (k === "h4") body.append(el("h4", v));
-      else if (k === "note") body.append(el("div", v, "info"));
-      else if (k === "img") { const im = el("img"); im.src = v[0]; im.alt = v[1]; im.style.cssText = "width:100%;height:auto;border-radius:12px;margin:8px 0"; body.append(im); }
-      else if (k === "warn") body.append(el("div", v, "notice"));
-      else if (k === "ul" || k === "ol" || k === "flow") { const l = el(k === "flow" ? "ol" : k, undefined, k === "flow" ? "flow" : ""); v.forEach((x) => l.append(el("li", x))); body.append(l); }
-      else if (k === "steps") { const l = el("ol", undefined, "steps"); v.forEach(([t, x]) => { const li = el("li"); li.append(el("b", t), document.createTextNode(x)); l.append(li); }); body.append(l); }
-      else if (k === "refs") { body.append(el("span", "Fonti", "tag"), sourcesList(v)); }
-    });
-    d.append(body); box.append(d);
-  });
-  c.append(box);
-}
-
-function openModule(i) {
-  if (!modules[i]) { overview(); return; }
-  state.current = i; save(); nav();
-  const m = modules[i], c = $("content");
-  c.replaceChildren(el("span", m.group + " · Modulo " + m.icon, "eyebrow"), el("h2", m.title), el("p", m.desc, "muted"));
-  if (m.basis) c.append(el("div", m.basis, "basis"));
-  if (m.practice) c.append(el("div", "Prima di applicare su un paziente: completa il modulo Sicurezza e precauzioni, leggi le istruzioni d’uso e fai la verifica pratica con il tutor.", "info"));
-  if (i === N - 1) c.append(el("div", prevDone() ? "Completa la verifica teorica; resta necessaria la valutazione pratica." : "Completa tutti i moduli precedenti per accedere al test finale.", "notice"));
-  m.lessons.forEach((l, j) => {
-    const s = el("article", undefined, "lesson");
-    s.append(el("span", "Lezione " + (j + 1), "tag"), el("h3", l[0]), el("p", l[1]));
-    if (l[2] && l[2].length) {
-      s.append(el("span", "Fonti", "tag"));
-      const ul = el("ul", undefined, "sources");
-      l[2].forEach((k) => {
-        const r = refs[k]; if (!r) return;
-        const li = el("li", r[0] + ". "); if (!r[1]) { ul.append(li); return; }
-        const a = el("a", r[1].includes("pubmed") ? "PubMed" : r[1].startsWith("http") ? "Fonte" : "doi:" + r[1]);
-        a.href = r[1].startsWith("http") ? r[1] : "https://doi.org/" + r[1]; a.target = "_blank"; a.rel = "noopener";
-        li.append(a); ul.append(li);
-      });
-      s.append(ul);
-    }
-    c.append(s);
-  });
-  if (m.video) renderVideo(c, m.video, "Video del caso clinico");
-  if (m.protocol) renderVideo(c, m.protocol);
-  if (m.protocol && protocols[m.protocol]) renderProtocol(c, protocols[m.protocol]);
-  if (m.paths) renderPaths(c);
-  if (m.cases) {
-    cases.forEach((cs, j) => {
-      const sec = el("section", undefined, "case");
-      sec.append(el("span", "Caso " + (j + 1), "tag"), el("h3", cs.title), el("p", cs.story));
-      c.append(sec);
-    });
-    c.append(el("h3", "Risolvi i casi"));
-    quizBlock(c, cases.flatMap((cs) => cs.questions.map((q) => [cs.title + " — " + q[0], ...q.slice(1)])), i);
-  } else if (i !== N - 1 || prevDone()) {
-    c.append(el("h3", "Verifica di apprendimento"));
-    quizBlock(c, m.quiz, i);
-  }
-  if (state.scores[i]) c.append(el("p", "Ultimo risultato registrato: " + state.scores[i].score + "/" + state.scores[i].total, "muted"));
-  const a = el("div", undefined, "actions");
-  a.append(button("Percorso", () => go(-1), "alt"));
-  if (i > 0) a.append(button("Modulo precedente", () => go(i - 1), "alt"));
-  if (i < N - 1) { const n = button("Modulo successivo", () => go(i + 1)); n.id = "next"; n.disabled = !state.done.includes(i); a.append(n); }
-  c.append(a);
-}
-
-function route() {
-  const m = /^#\/modulo\/(\d+)$/.exec(location.hash);
-  if (m) openModule(Number(m[1]) - 1); else overview();
-  if (m) $("content").scrollIntoView({ block: "start" }); else window.scrollTo(0, 0);
-}
-window.addEventListener("hashchange", route);
-route();
-</script>
+<script src="../js/config.js"></script>
+<script src="accesso.js"></script>
 </body>
 </html>

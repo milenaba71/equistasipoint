@@ -1,0 +1,138 @@
+// Equistasi Academy: pagamento una tantum con Stripe Checkout.
+// Segreti da impostare in Supabase (Edge Functions → Secrets):
+//   STRIPE_SECRET_KEY      chiave segreta Stripe (sk_live_… / sk_test_…)
+//   STRIPE_PRICE_ID        prezzo del corso (price_…): il prezzo si cambia da Stripe, non dal codice
+//   STRIPE_WEBHOOK_SECRET  (consigliato) segreto del webhook (whsec_…) per l'evento checkout.session.completed
+// Azioni (POST JSON, con il token dell'utente in Authorization):
+//   {action:"checkout"}  → {url}   pagina di pagamento Stripe
+//   {action:"confirm", session_id?} → {access}  controlla su Stripe i pagamenti dell'utente e sblocca l'accesso
+// Webhook Stripe: POST con l'intestazione stripe-signature (senza token utente).
+// Deploy con verify_jwt = false: l'utente è verificato qui dentro.
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const ORIGINS = ["https://app.equistasi.com", "http://localhost:8765", "http://localhost:8000"];
+const SITE = "https://app.equistasi.com/academy/";
+const STRIPE = "https://api.stripe.com/v1/";
+const env = (k: string) => Deno.env.get(k) || "";
+const admin = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
+
+function cors(origin: string | null) {
+  return {
+    "Access-Control-Allow-Origin": origin && ORIGINS.includes(origin) ? origin : ORIGINS[0],
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Headers": "content-type, apikey, authorization, x-client-info",
+    "Vary": "Origin",
+  };
+}
+const reply = (body: unknown, status: number, origin: string | null) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors(origin), "Content-Type": "application/json" } });
+
+async function stripe(path: string, params?: Record<string, string>) {
+  const res = await fetch(STRIPE + path, {
+    method: params ? "POST" : "GET",
+    headers: { Authorization: "Bearer " + env("STRIPE_SECRET_KEY"), "Content-Type": "application/x-www-form-urlencoded" },
+    body: params ? new URLSearchParams(params) : undefined,
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data?.error?.message || "stripe " + res.status);
+  return data;
+}
+
+// Sessione pagata → riga in academy_access
+// deno-lint-ignore no-explicit-any
+async function grant(s: any): Promise<boolean> {
+  const uid = s.client_reference_id || s.metadata?.user_id;
+  if (!uid || s.payment_status !== "paid" || s.metadata?.prodotto !== "academy") return false;
+  const { error } = await admin.from("academy_access").upsert({
+    user_id: uid, email: s.customer_details?.email || s.customer_email || "", source: "stripe",
+    stripe_session: s.id, amount: s.amount_total, currency: s.currency,
+  }, { onConflict: "user_id", ignoreDuplicates: true });
+  if (error) throw new Error(error.message);
+  await admin.from("academy_checkouts").update({ status: "pagata" }).eq("session_id", s.id);
+  return true;
+}
+
+// Verifica della firma del webhook (schema v1 di Stripe: HMAC-SHA256 di "t.body")
+async function validSignature(body: string, header: string, secret: string) {
+  const parts = Object.fromEntries(header.split(",").map((p) => p.split("=", 2)).filter((p) => p.length === 2)) as Record<string, string>;
+  const sigs = header.split(",").filter((p) => p.startsWith("v1=")).map((p) => p.slice(3));
+  const t = parts.t;
+  if (!t || !sigs.length || Math.abs(Date.now() / 1000 - Number(t)) > 600) return false;
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(t + "." + body)));
+  const hex = Array.from(mac, (b) => b.toString(16).padStart(2, "0")).join("");
+  return sigs.some((s) => s.length === hex.length && s.split("").every((c, i) => c === hex[i]));
+}
+
+Deno.serve(async (req) => {
+  const origin = req.headers.get("origin");
+  if (req.method === "OPTIONS") return new Response(null, { headers: cors(origin) });
+  if (req.method !== "POST") return reply({ error: "method" }, 405, origin);
+
+  // Webhook Stripe
+  const sig = req.headers.get("stripe-signature");
+  if (sig) {
+    const body = await req.text();
+    if (!env("STRIPE_WEBHOOK_SECRET") || !(await validSignature(body, sig, env("STRIPE_WEBHOOK_SECRET")))) {
+      return new Response("firma non valida", { status: 400 });
+    }
+    const ev = JSON.parse(body);
+    if (ev.type === "checkout.session.completed" || ev.type === "checkout.session.async_payment_succeeded") {
+      try { await grant(ev.data.object); } catch (e) { return new Response(String(e), { status: 500 }); }
+    }
+    return new Response("ok");
+  }
+
+  if (!origin || !ORIGINS.includes(origin)) return reply({ error: "origin" }, 403, origin);
+  const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  const { data: u } = await admin.auth.getUser(token);
+  const user = u?.user;
+  if (!user) return reply({ error: "login" }, 401, origin);
+  if (!env("STRIPE_SECRET_KEY") || !env("STRIPE_PRICE_ID")) return reply({ error: "config" }, 503, origin);
+
+  let body: { action?: string; session_id?: string };
+  try { body = await req.json(); } catch { return reply({ error: "json" }, 400, origin); }
+
+  try {
+    const { data: has } = await admin.from("academy_access").select("user_id").eq("user_id", user.id).maybeSingle();
+    if (has) return reply({ access: true }, 200, origin);
+
+    if (body.action === "checkout") {
+      const s = await stripe("checkout/sessions", {
+        mode: "payment",
+        "line_items[0][price]": env("STRIPE_PRICE_ID"),
+        "line_items[0][quantity]": "1",
+        customer_email: user.email || "",
+        client_reference_id: user.id,
+        "metadata[user_id]": user.id,
+        "metadata[prodotto]": "academy",
+        "payment_intent_data[metadata][prodotto]": "academy",
+        "invoice_creation[enabled]": "true",
+        allow_promotion_codes: "true",
+        locale: "it",
+        success_url: SITE + "?pagamento=ok&session_id={CHECKOUT_SESSION_ID}",
+        cancel_url: SITE + "?pagamento=annullato",
+      });
+      await admin.from("academy_checkouts").insert({ session_id: s.id, user_id: user.id });
+      return reply({ url: s.url }, 200, origin);
+    }
+
+    if (body.action === "confirm") {
+      // la sessione indicata (se è dell'utente) e le ultime sessioni aperte dall'utente
+      const ids = new Set<string>();
+      const { data: open } = await admin.from("academy_checkouts").select("session_id")
+        .eq("user_id", user.id).eq("status", "aperta").order("created_at", { ascending: false }).limit(5);
+      (open || []).forEach((r) => ids.add(r.session_id));
+      if (body.session_id && /^cs_[A-Za-z0-9_]+$/.test(body.session_id)) ids.add(body.session_id);
+      for (const id of ids) {
+        const s = await stripe("checkout/sessions/" + id);
+        if (s.client_reference_id === user.id && (await grant(s))) return reply({ access: true }, 200, origin);
+      }
+      return reply({ access: false }, 200, origin);
+    }
+    return reply({ error: "action" }, 400, origin);
+  } catch (e) {
+    console.error(e);
+    return reply({ error: "stripe", message: String((e as Error).message || e) }, 502, origin);
+  }
+});
