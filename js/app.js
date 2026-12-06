@@ -655,6 +655,8 @@
   const PRO_VIDEOS = [
     { id: 'pro-msd', title: 'Protocollo MSD – Modulazione segmentaria del dolore', title_en: 'MSD protocol – Segmental pain modulation', cat: 'pro', order: 1,
       url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/c583761f-b334-4d83-b476-ce4d6e5e5c38.mp4', thumb: 'img/video-msd.jpg', link: '#/pro/msd' },
+    { id: 'pro-fpf', title: 'Metodo FPF – Facilitazione propriocettiva funzionale', title_en: 'FPF method – Functional proprioceptive facilitation', cat: 'pro', order: 2,
+      url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/98289a59-7d6a-4d07-adf5-2afa1a89ce0b.mp4', thumb: 'img/video-fpf.jpg', link: '#/pro/razionale' },
   ];
   const isProUser = () => !!(window.EqPro && window.EqPro.isPro());
   const proVideos = () => (isProUser() ? PRO_VIDEOS.map((v) => Object.assign({}, v, { title: (window.LANG === 'en' && v.title_en) || v.title })) : []);
