@@ -1,7 +1,7 @@
 /* Razionale scientifico di Equistasi per il professionista sanitario (Strumenti per il professionista → Protocolli).
    «Facilitazione propriocettiva funzionale (FPF)», Rev. 0.1 del 05.12.2026: testo del documento fornito da Equistasi
    (docs/Equistasi_Facilitazione_Propriocettiva_Funzionale.pdf), in italiano e in inglese.
-   Proposta tecnico-scientifica da validare clinicamente: non sostituisce le istruzioni d'uso. */
+   Proposta tecnico-scientifica: non sostituisce le istruzioni d'uso. */
 (function () {
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const PDF = 'docs/Equistasi_Facilitazione_Propriocettiva_Funzionale.pdf';
@@ -49,7 +49,7 @@
     refNotes: ['Modello di adattamento motorio in presenza di dolore.', 'Fisiologia delle afferenze propriocettive e del senso del movimento.', 'Studio pilota non controllato: variazioni delle HFO, non prova di attivazione muscolare selettiva.', 'Studio pilota randomizzato su 60 pazienti con dolore cronico; non valida il metodo FPF.'],
     limH: 'Limiti e sicurezza',
     lim: 'Non è dimostrato che questo specifico algoritmo di posizionamento migliori selettivamente il reclutamento o riprogrammi stabilmente il movimento. Un miglioramento immediato non prova una modifica duratura dello schema motorio. In caso di trauma, sospetta lesione strutturale, deficit neurologici nuovi o progressivi, febbre o altri segnali d’allarme, sospendere e richiedere valutazione appropriata.',
-    status: 'Stato del documento: proposta tecnico-scientifica da validare clinicamente.',
+    status: 'Stato del documento: proposta tecnico-scientifica.',
     back: 'I tre percorsi', cardT: 'Razionale scientifico di Equistasi®', cardS: 'Facilitazione propriocettiva funzionale (FPF): razionale, selezione dei punti, percorso in 5 passi, evidenze e limiti',
   };
   const EN = {
@@ -87,10 +87,10 @@
     endH: 'Concluding principle',
     end: ['The painful point is the clinical expression of the dysfunction, but not necessarily its functional origin.', 'The proprioceptive-functional approach with Equistasi® proposes acting on the movement control system, combining somatosensory stimulation with neuromuscular re-education.'],
     evN: '04 / Evidence and limits', evH: 'Scientific basis', evSub: 'Essential references with links to the original publications.',
-    refNotes: ['Model of motor adaptation in the presence of pain.', 'Physiology of proprioceptive afferents and of the sense of movement.', 'Uncontrolled pilot study: changes in HFOs, not proof of selective muscle activation.', 'Randomised pilot study on 60 patients with chronic pain; it does not validate the FPF method.'],
+    refNotes: ['Model of motor adaptation in the presence of pain.', 'Physiology of proprioceptive afferents and of the sense of movement.', 'Uncontrolled pilot study: changes in HFOs, not proof of selective muscle activation.', 'Randomised pilot study on 60 patients with chronic pain; it does not concern the FPF method specifically.'],
     limH: 'Limits and safety',
     lim: 'It has not been demonstrated that this specific placement algorithm selectively improves recruitment or stably reprograms movement. An immediate improvement does not prove a lasting change in the motor pattern. In case of trauma, suspected structural lesion, new or progressive neurological deficits, fever or other red flags, stop and request appropriate assessment.',
-    status: 'Document status: technical-scientific proposal to be clinically validated.',
+    status: 'Document status: technical-scientific proposal.',
     back: 'The three pathways', cardT: 'Scientific rationale of Equistasi®', cardS: 'Functional proprioceptive facilitation (FPF): rationale, selection of points, 5-step pathway, evidence and limits',
   };
   const L = () => (window.LANG === 'en' ? EN : IT);
