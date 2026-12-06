@@ -218,7 +218,7 @@
       <span class="eyebrow">Equistasi Academy · Percorso professionale</span>
       <h1>Easy Start</h1>
       <p>Dalla conoscenza del dispositivo all’autonomia professionale.</p>
-      <div class="bar" role="progressbar" aria-label="Avanzamento del percorso" aria-valuemin="0" aria-valuemax="12" aria-valuenow="0"><div id="progress"></div></div>
+      <div class="bar" role="progressbar" aria-label="Avanzamento del percorso" aria-valuemin="0" aria-valuemax="13" aria-valuenow="0"><div id="progress"></div></div>
       <p class="progress-txt" id="progressText"></p>
       <small>La tecnologia è Equistasi. La competenza è la tua.</small>
     </section>
@@ -372,12 +372,28 @@ const modules = [
       ["Cosa fare prima di applicare su un paziente?", ["Completare le verifiche di sicurezza e leggere le istruzioni d’uso", "Saltare la valutazione", "Usare tutti i dispositivi"], 0, "La formazione teorica si completa con le verifiche di sicurezza e la pratica supervisionata."],
       ["Come confrontare l’esito?", ["Cambiare test", "Ripetere lo stesso test", "Registrare solo i successi"], 1, "La misurazione deve essere comparabile."],
     ] },
-  { title: "Casi clinici interattivi", icon: "09", practice: true, cases: true, group: "Esperienza applicativa", desc: "Analisi del paziente, scelta del protocollo e ragionamento anatomico.",
+  { title: "Caso clinico FPF: dolore al ginocchio", icon: "09", practice: true, group: "Esperienza applicativa", desc: "Dal caso al posizionamento: muscolo, tendine, punto doloroso.",
+    video: "fpf-ginocchio",
+    basis: "Su cosa si basa: Protocollo FPF, metodo clinico Equistasi® · Schema applicativo derivato dall'esperienza professionale, da personalizzare sul paziente",
+    lessons: [
+      ["Presentazione del caso", "Paziente con dolore al ginocchio e flessione limitata. Come in ogni applicazione FPF si parte dal gesto alterato: quale movimento è limitato, quali muscoli lo producono e lo controllano, dove compare il dolore. Prima di applicare escludi i segnali di allarme e registra dolore (NRS 0–10) e ampiezza del movimento."],
+      ["1. Quadricipite femorale: componente muscolare", "Il primo dispositivo va sulla proiezione cutanea del quadricipite femorale, il muscolo che controlla il ginocchio nel gesto. È il punto che porta l'informazione propriocettiva al distretto muscolare coinvolto nel movimento."],
+      ["2. Tendine rotuleo: componente propriocettiva muscolo-tendinea", "Il secondo dispositivo va sul tendine rotuleo, sotto la rotula. Qui lo stimolo interessa la giunzione tra muscolo e tendine, ricca di recettori che informano sulla tensione e sul carico."],
+      ["3. Punto doloroso: componente sensoriale", "Il terzo dispositivo va sul punto doloroso indicato dal paziente e confermato alla palpazione. È la componente sensoriale dello schema: non è il punto di partenza del ragionamento, ma completa l'applicazione."],
+      ["Integrazione e riprogrammazione motoria", "Con i tre dispositivi applicati (muscolo, tendine, punto doloroso) fai eseguire il movimento in modo attivo, lento e controllato, senza forzare il dolore. Poi ripeti le stesse misure dell'inizio. Lo schema è un esempio: numero e sedi dei dispositivi vanno personalizzati sul paziente e devono rispettare le istruzioni d'uso."],
+    ],
+    quiz: [
+      ["Quali sono le tre componenti dello schema FPF per il ginocchio mostrato nel video?", ["Muscolo, tendine, punto doloroso", "Vertebra, dermatomero, punto doloroso", "Solo il punto doloroso"], 0, "Quadricipite femorale, tendine rotuleo e punto doloroso."],
+      ["Dove va il dispositivo della componente muscolare?", ["Sul quadricipite femorale", "Sul tendine d'Achille", "Su C7"], 0, "Il quadricipite è il muscolo che controlla il ginocchio nel gesto."],
+      ["Che cosa rappresenta il dispositivo sul tendine rotuleo?", ["La componente propriocettiva muscolo-tendinea", "La componente segmentaria", "Un punto di sicurezza"], 0, "Lo stimolo interessa la giunzione tra muscolo e tendine."],
+      ["Dopo aver applicato i dispositivi, cosa fai?", ["Movimento attivo, lento e controllato, poi ripeto le stesse misure", "Riposo assoluto", "Aggiungo altri dispositivi"], 0, "La FPF associa lo stimolo alla rieducazione motoria e verifica con la rivalutazione."],
+    ] },
+  { title: "Casi clinici interattivi", icon: "10", practice: true, cases: true, group: "Esperienza applicativa", desc: "Analisi del paziente, scelta del protocollo e ragionamento anatomico.",
     lessons: [
       ["Esercitati sui casi", "Ci sono casi muscoloscheletrici e neurologici. Per ogni caso scegli il protocollo e il distretto anatomico da valutare. Le spiegazioni mostrano il ragionamento clinico atteso. I casi sono simulati: non inserire dati di pazienti reali."],
     ],
     quiz: [] },
-  { title: "Sicurezza e precauzioni", icon: "10", group: "Consolidamento", desc: "Precauzioni, reazioni indesiderate e vigilanza.",
+  { title: "Sicurezza e precauzioni", icon: "11", group: "Consolidamento", desc: "Precauzioni, reazioni indesiderate e vigilanza.",
     lessons: [
       ["Prima dell'uso", "Consulta le istruzioni d’uso aggiornate, verifica appropriatezza clinica, controindicazioni, integrità della cute e del dispositivo, informa il paziente e ottieni il consenso."],
       ["Durante l'uso", "Monitora la tollerabilità. In caso di aumento significativo del dolore, irritazione o nuovi sintomi interrompi e rimuovi i dispositivi. Rivaluta; se compaiono segni neurologici nuovi o dolore severo persistente, richiedi una tempestiva valutazione medica."],
@@ -388,7 +404,7 @@ const modules = [
       ["Dove verificare le controindicazioni?", ["Nelle istruzioni d’uso aggiornate", "Solo nei commenti online", "Nel quiz"], 0, "Le istruzioni ufficiali sono il riferimento."],
       ["Occorre registrare anche le reazioni sfavorevoli?", ["Sì", "No"], 0, "La vigilanza richiede documentazione appropriata."],
     ] },
-  { title: "Integra Equistasi nella seduta", icon: "11", group: "Consolidamento", desc: "Riabilitazione manuale e rieducazione motoria.",
+  { title: "Integra Equistasi nella seduta", icon: "12", group: "Consolidamento", desc: "Riabilitazione manuale e rieducazione motoria.",
     lessons: [
       ["Integra, non sostituire", "Il dispositivo affianca il programma riabilitativo, nel rispetto delle istruzioni d’uso. Il fisioterapista conserva la responsabilità delle scelte."],
       ["Cinque azioni", "Valuta, applica secondo le istruzioni d’uso, rivaluta, rieduca e misura. Ripeti il test iniziale e documenta anche l’assenza di benefici."],
@@ -398,7 +414,7 @@ const modules = [
       ["Equistasi sostituisce il trattamento manuale?", ["Sì", "No"], 1, "È uno strumento integrativo."],
       ["La risposta assente va documentata?", ["Sì", "No"], 0, "Anche la mancata risposta è informativa."],
     ] },
-  { title: "Verifica delle competenze", icon: "12", group: "Autonomia professionale", desc: "Test teorico, valutazione pratica e completamento.",
+  { title: "Verifica delle competenze", icon: "13", group: "Autonomia professionale", desc: "Test teorico, valutazione pratica e completamento.",
     lessons: [
       ["Verifica teorica", "Ripassa i principi di propriocezione, lettura del movimento, valutazione segmentaria e sicurezza."],
       ["Valutazione pratica", "Il percorso si completa con la verifica pratica insieme a un tutor qualificato. La formazione Easy Start non attribuisce crediti ECM né titoli abilitanti."],
@@ -448,17 +464,22 @@ const cases = [
 ];
 // PDF dei protocolli completi, nella cartella academy/pdf/
 const PDF_BASE = "pdf/";
-const KEY = "eq-academy-easy-start-v2";
-// v2: aggiunto il modulo MTP in quarta posizione; i progressi salvati con la v1 scalano di un posto.
+const KEY = "eq-academy-easy-start-v3";
+// v2: aggiunto il modulo MTP in quarta posizione; v3: aggiunto il caso clinico FPF in nona posizione.
+// I progressi salvati con le versioni precedenti scalano di conseguenza; il test finale va rifatto.
 try {
-  const old = JSON.parse(localStorage.getItem("eq-academy-easy-start-v1"));
-  if (old && Array.isArray(old.done) && !localStorage.getItem(KEY)) {
-    const sh = (n) => (n >= 3 ? n + 1 : n);
-    const scores = {};
-    Object.keys(old.scores || {}).forEach((k) => { scores[sh(Number(k))] = old.scores[k]; });
-    // il test finale va rifatto: ora comprende un modulo in più
-    const done = old.done.filter((n) => Number.isInteger(n) && n < 10).map(sh);
-    localStorage.setItem(KEY, JSON.stringify({ done, scores }));
+  if (!localStorage.getItem(KEY)) {
+    const move = (old, at, last) => {
+      const sh = (n) => (n >= at ? n + 1 : n), scores = {};
+      Object.keys(old.scores || {}).forEach((k) => { scores[sh(Number(k))] = old.scores[k]; });
+      return { done: old.done.filter((n) => Number.isInteger(n) && n < last).map(sh), scores };
+    };
+    let st = null;
+    const v2 = JSON.parse(localStorage.getItem("eq-academy-easy-start-v2"));
+    const v1 = JSON.parse(localStorage.getItem("eq-academy-easy-start-v1"));
+    if (v2 && Array.isArray(v2.done)) st = move(v2, 8, 11);
+    else if (v1 && Array.isArray(v1.done)) st = move(move(v1, 3, 10), 8, 11);
+    if (st) localStorage.setItem(KEY, JSON.stringify(st));
   }
 } catch (e) { /* nessun progresso precedente */ }
 const N = modules.length;
@@ -572,7 +593,7 @@ function sourcesList(keys) {
   return ul;
 }
 // Video dei protocolli (gli stessi dell'area professionisti dell'app)
-const protocolVideos = {"fpf": ["https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/98289a59-7d6a-4d07-adf5-2afa1a89ce0b.mp4", "../img/video-fpf.jpg"], "msd": ["https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/c583761f-b334-4d83-b476-ce4d6e5e5c38.mp4", "../img/video-msd.jpg"], "mtp": ["https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/f84cd52d-eea1-4562-88ec-9b32f3353482.mp4", "../img/video-mtp.jpg"]};
+const protocolVideos = {"fpf-ginocchio": ["https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/59a91765-38c2-46d2-b1f1-ee3c664c8919.mp4", "../img/video-fpf-ginocchio.jpg"], "fpf": ["https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/98289a59-7d6a-4d07-adf5-2afa1a89ce0b.mp4", "../img/video-fpf.jpg"], "msd": ["https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/c583761f-b334-4d83-b476-ce4d6e5e5c38.mp4", "../img/video-msd.jpg"], "mtp": ["https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/f84cd52d-eea1-4562-88ec-9b32f3353482.mp4", "../img/video-mtp.jpg"]};
 // I tre percorsi: stessi testi del diagramma e della tabella dell'app (js/percorsi.js)
 const paths = {
     eyebrow: 'Area professionisti · Razionale scientifico', title: 'I tre percorsi Equistasi®', lead: 'Tre protocolli complementari: due orientati al dolore, segmentario (MSD) o miofasciale (MTP), e uno alla rieducazione del movimento (FPF).', rev: 'Proposte applicative',
@@ -597,10 +618,10 @@ const paths = {
     warn: 'Proposte applicative basate su principi neuroanatomici, neurofisiologici e biomeccanici, da personalizzare. L’applicazione deve rispettare le istruzioni d’uso del dispositivo.',
     open: 'Apri il protocollo', back: 'Tutti i protocolli', cardT: 'Razionale scientifico di Equistasi®', cardS: 'Tre percorsi per il professionista: MSD e MTP per il dolore, FPF per il movimento. Con il diagramma per scegliere',
 };
-function renderVideo(c, key) {
+function renderVideo(c, key, title) {
   const v = protocolVideos[key]; if (!v) return;
   const box = el("section", undefined, "proto");
-  box.append(el("span", "Video", "tag"), el("h3", "Video del protocollo"));
+  box.append(el("span", "Video", "tag"), el("h3", title || "Video del protocollo"));
   const vd = el("video", undefined, "pvideo"); vd.controls = true; vd.preload = "none"; vd.playsInline = true; vd.poster = v[1]; vd.src = v[0];
   box.append(vd); c.append(box);
 }
@@ -678,6 +699,7 @@ function openModule(i) {
     }
     c.append(s);
   });
+  if (m.video) renderVideo(c, m.video, "Video del caso clinico");
   if (m.protocol) renderVideo(c, m.protocol);
   if (m.protocol && protocols[m.protocol]) renderProtocol(c, protocols[m.protocol]);
   if (m.paths) renderPaths(c);
