@@ -84,11 +84,11 @@
     mechNote: 'Rappresentazione concettuale del razionale, non dimostrazione di un effetto inibitorio diretto.',
     bibH: 'Bibliografia scientifica di riferimento', bibA: 'Pubblicazione', bibB: 'Contributo scientifico',
     bib: [
-      ['Melzack R., Wall P.D., 1965 – Pain Mechanisms: A New Theory', 'Teoria del Gate Control e modulazione spinale del dolore.', 'ncbi.nlm.nih.gov', ''],
+      ['Melzack R., Wall P.D., 1965 – Pain Mechanisms: A New Theory', 'Teoria del Gate Control e modulazione spinale del dolore.', 'ncbi.nlm.nih.gov', '10.1126/science.150.3699.971'],
       ['Lee M.W.L. et al., 2008 – An evidence-based approach to human dermatomes', 'Organizzazione, variabilità e sovrapposizione dermatomerica.', 'PubMed', ''],
       ['Cruciani A. et al., 2022 – Studio neurofisiologico su Equistasi® e HFO', 'Evidenze preliminari sulla modulazione dell’elaborazione somatosensoriale.', 'PubMed', '10.3389/fneur.2022.1052989'],
       ['Buonanno P. et al., 2024 – Potential Role of Focal Microvibration (Equistasi®) in the Management of Chronic Pain', 'Studio pilota randomizzato su 60 pazienti con dolore cronico.', 'PubMed', '10.1007/s40122-023-00562-6'],
-      ['Nolet P.S. et al., 2021 – Reliability and validity of manual palpation', 'Limiti diagnostici e riproducibilità della palpazione vertebrale.', 'PubMed', ''],
+      ['Nolet P.S. et al., 2021 – Reliability and validity of manual palpation', 'Limiti diagnostici e riproducibilità della palpazione vertebrale.', 'PubMed', '10.1186/s12998-021-00384-3'],
     ],
     back: 'I tre percorsi',
   };
@@ -166,11 +166,11 @@
     mechNote: 'Conceptual representation of the rationale, not a demonstration of a direct inhibitory effect.',
     bibH: 'Scientific references', bibA: 'Publication', bibB: 'Scientific contribution',
     bib: [
-      ['Melzack R., Wall P.D., 1965 – Pain Mechanisms: A New Theory', 'Gate Control theory and spinal modulation of pain.', 'ncbi.nlm.nih.gov', ''],
+      ['Melzack R., Wall P.D., 1965 – Pain Mechanisms: A New Theory', 'Gate Control theory and spinal modulation of pain.', 'ncbi.nlm.nih.gov', '10.1126/science.150.3699.971'],
       ['Lee M.W.L. et al., 2008 – An evidence-based approach to human dermatomes', 'Organisation, variability and overlap of dermatomes.', 'PubMed', ''],
       ['Cruciani A. et al., 2022 – Neurophysiological study on Equistasi® and HFOs', 'Preliminary evidence on the modulation of somatosensory processing.', 'PubMed', '10.3389/fneur.2022.1052989'],
       ['Buonanno P. et al., 2024 – Potential Role of Focal Microvibration (Equistasi®) in the Management of Chronic Pain', 'Randomised pilot study on 60 patients with chronic pain.', 'PubMed', '10.1007/s40122-023-00562-6'],
-      ['Nolet P.S. et al., 2021 – Reliability and validity of manual palpation', 'Diagnostic limits and reproducibility of vertebral palpation.', 'PubMed', ''],
+      ['Nolet P.S. et al., 2021 – Reliability and validity of manual palpation', 'Diagnostic limits and reproducibility of vertebral palpation.', 'PubMed', '10.1186/s12998-021-00384-3'],
     ],
     back: 'The three pathways',
   };
