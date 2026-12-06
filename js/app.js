@@ -551,13 +551,16 @@
   const ACADEMY_DOCS = [
     { url: 'docs/academy/Equistasi_Academy_MSD_IT.pdf', title: 'Protocollo MSD · Modulazione segmentaria del dolore', subtitle: 'Approccio metamerico e dermatomerico · Rev. 1 12/2026', lang: 'it' },
     { url: 'docs/academy/Equistasi_Academy_MSD_Ginocchio_IT.pdf', title: 'Protocollo MSD · Caso clinico: dolore al ginocchio', subtitle: 'Metamero, dermatomero, modulazione del dolore · Rev. 1 12/2026', lang: 'it' },
+    { url: 'docs/academy/Equistasi_Academy_MSD_Spalla_IT.pdf', title: 'Protocollo MSD · Dolore alla spalla e correlazione dermatomerica', subtitle: 'Localizza, correla, valuta, rivaluta · Rev. 1 12/2026', lang: 'it' },
     { url: 'docs/academy/Equistasi_Academy_FPF_IT.pdf', title: 'Protocollo FPF · Facilitazione propriocettiva funzionale', subtitle: 'Riprogrammazione dello schema motorio · Rev. 1 12/2026', lang: 'it' },
     { url: 'docs/academy/Equistasi_Academy_FPF_Ginocchio_IT.pdf', title: 'Protocollo FPF · Caso clinico: dolore al ginocchio', subtitle: 'Muscolo, tendine, punto doloroso · Rev. 1 12/2026', lang: 'it' },
+    { url: 'docs/academy/Equistasi_Academy_FPF_Spalla_IT.pdf', title: 'Protocollo FPF · Caso clinico: dolore alla spalla', subtitle: 'Riprogrammazione dello schema motorio · Rev. 1 12/2026', lang: 'it' },
     { url: 'docs/academy/Equistasi_Academy_FPF_Muscolo_Tendine_Entesi_IT.pdf', title: 'Protocollo FPF · Muscolo, tendine ed entesi', subtitle: 'Razionale scientifico della scelta applicativa · Rev. 1 12/2026', lang: 'it' },
     { url: 'docs/academy/Equistasi_Academy_MTP_IT.pdf', title: 'Protocollo MTP · Modulazione dei trigger point miofasciali', subtitle: 'Individua, stimola, rivaluta · Rev. 1 12/2026', lang: 'it' },
   ];
   /* Equistasi® Academy · Easy Start: video dei casi clinici (file 1080p con sottotitoli italiani già nel video) */
   const ACADEMY_VIDEOS = [
+    { url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/0d2c1e1f-7f95-4617-8a59-333355abfb35.mp4', poster: 'img/academy/msd-spalla.jpg', title: 'Protocollo MSD · Dolore alla spalla e correlazione dermatomerica', subtitle: 'Localizza, correla, valuta, rivaluta · 1:03', lang: 'it' },
     { url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/f79f6e96-2f81-4e05-abc4-08b11738a1e2.mp4', poster: 'img/academy/fpf-spalla.jpg', title: 'Protocollo FPF · Caso clinico: dolore alla spalla', subtitle: 'Riprogrammazione dello schema motorio · 1:09', lang: 'it' },
   ];
   const academyVideos = (list) => list.map((x) => '<div class="acad-video"><div class="player"><video src="' + esc(x.url) + '" poster="' + esc(x.poster) + '" controls playsinline preload="none" title="' + esc(x.title) + '"></video></div>' +

@@ -3,7 +3,7 @@
 Crea academy-<id>.html (stesso stile di pro.py); il PDF si crea con pro_pdf.js:
   HEADER="EQUISTASI® ACADEMY · EASY START · PROTOCOLLO FPF" REV="Rev. 1 – dicembre 2026" \
   node pro_pdf.js academy-fpf.html ../../docs/academy/Equistasi_Academy_FPF_IT.pdf
-Accanto all'HTML servono logo.png e la cartella img/ con le tavole dei video Academy (msd_*, fpf_*, gin_*, ent_*, mtp_*).
+Accanto all'HTML servono logo.png e la cartella img/ con le tavole dei video Academy (msd_*, msds_*, fpf_*, fpfs_*, gin_*, ent_*, mtp_*).
 I testi seguono i brief dei video Academy: nessun risultato terapeutico garantito, ipotesi da validare clinicamente.
 """
 from pro import CSS
@@ -106,6 +106,47 @@ DOCS['msd-ginocchio'] = page(
     '<div class="motto">METAMERO · DERMATOMERO · MODULAZIONE DEL DOLORE · RIVALUTAZIONE</div>',
     '<p>Caso clinico simulato. Schema applicativo orientativo da sottoporre a validazione clinica specifica. Nessuna riduzione del dolore è da considerarsi garantita.</p>')
 
+# ───────────── MSD SPALLA ─────────────
+DOCS['msd-spalla'] = page(
+    'Protocollo <span>MSD</span> – Dolore alla spalla e correlazione dermatomerica',
+    'Localizza · Correla · Valuta · Rivaluta',
+    K,
+    [('Destinatari:', 'professionisti sanitari.'),
+     ('Caso simulato:', 'dolore alla regione superiore della spalla destra, vicino all’articolazione acromion-claveare.'),
+     ('Dispositivi:', '2 – proiezione cutanea del livello vertebrale cervicale selezionato con la palpazione e punto doloroso della spalla superiore.')],
+    h2(1, 'Localizzazione del dolore') +
+    '<p>Nel protocollo MSD la localizzazione precisa del dolore orienta la ricerca della possibile correlazione neurologica segmentaria. '
+    'Alla spalla si distinguono tre regioni: <b>sovraclaveare</b>, <b>superiore della spalla</b>, <b>laterale di spalla e braccio</b>.</p>' +
+    figs(('msds_1', 'Regioni della spalla destra: sovraclaveare, superiore, laterale'), ('msds_3', 'Caso simulato: dolore alla spalla superiore, territorio C4')) +
+    h2(2, 'Correlazione dermatomerica') +
+    '<table><tr><th>Dermatomero</th><th>Territorio prevalente</th></tr>'
+    '<tr><td>C3</td><td>Collo e regione sovraclaveare</td></tr>'
+    '<tr><td>C4</td><td>Base del collo e parte superiore della spalla (acromion-claveare)</td></tr>'
+    '<tr><td>C5</td><td>Fascia sottoclaveare e superficie laterale del braccio</td></tr>'
+    '<tr><td>C6</td><td>Avambraccio radiale e pollice</td></tr></table>'
+    '<p class="small">I confini dei dermatomeri sono sfumati e in parte sovrapposti; la mappa è uno schema didattico. '
+    'Nel caso simulato, dopo la valutazione clinica, C4 rappresenta un riferimento dermatomerico da approfondire.</p>' +
+    fig('msds_2', 'Dermatomeri C3–C6, vista anteriore e posteriore (schema)', True) +
+    h2(3, 'Procedura') +
+    '<ol class="steps">'
+    '<li><span><b>Valutazione clinica</b> della distribuzione del dolore, dell’intensità (NRS) e della limitazione del movimento.</span></li>'
+    '<li><span><b>Palpazione</b> delicata e progressiva delle apofisi spinose cervicali: la valutazione neurologica e palpatoria orienta la scelta del livello. '
+    'Il livello vertebrale osseo e il segmento midollare non coincidono; nessuna vertebra va considerata come causa del dolore.</span></li>'
+    '<li><span><b>1° dispositivo</b> sulla linea mediana cervicale, sulla proiezione cutanea del livello selezionato.</span></li>'
+    '<li><span><b>2° dispositivo</b> sul punto doloroso della spalla superiore, nel territorio dermatomerico clinicamente compatibile.</span></li>'
+    '<li><span><b>Rivalutazione</b> del dolore e del movimento (abduzione della spalla).</span></li>'
+    '</ol>' +
+    figs(('msds_4', 'Palpazione schematica delle apofisi spinose cervicali'), ('msds_5', '1. Livello vertebrale selezionato · 2. Spalla superiore')) +
+    '<div class="warn"><h3>Sicurezza e tollerabilità</h3><p><b>Aumento del dolore: interrompere l’applicazione.</b> In caso di aumento significativo del dolore, '
+    'rimuovere i dispositivi (per primo quello vertebrale) e rivalutare clinicamente il paziente.</p></div>' +
+    h2(4, 'Rivalutazione') +
+    '<p>Non esiste un unico punto per il dolore alla spalla: la distribuzione della sintomatologia orienta il ragionamento clinico. '
+    'Quando il dolore diventa maggiormente tollerabile, si può considerare il passaggio al protocollo FPF per la rieducazione dello schema motorio.</p>' +
+    fig('msds_6', 'Rivalutazione dell’abduzione della spalla', True) +
+    '<div class="motto">LOCALIZZA · CORRELA · VALUTA · RIVALUTA</div>',
+    '<p>Caso clinico simulato. Razionale applicativo da sottoporre a validazione clinica specifica. Nessuna riduzione del dolore è da considerarsi garantita.</p>',
+    'Mappa dei dermatomeri ridisegnata sulla tavola di riferimento fornita da Equistasi (F.H. Netter, Atlante di anatomia umana, Elsevier).')
+
 # ───────────── FPF ─────────────
 DOCS['fpf'] = page(
     'Protocollo <span>FPF</span> – Facilitazione propriocettiva funzionale',
@@ -163,6 +204,38 @@ DOCS['fpf-ginocchio'] = page(
     '(flessione ed estensione controllate del ginocchio) e alla rivalutazione clinica. Non aggiungere ulteriori punti di applicazione.</p>'
     '<div class="motto">MUSCOLO · TENDINE · PUNTO DOLOROSO</div>',
     '<p>Schema applicativo derivato dall’esperienza professionale, da personalizzare e sottoporre a validazione clinica specifica. Nessun miglioramento terapeutico è da considerarsi garantito.</p>')
+
+# ───────────── FPF SPALLA ─────────────
+DOCS['fpf-spalla'] = page(
+    'Protocollo <span>FPF</span> – Caso clinico: dolore alla spalla',
+    'Riprogrammazione dello schema motorio',
+    K,
+    [('Destinatari:', 'medici, fisioterapisti e professionisti della riabilitazione.'),
+     ('Caso simulato:', 'dolore alla spalla destra (NRS 4/10), abduzione attiva limitata a circa 85° con sollevamento compensatorio della spalla e alterato controllo scapolo-omerale.'),
+     ('Dispositivi:', '3 – deltoide medio, punto scapolare (trapezio inferiore), processo coracoideo; dentato anteriore opzionale.')],
+    h2(1, 'Analisi biomeccanica') +
+    '<p>Nel protocollo FPF la priorità è individuare i muscoli coinvolti nel movimento alterato e analizzare le strategie di compensazione. '
+    'Nell’abduzione si considerano il <b>deltoide</b>, la <b>cuffia dei rotatori</b>, il <b>trapezio</b> e il <b>dentato anteriore</b>, che insieme regolano il ritmo scapolo-omerale.</p>' +
+    figs(('fpfs_1', 'Caso clinico: abduzione limitata con compenso di spalla'), ('fpfs_2', 'Deltoide, cuffia dei rotatori, trapezio, dentato anteriore')) +
+    h2(2, 'Le sedi di applicazione') +
+    '<table><tr><th>Sede</th><th>Dove</th><th>Razionale</th></tr>'
+    '<tr><td>1. Deltoide medio</td><td>Ventre delle fibre acromiali, faccia laterale della spalla</td><td>Ruolo nell’abduzione dell’omero</td></tr>'
+    '<tr><td>2. Punto scapolare – trapezio inferiore</td><td>Fibre ascendenti, tra le spinose toraciche e la radice della spina della scapola</td><td>Stabilizzazione e controllo dinamico della scapola</td></tr>'
+    '<tr><td>3. Processo coracoideo</td><td>Sotto la clavicola, tra pettorale e bicipite (capo breve), sul punto doloroso alla pressione</td><td>Terzo possibile distretto di applicazione</td></tr>'
+    '<tr><td>Opzionale – dentato anteriore</td><td>Parete laterale del torace</td><td>Rotazione superiore e stabilizzazione della scapola; solo se il fisioterapista lo ritiene necessario</td></tr></table>' +
+    figs(('fpfs_3', '1. Deltoide medio'), ('fpfs_4', '2. Punto scapolare – trapezio inferiore')) +
+    figs(('fpfs_5', '3. Processo coracoideo, tra pettorale e bicipite'), ('fpfs_6', 'Opzionale: dentato anteriore')) +
+    '<div class="key"><b>Attenzione.</b> Non confondere il trapezio inferiore con il trapezio superiore. '
+    'I punti sono orientativi e subordinati alla valutazione professionale; non è necessario applicare tutti i dispositivi in ogni paziente.</div>' +
+    h2(3, 'Riprogrammazione dello schema motorio') +
+    '<ol class="steps">'
+    '<li><span>Associare la stimolazione propriocettiva alla rieducazione motoria: elevazione controllata del braccio, lenta e senza forzare, riducendo il sollevamento compensatorio della spalla.</span></li>'
+    '<li><span>Rivalutare mobilità, coordinazione scapolo-omerale, compensi ed eventuale variazione del dolore.</span></li>'
+    '</ol>' +
+    fig('fpfs_7', 'Le sedi: deltoide medio, punto scapolare, processo coracoideo e dentato anteriore (opzionale)', True) +
+    '<div class="motto">ANALISI BIOMECCANICA · STIMOLAZIONE PROPRIOCETTIVA · CONTROLLO SCAPOLO-OMERALE · RIEDUCAZIONE</div>',
+    '<p>Caso clinico simulato. Punti applicativi orientativi, subordinati alla valutazione professionale e alla validazione clinica specifica del protocollo FPF. '
+    'Le rappresentazioni sono schematiche e non indicano un’attivazione muscolare selettiva dimostrata. Nessun miglioramento terapeutico è da considerarsi garantito.</p>')
 
 # ───────────── FPF ENTESI ─────────────
 DOCS['fpf-entesi'] = page(
