@@ -100,7 +100,7 @@
     const t = L();
     app.innerHTML = '<div class="detail-head"><div class="eyebrow">' + esc(t.eyebrow) + '</div><h1>' + esc(t.title) + '</h1>' +
       '<p class="small muted" style="margin:6px 0 0">' + esc(t.lead) + '</p><p class="rz-rev">' + esc(t.rev) + '</p></div>' +
-      (window.EqProVideos && window.EqProVideos.card('pro-fpf') ? '<div class="card rz"><h3>' + (window.LANG === 'en' ? 'Video of the method' : 'Video del metodo') + '</h3><div class="vgrid">' + window.EqProVideos.card('pro-fpf') + (window.EqProVideos.card('pro-fpf-ginocchio') || '') + '</div></div>' : '') +
+      (window.EqProVideos && window.EqProVideos.card('pro-fpf') ? '<div class="card rz"><h3>' + (window.LANG === 'en' ? 'Video of the method' : 'Video del metodo') + '</h3><div class="vgrid">' + window.EqProVideos.card('pro-fpf') + '</div></div>' : '') +
       t.parts.map((s, k) => '<div class="card rz"><div class="eyebrow">' + esc(s.n) + '</div>' + (s.h ? '<h3>' + esc(s.h) + '</h3>' : '') + (s.sub ? '<p class="small muted">' + esc(s.sub) + '</p>' : '') +
         (s.key ? '<p class="rz-key">' + esc(s.key) + '</p>' : '') + (s.blocks ? blocks(s.blocks) : '') +
         (s.steps ? '<ol class="rz-phases">' + s.steps.map(([h, p], i) => '<li><b><span class="rz-num">' + (i + 1) + '</span>' + esc(h) + '</b><p>' + esc(p) + '</p></li>').join('') + '</ol>' : '') +
@@ -111,6 +111,7 @@
       '<div class="card rz"><div class="eyebrow">' + esc(t.evN) + '</div><h3>' + esc(t.evH) + '</h3><p class="small muted">' + esc(t.evSub) + '</p><ol class="rz-refs">' +
       REFS.map(([c, doi], i) => '<li><span>' + esc(c) + '</span><a href="https://doi.org/' + esc(doi) + '" target="_blank" rel="noopener">DOI: ' + esc(doi) + '</a><span class="small muted">' + esc(t.refNotes[i]) + '</span></li>').join('') + '</ol>' +
       '<h4>' + esc(t.limH) + '</h4><p>' + esc(t.lim) + '</p><div class="warn">' + esc(t.status) + '</div></div>' +
+      (window.EqPaths && window.EqPaths.entesiCard ? window.EqPaths.entesiCard() : '') +
       '<div class="btn-col"><a class="btn primary" href="#/pdf" data-pdf="' + PDF + '" data-title="' + esc(t.pdfTitle) + '">📄 ' + esc(t.pdf) + '</a><a class="btn" href="#/pro/percorsi">‹ ' + esc(t.back) + '</a></div>';
   }
   const cardHtml = () => { const t = L(); return '<a class="card vpromo rz-card" href="#/pro/razionale"><span class="vpromo-ico pz-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M8 15h8"/></svg></span>' +
