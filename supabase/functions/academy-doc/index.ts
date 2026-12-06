@@ -8,7 +8,6 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const ORIGINS = ["https://app.equistasi.com", "capacitor://localhost", "https://localhost", "http://localhost", "http://localhost:8765", "http://localhost:8000"];
 const env = (k: string) => Deno.env.get(k) || "";
 const admin = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
-const DEMO = ["DEMOPRO2026"]; // seriale di prova del noleggio prof (revisori Apple e Google)
 
 const cors = (o: string | null) => ({
   "Access-Control-Allow-Origin": o && ORIGINS.includes(o) ? o : ORIGINS[0],
@@ -33,10 +32,9 @@ Deno.serve(async (req) => {
   const { data: d } = await admin.from("devices").select("tipo, pro").eq("serial", serial).maybeSingle();
   const prof = !!d && (d.pro === true || String(d.tipo || "").trim().toUpperCase() === "NOLEGGIO PROF");
   if (!prof) return reply({ error: "prof" }, 403, o);
-  if (!DEMO.includes(serial)) {
-    const { data: l } = await admin.from("phone_links").select("phone_id, blocked").eq("serial", serial).maybeSingle();
-    if (!l || l.blocked || l.phone_id !== phone) return reply({ error: "prof" }, 403, o);
-  }
+  // anche i seriali di prova (DEMO…) devono essere abbinati al telefono: sono pubblici, non aprono i PDF
+  const { data: l } = await admin.from("phone_links").select("phone_id, blocked").eq("serial", serial).maybeSingle();
+  if (!l || l.blocked || l.phone_id !== phone) return reply({ error: "prof" }, 403, o);
   const { data: s, error } = await admin.storage.from("academy").createSignedUrl("docs/" + file, 600);
   if (error || !s) return reply({ error: "file" }, 404, o);
   return reply({ url: s.signedUrl }, 200, o);

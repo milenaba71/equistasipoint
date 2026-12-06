@@ -56,6 +56,34 @@
     notice = "Il link non è più valido: " + hp.get("error_description").replace(/\+/g, " ");
     history.replaceState(null, "", HERE + location.search);
   }
+  /* ---------- Noleggio Prof: l'Academy è inclusa ----------
+     Dall'app (stesso sito) il seriale e il codice del telefono sono già in memoria; dalle app per iPhone/Android
+     arrivano nell'indirizzo (#prof=SERIALE~TELEFONO), si salvano qui e si tolgono subito dall'indirizzo.
+     Il controllo vero lo fa il server (academy-pay, azione «prof»). */
+  const pm = /^#prof=([\w-]{1,40})~([\w-]{8,80})$/.exec(location.hash);
+  if (pm) {
+    try { localStorage.setItem("academy-prof", JSON.stringify({ serial: pm[1], phone: pm[2] })); } catch (e) { /* niente */ }
+    history.replaceState(null, "", HERE + location.search);
+  }
+  function profCreds() {
+    try {
+      const a = JSON.parse(localStorage.getItem("academy-prof") || "null");
+      if (a && a.serial && a.phone) return a;
+      const serial = localStorage.getItem("tp-serial") || "", phone = localStorage.getItem("eq-phone-id") || "";
+      if (serial && phone && localStorage.getItem("tp-pro") === "1") return { serial, phone };
+    } catch (e) { /* niente */ }
+    return null;
+  }
+  async function profAccess() {
+    const c = profCreds();
+    if (!c) return false;
+    try {
+      const res = await api("/functions/v1/academy-pay", { auth: true, body: { action: "prof", serial: c.serial, phone: c.phone }, raw: true });
+      const d = await res.json().catch(() => ({}));
+      return res.ok && d.access === true;
+    } catch (e) { return false; }
+  }
+
   const qp = new URLSearchParams(location.search);
   const payState = qp.get("pagamento"), paySession = qp.get("session_id");
   if (payState) history.replaceState(null, "", HERE + location.hash);
@@ -110,6 +138,7 @@
         keep(await api("/auth/v1/token?grant_type=password", { body: { email: v("g-email"), password: $("g-pass").value } }));
         await check();
       }),
+      profCreds() ? msg("Hai il Noleggio Prof: l’Academy è inclusa. Registrati o accedi e il corso si apre senza pagare.", "ok") : "",
       el("hr"),
       linkRow([["Non hai un account? Registrati", showSignup], ["Password dimenticata?", showForgot]]),
     ]);
@@ -179,9 +208,11 @@
       verify.disabled = false;
     }, "alt");
     const list = el("ul", undefined, "gate-list");
-    ["14 moduli: dal dispositivo all’autonomia professionale", "Protocolli FPF, MSD e MTP con i PDF", "Casi clinici con video e verifiche di apprendimento", "Accesso con il tuo account, da computer e smartphone"].forEach((t) => list.append(el("li", t)));
+    ["15 moduli: dal dispositivo all’autonomia professionale", "Attestato di completamento a fine percorso", "Protocolli FPF, MSD e MTP con i PDF", "Casi clinici con video e verifiche di apprendimento", "Accesso con il tuo account, da computer e smartphone"].forEach((t) => list.append(el("li", t)));
     screen("Sblocca Easy Start", "Accesso unico al percorso formativo per professionisti sanitari. Il prezzo e il pagamento sicuro (carta, Apple Pay, Google Pay) sono sulla pagina di Stripe; riceverai la ricevuta via email.", [
-      extra, list, row(buy, verify), out, el("hr"), account(),
+      extra, list, row(buy, verify), out,
+      el("p", "Hai il Noleggio Prof? L’Academy è inclusa: aprila dall’app Equistasi Point, nella sezione Strumenti per il professionista, con questo account.", "gate-msg"),
+      el("hr"), account(),
     ]);
   }
   function row() { const r = el("div", undefined, "gate-row"); Array.from(arguments).forEach((x) => r.append(x)); return r; }
@@ -293,6 +324,7 @@
     if (recovery) { showNewPassword(); return; }
     try {
       if (await hasAccess()) { await openCourse(); return; }
+      if (await profAccess()) { notice = "Academy inclusa nel tuo Noleggio Prof: buono studio!"; await openCourse(); return; }
       if (payState === "ok") {
         screen("Conferma del pagamento…", "Un momento, stiamo verificando il pagamento con Stripe.", []);
         for (let i = 0; i < 5; i++) {

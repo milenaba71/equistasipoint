@@ -7,6 +7,7 @@
 // Azioni (POST JSON, con il token dell'utente in Authorization):
 //   {action:"checkout"}  → {url}   pagina di pagamento Stripe
 //   {action:"confirm", session_id?} → {access}  controlla su Stripe i pagamenti dell'utente e sblocca l'accesso
+//   {action:"prof", serial, phone} → {access}  Noleggio Prof: Academy inclusa (30 giorni, si rinnova da solo)
 // Webhook Stripe: POST con l'intestazione stripe-signature (senza token utente).
 // Deploy con verify_jwt = false: l'utente è verificato qui dentro.
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -102,10 +103,33 @@ Deno.serve(async (req) => {
   const { data: u } = await admin.auth.getUser(token);
   const user = u?.user;
   if (!user) return reply({ error: "login" }, 401, origin);
-  if (!env("STRIPE_SECRET_KEY")) return reply({ error: "config" }, 503, origin);
 
-  let body: { action?: string; session_id?: string };
+  let body: { action?: string; session_id?: string; serial?: string; phone?: string };
   try { body = await req.json(); } catch { return reply({ error: "json" }, 400, origin); }
+
+  // Noleggio Prof: l'Academy è inclusa. Seriale Noleggio Prof abbinato a questo telefono (come pair_device)
+  // → accesso di 30 giorni, rinnovato da solo ogni volta che scade e il noleggio è ancora attivo.
+  if (body.action === "prof") {
+    const serial = String(body.serial || "").replace(/\s/g, "").toUpperCase();
+    const phone = String(body.phone || "").slice(0, 80);
+    if (!serial || phone.length < 8) return reply({ access: false }, 200, origin);
+    const { data: d } = await admin.from("devices").select("tipo, pro").eq("serial", serial).maybeSingle();
+    const prof = !!d && (d.pro === true || String(d.tipo || "").trim().toUpperCase() === "NOLEGGIO PROF");
+    if (!prof) return reply({ access: false }, 200, origin);
+    // anche i seriali di prova (DEMO…) devono essere abbinati al telefono: sono pubblici, non aprono l'Academy
+    const { data: l } = await admin.from("phone_links").select("phone_id, blocked").eq("serial", serial).maybeSingle();
+    if (!l || l.blocked || l.phone_id !== phone) return reply({ access: false }, 200, origin);
+    const { data: has } = await admin.from("academy_access").select("expires_at").eq("user_id", user.id).maybeSingle();
+    if (has && (!has.expires_at || new Date(has.expires_at) > new Date(Date.now() + 864e5))) return reply({ access: true }, 200, origin);
+    const { error } = await admin.from("academy_access").upsert({
+      user_id: user.id, email: user.email || "", source: "noleggio", note: "Noleggio Prof " + serial,
+      expires_at: new Date(Date.now() + 30 * 864e5).toISOString(), granted_at: new Date().toISOString(),
+    }, { onConflict: "user_id" });
+    if (error) return reply({ error: "db" }, 500, origin);
+    return reply({ access: true }, 200, origin);
+  }
+
+  if (!env("STRIPE_SECRET_KEY")) return reply({ error: "config" }, 503, origin);
 
   try {
     const { data: has } = await admin.from("academy_access").select("expires_at").eq("user_id", user.id).maybeSingle();
