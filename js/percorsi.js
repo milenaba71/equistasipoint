@@ -11,21 +11,24 @@
 
   /* ───────── MSD: blocchi ['p'|'h4'|'ul'|'ol'|'note'|'warn', contenuto] ───────── */
   const MSD_IT = {
-    eyebrow: 'Area professionisti · Protocollo', title: 'Equistasi® – Protocollo di modulazione segmentaria del dolore (MSD)', lead: 'Approccio metamerico e dermatomerico.', rev: 'MSD · Proposta applicativa · Da validare',
+    eyebrow: 'Area professionisti · Protocollo', title: 'Equistasi® – Protocollo di modulazione segmentaria del dolore (MSD)', lead: 'Approccio metamerico e dermatomerico.', rev: 'MSD · Rev. 0.1 · 06.12.2026 · Bozza formativa · Da validare', pdf: 'Apri il documento in PDF', pdfTitle: 'Protocollo MSD',
     sections: [
       ['1. Razionale scientifico e neurofisiologico', [
         ['p', 'Il dolore rappresenta il risultato di un complesso processo di elaborazione delle informazioni nocicettive da parte del sistema nervoso periferico e centrale.'],
         ['p', 'La trasmissione degli stimoli nocicettivi avviene prevalentemente attraverso le fibre Aδ e C, che raggiungono il corno posteriore del midollo spinale, dove l’informazione viene elaborata e modulata prima di essere trasmessa ai centri nervosi superiori.'],
-        ['p', 'Secondo la teoria del Gate Control, formulata da Melzack e Wall, l’attivazione delle afferenze sensoriali non nocicettive può influenzare la trasmissione dell’informazione dolorosa attraverso circuiti spinali di modulazione e inibizione.'],
+        ['p', 'Secondo la teoria del Gate Control, formulata da Melzack e Wall, l’attivazione delle afferenze sensoriali non nocicettive può influenzare la trasmissione dell’informazione dolorosa attraverso circuiti spinali di modulazione e inibizione. Questo modello costituisce un fondamento fisiologico generale, non la dimostrazione di un effetto analgesico specifico di Equistasi® in sede vertebrale.'],
         ['p', 'Equistasi®, attraverso la generazione autonoma di microvibrazioni meccaniche focali, fornisce uno stimolo somatosensoriale potenzialmente in grado di influenzare l’elaborazione delle informazioni afferenti.'],
         ['p', 'Il razionale del presente approccio consiste nell’utilizzare la correlazione neuroanatomica tra il segmento spinale e il territorio periferico, con l’obiettivo di modulare l’informazione dolorosa attraverso una stimolazione a livello vertebrale e dermatomerico.'],
-        ['note', 'L’applicazione vertebrale costituisce una stimolazione periferica in sede assiale, attraverso la quale si ipotizza una modulazione dei circuiti del sistema nervoso centrale. Non rappresenta una stimolazione diretta del midollo spinale.']]],
+        ['note', 'L’applicazione vertebrale costituisce una stimolazione periferica in sede assiale, attraverso la quale si ipotizza una modulazione dei circuiti del sistema nervoso centrale. Non rappresenta una stimolazione diretta del midollo spinale.'],
+        ['warn', 'Stato delle evidenze. MSD è una proposta applicativa da validare. L’effetto inibitorio sul dolore, la selettività segmentaria e i tempi di risposta non sono dimostrati per questa configurazione. Prima dell’uso ordinario occorrono verifica delle istruzioni d’uso e approvazione clinico-regolatoria.']]],
       ['2. Concetto di metamero e dermatomero', [
         ['p', 'Il metamero rappresenta un’unità di organizzazione segmentaria del sistema nervoso, alla quale sono correlate differenti strutture anatomiche.'],
         ['p', 'A ciascun segmento spinale possono essere associati:'],
         ['ul', ['Dermatomero: territorio cutaneo innervato prevalentemente da una determinata radice spinale.', 'Miotomo: insieme dei muscoli o delle funzioni muscolari prevalentemente associati a una radice spinale.', 'Sclerotomo: territorio di strutture connettivali, ossee e articolari correlate all’organizzazione segmentaria.']],
         ['p', 'Queste correlazioni costituiscono un riferimento neuroanatomico per orientare la scelta dei punti di applicazione.'],
-        ['note', 'Occorre considerare che i dermatomeri presentano sovrapposizioni e variabilità individuali e che il livello vertebrale osseo non coincide necessariamente con il corrispondente segmento midollare.']]],
+        ['h4', 'Livello vertebrale ≠ segmento midollare'],
+        ['p', 'La proiezione cutanea di un processo spinoso è un riferimento topografico, non l’identificazione certa del segmento midollare o della radice. La corrispondenza varia lungo il rachide; la distribuzione dermatomerica presenta sovrapposizioni e variabilità individuale.'],
+        ['warn', 'Attenzione: non tutti i dolori seguono un dermatomero. Dolore riferito, dolore muscolare, articolare e radicolare richiedono differenziazione clinica. Non attribuire arbitrariamente il dolore a una radice.']]],
       ['3. Indicazioni per la scelta dell’approccio', [
         ['p', 'L’approccio di modulazione segmentaria del dolore può essere valutato quando la sintomatologia dolorosa rappresenta il principale ostacolo al recupero funzionale.'],
         ['p', 'In particolare, in presenza di:'],
@@ -41,7 +44,8 @@
         ['note', 'La dolorabilità palpatoria rappresenta un criterio orientativo di selezione e non costituisce, da sola, una conferma diagnostica del segmento neurologico responsabile del dolore.'],
         ['warn', 'Una dolorabilità ossea intensa, soprattutto se recente, inspiegata o conseguente a trauma, richiede una valutazione diagnostica prima dell’applicazione.'],
         ['h4', 'Quarta fase – Applicazione del primo dispositivo'], ['p', 'Applicare un dispositivo Equistasi® sulla proiezione cutanea posteriore del livello vertebrale selezionato, nel rispetto delle istruzioni d’uso e della tolleranza individuale.'],
-        ['p', 'L’obiettivo ipotizzato è modulare l’informazione somatosensoriale attraverso le afferenze locali e i circuiti segmentari di elaborazione del dolore.']]],
+        ['p', 'L’obiettivo ipotizzato è modulare l’informazione somatosensoriale attraverso le afferenze locali e i circuiti segmentari di elaborazione del dolore.'],
+        ['note', 'Regola: la scelta non è «la vertebra più dolorosa in assoluto», ma una sede clinicamente appropriata, compatibile con l’ipotesi anatomica e priva di segnali di rischio.']]],
       ['5. Individuazione del punto dermatomerico', [
         ['p', 'Il secondo dispositivo viene posizionato nel territorio periferico potenzialmente correlato al segmento spinale individuato.'],
         ['p', 'La scelta deve tenere conto:'],
@@ -53,21 +57,24 @@
         ['h4', 'Dispositivo 1 – Stimolazione assiale'], ['p', 'Applicazione sulla proiezione cutanea del livello vertebrale individuato mediante valutazione clinica e palpatoria.'],
         ['h4', 'Dispositivo 2 – Stimolazione periferica'], ['p', 'Applicazione sul territorio dermatomerico correlato, possibilmente in corrispondenza della regione dolorosa, quando appropriato e tollerato.'],
         ['p', 'L’ipotesi neurofisiologica è che la stimolazione associata delle due sedi possa contribuire alla modulazione dell’elaborazione somatosensoriale.'],
-        ['note', 'Nei pazienti particolarmente sensibili è opportuno introdurre i dispositivi progressivamente, verificando la risposta individuale prima di associare ulteriori punti di stimolazione.']]],
+        ['note', 'Nei pazienti particolarmente sensibili è opportuno introdurre i dispositivi progressivamente, verificando la risposta individuale prima di associare ulteriori punti di stimolazione.'],
+        ['p', 'Numero, durata e modalità devono rispettare le istruzioni d’uso aggiornate e il percorso di validazione; non è stabilita una dose MSD.']]],
       ['7. Monitoraggio e gestione delle reazioni indesiderate', [
+        ['h4', 'Prima dell’applicazione'], ['p', 'Verificare appropriatezza clinica, indicazioni e controindicazioni delle istruzioni d’uso, integrità cutanea e del dispositivo, consenso e possibilità di monitorare il paziente. Non procedere in presenza di segni di allarme non chiariti (es. deficit neurologico progressivo, febbre con dolore vertebrale, trauma sospetto).'],
         ['p', 'La risposta alla stimolazione propriocettiva può variare in relazione alle caratteristiche individuali del paziente e allo stato di sensibilizzazione del sistema nervoso.'],
         ['p', 'Durante l’applicazione, soprattutto in sede vertebrale, può verificarsi un aumento della sintomatologia dolorosa.'],
         ['p', 'Tale manifestazione potrebbe essere compatibile con un’eccessiva risposta allo stimolo sensoriale, definita operativamente come possibile sovrastimolazione. Il meccanismo specifico non è tuttavia dimostrato e devono essere considerate eventuali altre cause cliniche.'],
         ['h4', 'In presenza di un aumento significativo del dolore:'],
-        ['ol', ['Rimuovere immediatamente il dispositivo applicato in sede vertebrale.', 'Sospendere la stimolazione e interrompere eventuali esercizi in corso.', 'Monitorare l’evoluzione della sintomatologia.', 'Rimuovere anche il dispositivo periferico qualora il dolore non diminuisca prontamente o compaiano altri disturbi.', 'Non riprendere l’applicazione prima di una rivalutazione professionale.']],
+        ['ol', ['Rimuovere immediatamente il dispositivo vertebrale e gli altri dispositivi applicati.', 'Interrompere gli esercizi in corso e rivalutare.', 'Non attendere che il dolore passi lasciando il dispositivo in sede.', 'Monitorare l’evoluzione della sintomatologia.', 'Non riprendere l’applicazione prima di una rivalutazione professionale.']],
         ['p', 'Secondo l’esperienza applicativa riferita, alcune reazioni possono attenuarsi spontaneamente nell’arco di pochi minuti dopo la rimozione del dispositivo. Tale risoluzione non può essere garantita.'],
-        ['warn', 'Qualora il dolore persista, aumenti ulteriormente o si associ alla comparsa di disturbi neurologici, è necessaria una tempestiva valutazione medica.'],
+        ['warn', 'Qualora il dolore persista, aumenti ulteriormente o si associ alla comparsa di disturbi neurologici, è necessaria una tempestiva valutazione medica; in caso di sintomi gravi, assistenza urgente.'],
         ['p', 'Ulteriori manifestazioni da monitorare comprendono irritazione cutanea, ipersensibilità locale, comparsa di nuove parestesie e intolleranza allo stimolo.'],
-        ['p', 'Le sospette reazioni avverse devono essere documentate e gestite secondo le procedure di vigilanza applicabili al dispositivo medico.']]],
+        ['h4', 'Documentazione e vigilanza'], ['p', 'Registrare sede, durata, dispositivo/lotto se disponibile, sintomi, orario di insorgenza, azioni intraprese ed esito. Gestire gli incidenti sospetti secondo le procedure di dispositivo-vigilanza, informando il fabbricante e, ove previsto, il Ministero della Salute.']]],
       ['8. Rivalutazione clinica', [
         ['p', 'Prima e dopo l’applicazione, il professionista valuta:'],
         ['ul', ['Intensità del dolore mediante scala NRS da 0 a 10.', 'Estensione della regione dolorosa.', 'Eventuale irradiazione della sintomatologia.', 'Tolleranza al movimento.', 'Escursione articolare.', 'Presenza di compensi e contratture di protezione.', 'Risposta immediata e successiva all’applicazione.']],
-        ['note', 'La riduzione del dolore non deve essere interpretata automaticamente come risoluzione della causa patologica.']]],
+        ['p', 'Ripetere NRS e lo stesso test funzionale, annotando esito favorevole, assente o sfavorevole.'],
+        ['note', 'La riduzione del dolore non deve essere interpretata automaticamente come risoluzione della causa patologica. Un miglioramento immediato non prova da solo un effetto causale.']]],
       ['9. Passaggio alla facilitazione propriocettiva funzionale', [
         ['p', 'Una volta ottenuta una condizione di dolore maggiormente tollerabile, il professionista può rivalutare il movimento e considerare il passaggio al protocollo di facilitazione propriocettiva funzionale (FPF).'],
         ['p', 'In questa seconda fase, la scelta dei punti di applicazione non è più prevalentemente orientata dalla distribuzione del dolore, ma dall’analisi dei muscoli agonisti, antagonisti, sinergici e stabilizzatori coinvolti nel movimento alterato.'],
@@ -78,36 +85,40 @@
         ['p', 'Il metodo di modulazione segmentaria del dolore propone un approccio basato sulla correlazione tra sede vertebrale, organizzazione neurologica segmentaria e territorio periferico.'],
         ['p', 'La finalità è creare condizioni sensoriali e funzionali più favorevoli alla successiva rieducazione neuromuscolare.'],
         ['p', 'Il presente documento costituisce una proposta applicativa basata su principi neuroanatomici e neurofisiologici, integrati con l’esperienza professionale riferita nell’utilizzo di Equistasi®.'],
-        ['warn', 'Lo specifico schema di applicazione metamerico-dermatomerico, la sua efficacia e la frequenza delle eventuali reazioni indesiderate richiedono una validazione clinica dedicata.']]],
+        ['warn', 'Lo specifico schema di applicazione metamerico-dermatomerico, la sua efficacia e la frequenza delle eventuali reazioni indesiderate richiedono una validazione clinica dedicata. Le istruzioni d’uso integrali non sono state verificate in questa revisione.']]],
     ],
     mechH: 'Meccanismo neurofisiologico ipotizzato', mech: ['Stimolazione somatosensoriale assiale e periferica', 'Modulazione dei circuiti spinali e sovraspinali', 'Possibile riduzione della percezione dolorosa'],
     mechNote: 'Rappresentazione concettuale del razionale, non dimostrazione di un effetto inibitorio diretto.',
     bibH: 'Bibliografia scientifica di riferimento', bibA: 'Pubblicazione', bibB: 'Contributo scientifico',
     bib: [
       ['Melzack R., Wall P.D., 1965 – Pain Mechanisms: A New Theory', 'Teoria del Gate Control e modulazione spinale del dolore.', 'ncbi.nlm.nih.gov', '10.1126/science.150.3699.971'],
-      ['Lee M.W.L. et al., 2008 – An evidence-based approach to human dermatomes', 'Organizzazione, variabilità e sovrapposizione dermatomerica.', 'PubMed', ''],
-      ['Cruciani A. et al., 2022 – Studio neurofisiologico su Equistasi® e HFO', 'Evidenze preliminari sulla modulazione dell’elaborazione somatosensoriale.', 'PubMed', '10.3389/fneur.2022.1052989'],
-      ['Buonanno P. et al., 2024 – Potential Role of Focal Microvibration (Equistasi®) in the Management of Chronic Pain', 'Studio pilota randomizzato su 60 pazienti con dolore cronico.', 'PubMed', '10.1007/s40122-023-00562-6'],
+      ['Lee M.W.L. et al., 2008 – An evidence-based approach to human dermatomes', 'Organizzazione, variabilità e sovrapposizione dermatomerica.', 'PubMed', '10.1002/ca.20636'],
+      ['Cruciani A. et al., 2022 – Studio neurofisiologico su Equistasi® e HFO', 'Pilota non controllato: variazioni delle HFO a 60 minuti; non prova analgesia segmentaria.', 'PubMed', '10.3389/fneur.2022.1052989'],
+      ['Buonanno P. et al., 2024 – Potential Role of Focal Microvibration (Equistasi®) in the Management of Chronic Pain', '60 pazienti randomizzati; miglioramenti del dolore dal giorno 15, non prova del MSD o di analgesia immediata.', 'PubMed', '10.1007/s40122-023-00562-6'],
       ['Nolet P.S. et al., 2021 – Reliability and validity of manual palpation', 'Limiti diagnostici e riproducibilità della palpazione vertebrale.', 'PubMed', '10.1186/s12998-021-00384-3'],
+      ['Ministero della Salute – Sistema di segnalazione per i dispositivi medici (agg. 22.07.2026)', 'Riferimento per la vigilanza.', 'salute.gov.it', ''],
     ],
     back: 'I tre percorsi',
   };
   const MSD_EN = {
-    eyebrow: 'Professional area · Protocol', title: 'Equistasi® – Segmental Pain Modulation protocol (MSD)', lead: 'Metameric and dermatomal approach.', rev: 'MSD · Application proposal · To be validated',
+    eyebrow: 'Professional area · Protocol', title: 'Equistasi® – Segmental Pain Modulation protocol (MSD)', lead: 'Metameric and dermatomal approach.', rev: 'MSD · Rev. 0.1 · 06.12.2026 · Training draft · To be validated', pdf: 'Open the PDF document (in Italian)', pdfTitle: 'MSD protocol',
     sections: [
       ['1. Scientific and neurophysiological rationale', [
         ['p', 'Pain is the result of a complex processing of nociceptive information by the peripheral and central nervous system.'],
         ['p', 'Nociceptive stimuli are transmitted mainly through Aδ and C fibres, which reach the dorsal horn of the spinal cord, where the information is processed and modulated before being relayed to higher nervous centres.'],
-        ['p', 'According to the Gate Control theory, formulated by Melzack and Wall, the activation of non-nociceptive sensory afferents can influence the transmission of pain information through spinal circuits of modulation and inhibition.'],
+        ['p', 'According to the Gate Control theory, formulated by Melzack and Wall, the activation of non-nociceptive sensory afferents can influence the transmission of pain information through spinal circuits of modulation and inhibition. This model is a general physiological foundation, not the demonstration of a specific analgesic effect of Equistasi® at the vertebral site.'],
         ['p', 'Equistasi®, through the self-generated production of focal mechanical microvibrations, provides a somatosensory stimulus potentially able to influence the processing of afferent information.'],
         ['p', 'The rationale of this approach is to use the neuroanatomical correlation between the spinal segment and the peripheral territory, with the aim of modulating pain information through stimulation at vertebral and dermatomal level.'],
-        ['note', 'The vertebral application is a peripheral stimulation at an axial site, through which a modulation of central nervous system circuits is hypothesised. It is not a direct stimulation of the spinal cord.']]],
+        ['note', 'The vertebral application is a peripheral stimulation at an axial site, through which a modulation of central nervous system circuits is hypothesised. It is not a direct stimulation of the spinal cord.'],
+        ['warn', 'State of the evidence. MSD is an application proposal to be validated. The inhibitory effect on pain, segmental selectivity and response times are not demonstrated for this set-up. Before ordinary use, verification of the instructions for use and clinical-regulatory approval are required.']]],
       ['2. Concept of metamere and dermatome', [
         ['p', 'The metamere is a unit of segmental organisation of the nervous system, to which different anatomical structures are related.'],
         ['p', 'Each spinal segment can be associated with:'],
         ['ul', ['Dermatome: skin territory innervated mainly by a given spinal root.', 'Myotome: the muscles or muscle functions mainly associated with a spinal root.', 'Sclerotome: territory of connective, bone and joint structures related to the segmental organisation.']],
         ['p', 'These correlations are a neuroanatomical reference to guide the choice of application points.'],
-        ['note', 'It must be considered that dermatomes overlap and vary between individuals, and that the bony vertebral level does not necessarily coincide with the corresponding spinal cord segment.']]],
+        ['h4', 'Vertebral level ≠ spinal cord segment'],
+        ['p', 'The skin projection of a spinous process is a topographic reference, not a certain identification of the spinal cord segment or root. The correspondence varies along the spine; dermatomal distribution shows overlap and individual variability.'],
+        ['warn', 'Caution: not all pain follows a dermatome. Referred, muscular, joint and radicular pain require clinical differentiation. Do not arbitrarily attribute pain to a root.']]],
       ['3. Indications for choosing the approach', [
         ['p', 'The segmental pain modulation approach can be considered when pain is the main obstacle to functional recovery.'],
         ['p', 'In particular, in the presence of:'],
@@ -123,7 +134,8 @@
         ['note', 'Tenderness on palpation is an orientative selection criterion and does not, on its own, constitute diagnostic confirmation of the neurological segment responsible for the pain.'],
         ['warn', 'Intense bone tenderness, especially if recent, unexplained or following trauma, requires diagnostic assessment before application.'],
         ['h4', 'Fourth step – Application of the first device'], ['p', 'Apply an Equistasi® device on the posterior skin projection of the selected vertebral level, in compliance with the instructions for use and individual tolerance.'],
-        ['p', 'The hypothesised aim is to modulate somatosensory information through local afferents and the segmental circuits of pain processing.']]],
+        ['p', 'The hypothesised aim is to modulate somatosensory information through local afferents and the segmental circuits of pain processing.'],
+        ['note', 'Rule: the choice is not “the most painful vertebra of all”, but a clinically appropriate site, compatible with the anatomical hypothesis and free of risk signals.']]],
       ['5. Identifying the dermatomal point', [
         ['p', 'The second device is placed in the peripheral territory potentially related to the identified spinal segment.'],
         ['p', 'The choice must take into account:'],
@@ -135,21 +147,24 @@
         ['h4', 'Device 1 – Axial stimulation'], ['p', 'Application on the skin projection of the vertebral level identified through clinical and palpatory assessment.'],
         ['h4', 'Device 2 – Peripheral stimulation'], ['p', 'Application on the related dermatomal territory, if possible at the painful region, when appropriate and tolerated.'],
         ['p', 'The neurophysiological hypothesis is that combined stimulation of the two sites may contribute to modulating somatosensory processing.'],
-        ['note', 'In particularly sensitive patients the devices should be introduced progressively, checking the individual response before adding further stimulation points.']]],
+        ['note', 'In particularly sensitive patients the devices should be introduced progressively, checking the individual response before adding further stimulation points.'],
+        ['p', 'Number, duration and modality must comply with the current instructions for use and the validation pathway; no MSD dose has been established.']]],
       ['7. Monitoring and management of unwanted reactions', [
+        ['h4', 'Before application'], ['p', 'Check clinical appropriateness, indications and contraindications in the instructions for use, integrity of skin and device, consent and the possibility of monitoring the patient. Do not proceed in the presence of unexplained red flags (e.g. progressive neurological deficit, fever with spinal pain, suspected trauma).'],
         ['p', 'The response to proprioceptive stimulation can vary with the patient’s individual characteristics and the state of sensitisation of the nervous system.'],
         ['p', 'During application, especially at the vertebral site, an increase in pain may occur.'],
         ['p', 'This could be consistent with an excessive response to the sensory stimulus, operationally defined as possible overstimulation. The specific mechanism is however not demonstrated and other clinical causes must be considered.'],
         ['h4', 'In case of a significant increase in pain:'],
-        ['ol', ['Immediately remove the device applied at the vertebral site.', 'Suspend the stimulation and stop any exercises in progress.', 'Monitor the evolution of the symptoms.', 'Also remove the peripheral device if the pain does not decrease promptly or other disturbances appear.', 'Do not resume application before a professional reassessment.']],
+        ['ol', ['Immediately remove the vertebral device and the other devices applied.', 'Stop any exercises in progress and reassess.', 'Do not wait for the pain to pass while leaving the device in place.', 'Monitor the evolution of the symptoms.', 'Do not resume application before a professional reassessment.']],
         ['p', 'According to reported application experience, some reactions may subside spontaneously within a few minutes after removing the device. This resolution cannot be guaranteed.'],
-        ['warn', 'If the pain persists, increases further or is associated with the onset of neurological disturbances, prompt medical assessment is required.'],
+        ['warn', 'If the pain persists, increases further or is associated with the onset of neurological disturbances, prompt medical assessment is required; in case of severe symptoms, urgent care.'],
         ['p', 'Further manifestations to monitor include skin irritation, local hypersensitivity, new paraesthesia and intolerance to the stimulus.'],
-        ['p', 'Suspected adverse reactions must be documented and managed according to the vigilance procedures applicable to the medical device.']]],
+        ['h4', 'Documentation and vigilance'], ['p', 'Record site, duration, device/lot if available, symptoms, time of onset, actions taken and outcome. Manage suspected incidents according to device vigilance procedures, informing the manufacturer and, where required, the Ministry of Health.']]],
       ['8. Clinical reassessment', [
         ['p', 'Before and after application, the professional assesses:'],
         ['ul', ['Pain intensity on the NRS scale from 0 to 10.', 'Extent of the painful region.', 'Any radiation of the symptoms.', 'Tolerance to movement.', 'Range of motion.', 'Presence of compensations and protective contractures.', 'Immediate and later response to the application.']],
-        ['note', 'A reduction in pain must not automatically be interpreted as resolution of the underlying cause.']]],
+        ['p', 'Repeat the NRS and the same functional test, noting a favourable, absent or unfavourable outcome.'],
+        ['note', 'A reduction in pain must not automatically be interpreted as resolution of the underlying cause. An immediate improvement does not by itself prove a causal effect.']]],
       ['9. Moving on to functional proprioceptive facilitation', [
         ['p', 'Once pain is more tolerable, the professional can reassess movement and consider moving on to the functional proprioceptive facilitation (FPF) protocol.'],
         ['p', 'In this second phase, the choice of application points is no longer mainly guided by the distribution of pain, but by the analysis of the agonist, antagonist, synergist and stabiliser muscles involved in the altered movement.'],
@@ -160,17 +175,18 @@
         ['p', 'The segmental pain modulation method proposes an approach based on the correlation between vertebral site, segmental neurological organisation and peripheral territory.'],
         ['p', 'The purpose is to create sensory and functional conditions more favourable to subsequent neuromuscular re-education.'],
         ['p', 'This document is an application proposal based on neuroanatomical and neurophysiological principles, integrated with the professional experience reported in the use of Equistasi®.'],
-        ['warn', 'The specific metameric-dermatomal application scheme, its effectiveness and the frequency of any unwanted reactions require dedicated clinical validation.']]],
+        ['warn', 'The specific metameric-dermatomal application scheme, its effectiveness and the frequency of any unwanted reactions require dedicated clinical validation. The full instructions for use have not been verified in this revision.']]],
     ],
     mechH: 'Hypothesised neurophysiological mechanism', mech: ['Axial and peripheral somatosensory stimulation', 'Modulation of spinal and supraspinal circuits', 'Possible reduction of pain perception'],
     mechNote: 'Conceptual representation of the rationale, not a demonstration of a direct inhibitory effect.',
     bibH: 'Scientific references', bibA: 'Publication', bibB: 'Scientific contribution',
     bib: [
       ['Melzack R., Wall P.D., 1965 – Pain Mechanisms: A New Theory', 'Gate Control theory and spinal modulation of pain.', 'ncbi.nlm.nih.gov', '10.1126/science.150.3699.971'],
-      ['Lee M.W.L. et al., 2008 – An evidence-based approach to human dermatomes', 'Organisation, variability and overlap of dermatomes.', 'PubMed', ''],
-      ['Cruciani A. et al., 2022 – Neurophysiological study on Equistasi® and HFOs', 'Preliminary evidence on the modulation of somatosensory processing.', 'PubMed', '10.3389/fneur.2022.1052989'],
-      ['Buonanno P. et al., 2024 – Potential Role of Focal Microvibration (Equistasi®) in the Management of Chronic Pain', 'Randomised pilot study on 60 patients with chronic pain.', 'PubMed', '10.1007/s40122-023-00562-6'],
+      ['Lee M.W.L. et al., 2008 – An evidence-based approach to human dermatomes', 'Organisation, variability and overlap of dermatomes.', 'PubMed', '10.1002/ca.20636'],
+      ['Cruciani A. et al., 2022 – Neurophysiological study on Equistasi® and HFOs', 'Uncontrolled pilot: HFO changes at 60 minutes; not evidence of segmental analgesia.', 'PubMed', '10.3389/fneur.2022.1052989'],
+      ['Buonanno P. et al., 2024 – Potential Role of Focal Microvibration (Equistasi®) in the Management of Chronic Pain', '60 randomised patients; pain improvements from day 15, not evidence for MSD or immediate analgesia.', 'PubMed', '10.1007/s40122-023-00562-6'],
       ['Nolet P.S. et al., 2021 – Reliability and validity of manual palpation', 'Diagnostic limits and reproducibility of vertebral palpation.', 'PubMed', '10.1186/s12998-021-00384-3'],
+      ['Italian Ministry of Health – Medical device reporting system (updated 22.07.2026)', 'Reference for vigilance.', 'salute.gov.it', ''],
     ],
     back: 'The three pathways',
   };
@@ -186,7 +202,7 @@
       '<div class="card rz"><h3>' + esc(t.mechH) + '</h3><ol class="rz-flow">' + t.mech.map((x, i) => '<li class="' + (i === 0 ? 'eq' : i === t.mech.length - 1 ? 'goal' : '') + '">' + esc(x) + '</li>').join('') + '</ol><p class="small muted" style="margin-top:10px">' + esc(t.mechNote) + '</p></div>' +
       '<div class="card rz"><h3>' + esc(t.bibH) + '</h3><div class="pz-table-wrap"><table class="pz-table rz-bib"><thead><tr><th>' + esc(t.bibA) + '</th><th>' + esc(t.bibB) + '</th></tr></thead><tbody>' +
       t.bib.map(([a, b, src, doi]) => '<tr><th>' + esc(a) + '<br>' + (doi ? '<a class="small" href="https://doi.org/' + doi + '" target="_blank" rel="noopener">DOI: ' + doi + '</a>' : '<small class="muted">' + esc(src) + '</small>') + '</th><td>' + esc(b) + '</td></tr>').join('') + '</tbody></table></div></div>' +
-      '<a class="btn" href="#/pro/percorsi">‹ ' + esc(t.back) + '</a>';
+      '<div class="btn-col"><a class="btn primary" href="#/pdf" data-pdf="docs/Equistasi_Protocollo_MSD_Modulazione_Segmentaria_Dolore.pdf" data-title="' + esc(t.pdfTitle) + '">📄 ' + esc(t.pdf) + '</a><a class="btn" href="#/pro/percorsi">‹ ' + esc(t.back) + '</a></div>';
   }
 
   /* ───────── MTP: testo del PDF «Protocollo MTP» Rev. 0.1 del 06.12.2026 (docs/Equistasi_Protocollo_MTP_Trigger_Point.pdf) ───────── */
@@ -219,7 +235,7 @@
     aT: 'Percorso MSD', aSub: 'Dolore segmentario predominante', a: ['Individuare il territorio doloroso e il segmento di riferimento.', 'Palpazione vertebrale delicata: scegliere il livello.', 'Dispositivo 1 sul livello vertebrale; dispositivo 2 sul dermatomero correlato.', 'Rivalutare: dolore (NRS 0–10), irradiazione, tolleranza al movimento.'],
     mT: 'Percorso MTP', mSub: 'Dolore miofasciale predominante', m: ['Individua: banda muscolare tesa e punto che riproduce il dolore abituale.', 'Stimola: Equistasi® sulla proiezione cutanea del trigger point.', 'Rivaluta: sensibilità dolorosa locale e tolleranza al movimento.'],
     bT: 'Percorso FPF', bSub: 'Disfunzione motoria predominante', b: ['Analizzare il gesto limitato e i compensi.', 'Valutare agonisti, antagonisti, sinergici e stabilizzatori.', 'Applicare sui punti motivati dai test, con il minimo numero di dispositivi.', 'Rieducazione motoria attiva, lenta e controllata.', 'Rivalutare: qualità e ampiezza del movimento.'],
-    q3: 'Dopo MSD o MTP: com’è il dolore?', up: 'Aumenta', upDo: 'Rimuovere subito il dispositivo (nella MSD prima quello vertebrale), sospendere, monitorare. Non riprendere prima di una rivalutazione; se persiste o compaiono disturbi neurologici, valutazione medica.',
+    q3: 'Dopo MSD o MTP: com’è il dolore?', up: 'Aumenta', upDo: 'Rimuovere subito tutti i dispositivi applicati, sospendere, monitorare. Non riprendere prima di una rivalutazione; se persiste o compaiono disturbi neurologici, valutazione medica.',
     same: 'Invariato', sameDo: 'Rivalutare punti e ipotesi; considerare l’altro percorso, altre cause e un approfondimento.',
     down: 'Più tollerabile', downDo: 'Rivalutare il movimento e passare al percorso FPF.',
     end: 'Obiettivo: recupero funzionale, da verificare clinicamente.',
@@ -242,7 +258,7 @@
     aT: 'MSD pathway', aSub: 'Segmental pain predominant', a: ['Identify the painful territory and the reference segment.', 'Gentle vertebral palpation: choose the level.', 'Device 1 on the vertebral level; device 2 on the related dermatome.', 'Reassess: pain (NRS 0–10), radiation, tolerance to movement.'],
     mT: 'MTP pathway', mSub: 'Myofascial pain predominant', m: ['Identify: taut muscle band and the point that reproduces the usual pain.', 'Stimulate: Equistasi® on the skin projection of the trigger point.', 'Reassess: local pain sensitivity and tolerance to movement.'],
     bT: 'FPF pathway', bSub: 'Motor dysfunction predominant', b: ['Analyse the limited movement and the compensations.', 'Assess agonists, antagonists, synergists and stabilisers.', 'Apply on the points justified by the tests, with the minimum number of devices.', 'Active, slow and controlled motor re-education.', 'Reassess: quality and range of movement.'],
-    q3: 'After MSD or MTP: how is the pain?', up: 'Increases', upDo: 'Immediately remove the device (in MSD the vertebral one first), suspend, monitor. Do not resume before reassessment; if it persists or neurological disturbances appear, medical assessment.',
+    q3: 'After MSD or MTP: how is the pain?', up: 'Increases', upDo: 'Immediately remove all the devices applied, suspend, monitor. Do not resume before reassessment; if it persists or neurological disturbances appear, medical assessment.',
     same: 'Unchanged', sameDo: 'Reassess points and hypothesis; consider the other pathway, other causes and further investigation.',
     down: 'More tolerable', downDo: 'Reassess movement and move on to the FPF pathway.',
     end: 'Goal: functional recovery, to be verified clinically.',
