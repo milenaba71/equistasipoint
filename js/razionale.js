@@ -100,7 +100,7 @@
     const t = L();
     app.innerHTML = '<div class="detail-head"><div class="eyebrow">' + esc(t.eyebrow) + '</div><h1>' + esc(t.title) + '</h1>' +
       '<p class="small muted" style="margin:6px 0 0">' + esc(t.lead) + '</p><p class="rz-rev">' + esc(t.rev) + '</p></div>' +
-      (window.EqProVideos && window.EqProVideos.card('pro-fpf') ? '<div class="card rz"><h3>' + (window.LANG === 'en' ? 'Video of the method' : 'Video del metodo') + '</h3><div class="vgrid">' + window.EqProVideos.card('pro-fpf') + '</div></div>' : '') +
+      (window.EqProVideos && window.EqProVideos.card('pro-fpf') ? '<div class="card rz"><h3>' + (window.LANG === 'en' ? 'Videos: method and clinical cases' : 'Video: metodo e casi clinici') + '</h3><div class="vgrid">' + window.EqProVideos.card('pro-fpf') + (window.EqProVideos.card('pro-fpf-spalla') || '') + (window.EqProVideos.card('pro-fpf-ginocchio') || '') + '</div></div>' : '') +
       t.parts.map((s, k) => '<div class="card rz"><div class="eyebrow">' + esc(s.n) + '</div>' + (s.h ? '<h3>' + esc(s.h) + '</h3>' : '') + (s.sub ? '<p class="small muted">' + esc(s.sub) + '</p>' : '') +
         (s.key ? '<p class="rz-key">' + esc(s.key) + '</p>' : '') + (s.blocks ? blocks(s.blocks) : '') +
         (s.steps ? '<ol class="rz-phases">' + s.steps.map(([h, p], i) => '<li><b><span class="rz-num">' + (i + 1) + '</span>' + esc(h) + '</b><p>' + esc(p) + '</p></li>').join('') + '</ol>' : '') +
