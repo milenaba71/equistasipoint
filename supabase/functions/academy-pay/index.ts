@@ -45,8 +45,8 @@ async function grant(s: any): Promise<boolean> {
   if (!uid || s.payment_status !== "paid" || s.metadata?.prodotto !== "academy") return false;
   const { error } = await admin.from("academy_access").upsert({
     user_id: uid, email: s.customer_details?.email || s.customer_email || "", source: "stripe",
-    stripe_session: s.id, amount: s.amount_total, currency: s.currency,
-  }, { onConflict: "user_id", ignoreDuplicates: true });
+    stripe_session: s.id, amount: s.amount_total, currency: s.currency, expires_at: null, note: "", granted_at: new Date().toISOString(),
+  }, { onConflict: "user_id" });
   if (error) throw new Error(error.message);
   await admin.from("academy_checkouts").update({ status: "pagata" }).eq("session_id", s.id);
   return true;
@@ -94,8 +94,8 @@ Deno.serve(async (req) => {
   try { body = await req.json(); } catch { return reply({ error: "json" }, 400, origin); }
 
   try {
-    const { data: has } = await admin.from("academy_access").select("user_id").eq("user_id", user.id).maybeSingle();
-    if (has) return reply({ access: true }, 200, origin);
+    const { data: has } = await admin.from("academy_access").select("expires_at").eq("user_id", user.id).maybeSingle();
+    if (has && (!has.expires_at || new Date(has.expires_at) > new Date())) return reply({ access: true }, 200, origin);
 
     if (body.action === "checkout") {
       const s = await stripe("checkout/sessions", {

@@ -27,7 +27,7 @@ Nella cartella [`elvy/`](elvy/README.md) c'è **Elvy**, l'app per lo sport: test
 - Pagina: `academy/index.html` + `academy/accesso.js` (accesso, registrazione, recupero password, pagamento).
 - Pagamento: funzione Edge `academy-pay` (`supabase/functions/academy-pay`, deploy con verify_jwt = false). Segreti in Supabase → Edge Functions → Secrets: `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID` (il prezzo si cambia da Stripe), `STRIPE_WEBHOOK_SECRET`.
 - Webhook Stripe (consigliato): endpoint `https://lxnntieqcumhjnvfbbgu.supabase.co/functions/v1/academy-pay`, eventi `checkout.session.completed` e `checkout.session.async_payment_succeeded`.
-- Accesso dato a mano: `insert into academy_access (user_id, email, source) select id, email, 'manuale' from auth.users where email = '…';`
+- **Credenziali gratuite (omaggio)**: pagina d'ufficio [`admin/academy.html`](admin/academy.html) (stesso account della pagina Novità, solo chi è in `news_editors`): crea email + password per chi volete, con nota e scadenza facoltativa, rigenera la password, revoca l'accesso. Funzione Edge `academy-admin`. Gli account dell'ufficio vedono sempre il corso.
 - Protocolli per professionisti (FPF, FPF entesi, MSD, MTP, Procedura neurologica): nel bucket `academy` (`docs/…`), non più in `docs/` del sito. I primi quattro hanno in fondo il **QR code** ai video dell'Academy (`#/video/msd|mtp|fpf|fpf-entesi`, elenco in `videos.json` nel bucket); l'area Pro dell'app li apre passando dall'Academy (`academy/#/doc/<file>`). Vedi `tools/protocolli/README.md`.
 - Per modificare le lezioni: scaricare `course.js` dal bucket `academy`, modificarlo e ricaricarlo (Supabase → Storage), **non** rimetterlo nel repository.
 

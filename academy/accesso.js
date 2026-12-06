@@ -1,7 +1,8 @@
 "use strict";
 /* Equistasi Academy · accesso riservato.
    - Account con email e password (Supabase Auth, chiamate REST senza librerie).
-   - Il corso si apre solo dopo il pagamento (Stripe, funzione Edge «academy-pay») o se Equistasi abilita l'utente a mano.
+   - Il corso si apre solo dopo il pagamento (Stripe, funzione Edge «academy-pay») o con un accesso omaggio
+     creato dall'ufficio (admin/academy.html, funzione Edge «academy-admin»).
    - Le lezioni (course.js) e i PDF NON sono nel sito pubblico: stanno nel bucket privato «academy» di Supabase
      e si scaricano con il token dell'utente; le regole del database li danno solo a chi ha accesso. */
 (function () {
@@ -196,8 +197,8 @@
 
   /* ---------- accesso al corso ---------- */
   async function hasAccess() {
-    const rows = await api("/rest/v1/academy_access?select=user_id", { auth: true });
-    return Array.isArray(rows) && rows.length > 0;
+    // pagato, omaggio non scaduto o account dell'ufficio (funzione academy_has_access del database)
+    return (await api("/rest/v1/rpc/academy_has_access", { auth: true, body: {} })) === true;
   }
   let loaded = false;
   async function openCourse() {

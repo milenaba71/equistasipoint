@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Equistasi Academy · Accessi (ufficio)</title>
+  <!-- Pagina per l'ufficio: crea credenziali gratuite (omaggio) per l'Equistasi Academy, le elenca e le revoca.
+       Accesso con l'account Supabase dell'ufficio (stesso della pagina Novità); può usarla solo chi è in news_editors.
+       Le operazioni passano dalla funzione Edge «academy-admin». -->
+  <style>
+    :root { --navy: #23266f; --red: #c8372d; --bg: #f3f5fa; --card: #fff; --txt: #161a33; --muted: #5d6480; --border: #e1e5ef; --ok: #1d7a46; --yellow: #FADC00; }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: var(--bg); color: var(--txt); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    header { background: var(--navy); color: #fff; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    header h1 { font-size: 1.1rem; margin: 0; }
+    header a { color: #fff; }
+    header .who { font-size: .85rem; opacity: .9; }
+    main { max-width: 1100px; margin: 0 auto; padding: 20px 16px 60px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 16px; }
+    h2 { margin: 0 0 6px; font-size: 1.15rem; }
+    .muted { color: var(--muted); font-size: .9rem; }
+    .err { color: var(--red); } .okmsg { color: var(--ok); }
+    label { display: block; font-weight: 600; font-size: .9rem; margin: 12px 0 4px; }
+    input { width: 100%; font: inherit; padding: 9px 11px; border: 1px solid var(--border); border-radius: 10px; background: #fff; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    button { font: inherit; padding: 9px 16px; border: 1px solid var(--border); border-radius: 10px; background: #fff; color: var(--txt); cursor: pointer; }
+    button.primary { background: var(--navy); border-color: var(--navy); color: #fff; }
+    button.danger { color: var(--red); border-color: #f0c9c5; }
+    button.small { padding: 5px 10px; font-size: .85rem; }
+    button:disabled { opacity: .5; cursor: default; }
+    .actions { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
+    .cred { border-left: 4px solid var(--yellow); background: #fffbe0; border-radius: 12px; padding: 12px 14px; margin-top: 14px; }
+    .cred pre { white-space: pre-wrap; font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; margin: 8px 0; background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+    th, td { text-align: left; padding: 9px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+    .badge { display: inline-block; font-size: .78rem; font-weight: 700; border-radius: 99px; padding: 2px 9px; }
+    .b-omaggio { background: #fff3b0; color: #6b5a00; } .b-stripe { background: #e7f6ec; color: var(--ok); } .b-manuale { background: #e8ecff; color: var(--navy); } .b-exp { background: #fdecea; color: var(--red); }
+    .tools { display: flex; gap: 6px; flex-wrap: wrap; }
+    .filter { max-width: 320px; }
+    @media (max-width: 720px) { .row { grid-template-columns: 1fr; } table thead { display: none; } table, tbody, tr, td { display: block; } tr { border-bottom: 1px solid var(--border); padding: 8px 0; } td { border: 0; padding: 3px 0; } }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Equistasi Academy · Accessi</h1>
+  <span class="who" id="who"></span>
+</header>
+<main>
+  <div class="card" id="login">
+    <h2>Accesso ufficio</h2>
+    <p class="muted">Entra con l'account dell'ufficio (lo stesso della pagina <a href="./">Novità</a>, dove c'è anche il recupero della password).</p>
+    <form id="login-f">
+      <label for="em">Email</label><input type="email" id="em" autocomplete="username" required />
+      <label for="pw">Password</label><input type="password" id="pw" autocomplete="current-password" required />
+      <div class="actions"><button class="primary">Entra</button></div>
+      <p id="login-msg" class="err"></p>
+    </form>
+  </div>
+
+  <div id="panel" hidden>
+    <div class="card">
+      <h2>Nuove credenziali gratuite</h2>
+      <p class="muted">Crea un account per l'<a href="../academy/" target="_blank" rel="noopener">Equistasi Academy</a> che entra senza pagare. Se l'email ha già un account, viene solo abilitato (la sua password non cambia).</p>
+      <form id="new-f">
+        <div class="row">
+          <div><label for="n-email">Email della persona</label><input type="email" id="n-email" required /></div>
+          <div><label for="n-pass">Password <span class="muted">(vuota = la crea il sistema)</span></label><input type="text" id="n-pass" minlength="8" autocomplete="off" /></div>
+        </div>
+        <div class="row">
+          <div><label for="n-note">Nota <span class="muted">(es. relatore, partner, prova)</span></label><input type="text" id="n-note" maxlength="200" /></div>
+          <div><label for="n-exp">Scadenza <span class="muted">(vuota = per sempre)</span></label><input type="date" id="n-exp" /></div>
+        </div>
+        <div class="actions"><button class="primary" id="n-go">Crea credenziali</button></div>
+        <p id="n-msg"></p>
+      </form>
+      <div id="cred" class="cred" hidden></div>
+    </div>
+
+    <div class="card">
+      <h2>Chi può entrare</h2>
+      <p class="muted">Gli account dell'ufficio entrano sempre e non sono elencati qui.</p>
+      <input type="search" id="filter" class="filter" placeholder="Cerca per email o nota" />
+      <div id="list" style="margin-top:12px"><p class="muted">Caricamento…</p></div>
+    </div>
+  </div>
+</main>
+<script>
+(function () {
+  var SB = 'https://lxnntieqcumhjnvfbbgu.supabase.co';
+  var KEY = 'sb_publishable_TYFg4ICPgE_FSTCCYPf4Zg_AyvuPXrO';
+  var ACADEMY = 'https://app.equistasi.com/academy/';
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var sess = null, rows = [];
+
+  // ── sessione (solo per questa scheda del browser, come la pagina Novità) ──
+  try { sess = JSON.parse(sessionStorage.getItem('eq-admin') || 'null'); } catch (e) { sess = null; }
+  function saveSess(s) { sess = s; try { if (s) sessionStorage.setItem('eq-admin', JSON.stringify(s)); else sessionStorage.removeItem('eq-admin'); } catch (e) {} }
+  async function auth(grant, body) {
+    var r = await fetch(SB + '/auth/v1/token?grant_type=' + grant, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    var d = await r.json().catch(function () { return {}; });
+    if (!r.ok || !d.access_token) throw new Error(d.error_description || d.msg || 'login');
+    saveSess({ at: d.access_token, rt: d.refresh_token, exp: Date.now() + (d.expires_in || 3600) * 1000, email: (d.user && d.user.email) || '' });
+  }
+  async function token() {
+    if (!sess) throw new Error('auth');
+    if (Date.now() > sess.exp - 60000) await auth('refresh_token', { refresh_token: sess.rt });
+    return sess.at;
+  }
+  async function call(body) {
+    var r = await fetch(SB + '/functions/v1/academy-admin', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + await token(), 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    var d = await r.json().catch(function () { return {}; });
+    if (r.status === 401) { logout(); throw new Error('sessione scaduta, entra di nuovo'); }
+    if (r.status === 403) throw Object.assign(new Error('Questo account non è abilitato.'), { forbidden: true });
+    if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+    return d;
+  }
+
+  function logout() { saveSess(null); $('panel').hidden = true; $('login').hidden = false; $('who').innerHTML = ''; }
+  async function start() {
+    $('login').hidden = true; $('panel').hidden = false;
+    $('who').innerHTML = esc(sess.email) + ' · <a href="./">Novità</a> · <a href="#" id="out">Esci</a>';
+    $('out').onclick = function (e) { e.preventDefault(); logout(); };
+    try { await load(); }
+    catch (err) {
+      if (err.forbidden) $('panel').innerHTML = '<div class="card"><h2>Account non abilitato</h2><p>Questo account non può gestire gli accessi all\'Academy. Possono farlo solo gli account dell\'ufficio.</p></div>';
+      else $('list').innerHTML = '<p class="err">Errore: ' + esc(err.message) + '</p>';
+    }
+  }
+  $('login-f').addEventListener('submit', async function (e) {
+    e.preventDefault(); $('login-msg').textContent = '';
+    try { await auth('password', { email: $('em').value.trim(), password: $('pw').value }); $('pw').value = ''; start(); }
+    catch (err) { $('login-msg').textContent = 'Email o password non corretti.'; }
+  });
+
+  // ── elenco ──
+  var day = function (t) { return t ? new Date(t).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric' }) : ''; };
+  var TYPE = { omaggio: 'Omaggio', stripe: 'Pagato', manuale: 'Manuale' };
+  async function load() { rows = (await call({ action: 'list' })).rows || []; render(); }
+  function render() {
+    var q = $('filter').value.trim().toLowerCase();
+    var list = rows.filter(function (r) { return !q || (r.email + ' ' + r.note).toLowerCase().indexOf(q) >= 0; });
+    if (!list.length) { $('list').innerHTML = '<p class="muted">' + (rows.length ? 'Nessun risultato.' : 'Ancora nessun accesso.') + '</p>'; return; }
+    $('list').innerHTML = '<table><thead><tr><th>Email</th><th>Tipo</th><th>Nota</th><th>Dal</th><th>Scadenza</th><th></th></tr></thead><tbody>' +
+      list.map(function (r) {
+        var expired = r.expires_at && new Date(r.expires_at).getTime() <= Date.now();
+        return '<tr><td><b>' + esc(r.email) + '</b>' + (r.created_by ? '<br><span class="muted">creato da ' + esc(r.created_by) + '</span>' : '') + '</td>' +
+          '<td><span class="badge b-' + esc(r.source) + '">' + esc(TYPE[r.source] || r.source) + '</span>' + (r.amount ? '<br><span class="muted">' + (r.amount / 100).toFixed(2).replace('.', ',') + ' ' + esc((r.currency || '').toUpperCase()) + '</span>' : '') + '</td>' +
+          '<td>' + esc(r.note) + '</td><td>' + day(r.granted_at) + '</td>' +
+          '<td>' + (r.expires_at ? (expired ? '<span class="badge b-exp">Scaduto ' + day(r.expires_at) + '</span>' : day(r.expires_at)) : '<span class="muted">—</span>') + '</td>' +
+          '<td><div class="tools"><button type="button" class="small" data-pw="' + esc(r.user_id) + '">Nuova password</button>' +
+          '<button type="button" class="small danger" data-rv="' + esc(r.user_id) + '">Revoca</button></div></td></tr>';
+      }).join('') + '</tbody></table>';
+  }
+  $('filter').addEventListener('input', render);
+  $('list').addEventListener('click', async function (e) {
+    var pw = e.target.closest('[data-pw]'), rv = e.target.closest('[data-rv]');
+    var r = rows.find(function (x) { return x.user_id === (pw || rv || {}).dataset[pw ? 'pw' : 'rv']; });
+    if (!r) return;
+    var b = pw || rv; b.disabled = true;
+    try {
+      if (pw) {
+        if (!confirm('Creare una nuova password per ' + r.email + '? Quella attuale smette di funzionare.')) return;
+        var d = await call({ action: 'password', user_id: r.user_id });
+        showCred(d.email, d.password, false, 'Nuova password creata.');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        var warn = r.source === 'stripe' ? '\n\nAttenzione: questa persona ha PAGATO il corso.' : '';
+        if (!confirm('Togliere l\'accesso all\'Academy a ' + r.email + '? L\'account resta, ma non vedrà più il corso.' + warn)) return;
+        await call({ action: 'revoke', user_id: r.user_id });
+        await load();
+      }
+    } catch (err) { alert('Errore: ' + err.message); }
+    finally { b.disabled = false; }
+  });
+
+  // ── nuove credenziali ──
+  function message(email, password) {
+    return 'Ciao,\nti abbiamo attivato l\'accesso gratuito all\'Equistasi Academy (percorso Easy Start).\n\n' +
+      'Indirizzo: ' + ACADEMY + '\nEmail: ' + email + '\n' + (password ? 'Password: ' + password + '\n' : 'Password: quella del tuo account Equistasi Academy\n') +
+      '\nSe vuoi, dopo il primo accesso puoi cambiare la password con «Password dimenticata?».\n\nEquistasi';
+  }
+  function showCred(email, password, existing, title) {
+    var txt = message(email, password);
+    $('cred').hidden = false;
+    $('cred').innerHTML = '<b>' + esc(title) + '</b>' +
+      (existing ? '<p class="muted" style="margin:6px 0 0">Questa email aveva già un account: ora è abilitata e usa la sua password attuale.</p>' : '<p class="muted" style="margin:6px 0 0">Copia la password adesso: non sarà più mostrata.</p>') +
+      '<pre id="cred-txt">' + esc(txt) + '</pre><div class="actions"><button type="button" class="primary" id="cred-copy">Copia il messaggio</button>' +
+      '<a href="mailto:' + encodeURIComponent(email) + '?subject=' + encodeURIComponent('Il tuo accesso all\'Equistasi Academy') + '&body=' + encodeURIComponent(txt) + '"><button type="button">Apri nella posta</button></a></div>';
+    $('cred-copy').onclick = function () {
+      (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { $('cred-copy').textContent = 'Copiato ✓'; },
+        function () { var s = getSelection(), rg = document.createRange(); rg.selectNodeContents($('cred-txt')); s.removeAllRanges(); s.addRange(rg); });
+    };
+  }
+  $('new-f').addEventListener('submit', async function (e) {
+    e.preventDefault(); var m = $('n-msg'); m.className = ''; m.textContent = ''; $('n-go').disabled = true;
+    try {
+      var exp = $('n-exp').value ? $('n-exp').value + 'T23:59:59' : '';
+      var d = await call({ action: 'create', email: $('n-email').value.trim(), password: $('n-pass').value.trim(), note: $('n-note').value.trim(), expires_at: exp ? new Date(exp).toISOString() : '' });
+      showCred(d.email, d.password, d.existing, d.existing ? 'Accesso gratuito attivato.' : 'Credenziali create.');
+      $('new-f').reset(); await load();
+    } catch (err) { m.className = 'err'; m.textContent = 'Errore: ' + err.message; }
+    finally { $('n-go').disabled = false; }
+  });
+
+  if (sess) start();
+})();
+</script>
+</body>
+</html>

@@ -269,7 +269,7 @@
   function logout() { saveSess(null); $('panel').hidden = true; $('login').hidden = false; $('who').innerHTML = ''; }
   async function start() {
     $('login').hidden = true; $('panel').hidden = false;
-    $('who').innerHTML = esc(sess.email) + ' · <a href="#" id="out" style="color:#fff">Esci</a>';
+    $('who').innerHTML = esc(sess.email) + ' · <a href="academy.html" style="color:#fff">Accessi Academy</a> · <a href="#" id="out" style="color:#fff">Esci</a>';
     $('out').onclick = function (e) { e.preventDefault(); logout(); };
     var ok = await api('/rest/v1/rpc/is_news_editor', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(function () { return false; });
     if (!ok) { $('panel').innerHTML = '<div class="card"><h2 style="margin-top:0">Account non abilitato</h2><p>Questo account non può gestire le novità. Chiedi di essere aggiunto all\'elenco dell\'ufficio.</p></div>'; return; }

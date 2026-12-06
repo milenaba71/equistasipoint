@@ -2,7 +2,7 @@
 -- Le lezioni (course.js) e i PDF NON sono più nel repository pubblico: stanno nel bucket privato «academy»
 -- e si scaricano solo con un utente che ha una riga in academy_access.
 -- Pagamento: funzione Edge «academy-pay» (supabase/functions/academy-pay).
--- Accesso dato a mano (omaggio, bonifico):
+-- Accesso dato a mano (omaggio, bonifico): meglio dalla pagina admin/academy.html; in SQL:
 --   insert into public.academy_access (user_id, email, source)
 --   select id, email, 'manuale' from auth.users where email = 'nome@esempio.it'
 --   on conflict (user_id) do nothing;
