@@ -21,6 +21,16 @@ Mappe basate su Travell, Simons & Simons, *Myofascial Pain and Dysfunction: The 
 ## Elvy (sport)
 Nella cartella [`elvy/`](elvy/README.md) c'è **Elvy**, l'app per lo sport: test di equilibrio, salti, corsa, core, reazione e mobilità con l'accelerometro del telefono, con e senza Elvy. Si apre su `/elvy/`.
 
+## Academy (area a pagamento)
+`/academy/` è riservata: si entra con **email e password** (Supabase Auth) e il corso si apre solo **dopo il pagamento** (Stripe Checkout, una tantum).
+- Le lezioni (`course.js`) e i PDF **non sono nel repository**: stanno nel bucket privato `academy` di Supabase e le regole del database li danno solo a chi ha una riga in `academy_access` (migrazione `20261206120000_academy_accesso.sql`).
+- Pagina: `academy/index.html` + `academy/accesso.js` (accesso, registrazione, recupero password, pagamento).
+- Pagamento: funzione Edge `academy-pay` (`supabase/functions/academy-pay`, deploy con verify_jwt = false). Segreti in Supabase → Edge Functions → Secrets: `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID` (il prezzo si cambia da Stripe), `STRIPE_WEBHOOK_SECRET`.
+- Webhook Stripe (consigliato): endpoint `https://lxnntieqcumhjnvfbbgu.supabase.co/functions/v1/academy-pay`, eventi `checkout.session.completed` e `checkout.session.async_payment_succeeded`.
+- **Credenziali gratuite (omaggio)**: pagina d'ufficio [`admin/academy.html`](admin/academy.html) (stesso account della pagina Novità, solo chi è in `news_editors`): crea email + password per chi volete, con nota e scadenza facoltativa, rigenera la password, revoca l'accesso. Funzione Edge `academy-admin`. Gli account dell'ufficio vedono sempre il corso.
+- Protocolli per professionisti (FPF, FPF entesi, MSD, MTP, Procedura neurologica): nel bucket `academy` (`docs/…`), non più in `docs/` del sito. I primi quattro hanno in fondo il **QR code** ai video dell'Academy (`#/video/msd|mtp|fpf|fpf-entesi`, elenco in `videos.json` nel bucket); l'area Pro dell'app li apre passando dall'Academy (`academy/#/doc/<file>`). Vedi `tools/protocolli/README.md`.
+- Per modificare le lezioni: scaricare `course.js` dal bucket `academy`, modificarlo e ricaricarlo (Supabase → Storage), **non** rimetterlo nel repository.
+
 ## Struttura
 | File | Contenuto |
 |---|---|
