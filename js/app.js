@@ -853,11 +853,24 @@
       ev.preventDefault();
       // nell'app per iPhone/Android i file sono nel telefono: l'Academy si apre dal sito, nel browser interno
       const C = window.Capacitor;
-      if (C && C.isNativePlatform && C.isNativePlatform()) {
-        const url = 'https://app.equistasi.com/academy/#/doc/' + doc[1];
-        const B = C.Plugins && C.Plugins.Browser;
+      const native = !!(C && C.isNativePlatform && C.isNativePlatform());
+      const open = (url) => {
+        const B = native && C.Plugins && C.Plugins.Browser;
         if (B) B.open({ url, toolbarColor: '#29235C' }).catch(() => { location.href = url; }); else location.href = url;
-      } else location.href = 'academy/#/doc/' + doc[1];
+      };
+      const academy = () => open(native ? 'https://app.equistasi.com/academy/#/doc/' + doc[1] : 'academy/#/doc/' + doc[1]);
+      // Noleggio Prof: PDF gratis, senza account Academy (il server controlla dispositivo e telefono abbinato)
+      const serial = store.get('tp-serial', '');
+      if (!(window.EqPro && window.EqPro.isPro() && serial && cfg.supabaseUrl && cfg.pointKey)) { academy(); return; }
+      // finestra aperta subito (dentro il clic), così Safari non la blocca; poi riceve l'indirizzo del PDF
+      const w = native ? null : window.open('', '_blank');
+      fetch(cfg.supabaseUrl.replace(/\/$/, '') + '/functions/v1/academy-doc', {
+        method: 'POST', headers: { apikey: cfg.pointKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ serial, phone: phoneId(), file: doc[1] }), cache: 'no-store',
+      }).then((r) => (r.ok ? r.json() : null)).then((d) => {
+        if (!(d && d.url)) throw new Error('no');
+        if (w) w.location.href = d.url; else open(d.url);
+      }).catch(() => { if (w) w.close(); academy(); });
       return;
     }
     try { sessionStorage.setItem('tp-pdf', JSON.stringify({ url: a.dataset.pdf, title: a.dataset.title || T('Protocollo') })); } catch (e) { /* storage non disponibile */ }
