@@ -232,7 +232,7 @@
       t.bib.map(([a, b, src, url]) => '<tr><th>' + esc(a) + '<br><a class="small" href="' + url + '" target="_blank" rel="noopener">' + esc(t.src) + '</a></th><td>' + esc(b) + '</td></tr>').join('') + '</tbody></table></div><p class="small muted" style="margin-top:10px">' + esc(t.foot) + '</p></div>' +
       '<div class="btn-col"><a class="btn primary" href="#/pdf" data-pdf="docs/Equistasi_FPF_Razionale_Muscolo_Tendine_Entesi.pdf" data-title="' + esc(t.pdfTitle) + '">📄 ' + esc(t.pdf) + '</a><a class="btn" href="#/pro/razionale">‹ ' + esc(t.back) + '</a></div>';
   }
-  const entesiCard = () => { const t = en() ? ENT_EN : ENT_IT; return '<a class="card vpromo" href="#/pro/entesi"><span><b>' + esc(t.cardT) + '</b><br><span class="small muted">' + esc(t.cardS) + '</span></span><span class="chev" aria-hidden="true">›</span></a>'; };
+  const entesiCard = () => { const t = en() ? ENT_EN : ENT_IT; return '<a class="card vpromo vpromo-noico" href="#/pro/entesi"><span><b>' + esc(t.cardT) + '</b><br><span class="small muted">' + esc(t.cardS) + '</span></span><span class="chev" aria-hidden="true">›</span></a>'; };
 
   /* ───────── I tre percorsi: diagramma di flusso e differenze ───────── */
   const HUB_IT = {
@@ -284,14 +284,16 @@
   const H = () => (en() ? HUB_EN : HUB_IT);
   function renderHub(app) {
     const t = H();
-    const pcard = (href, a, b) => '<a class="card vpromo" href="' + href + '"><span><b>' + esc(a) + '</b><br><span class="small muted">' + esc(b) + '</span></span><span class="chev" aria-hidden="true">›</span></a>';
+    const pcard = (href, k, a, b) => { const i = a.indexOf(' – '); const name = i > 0 ? a.slice(i + 3) : a;
+      return '<a class="card tp3-card tp3-' + k + '" href="' + href + '"><span class="tp3-img"><img src="img/percorso-' + k + '.jpg" alt="" /><i>' + k.toUpperCase() + '</i></span>' +
+        '<span class="tp3-txt"><b>' + esc(name) + '</b><span class="small muted">' + esc(b) + '</span><em>' + esc(t.open) + ' ›</em></span></a>'; };
     const q = (title, sub) => '<div class="fl-q"><b>' + esc(title) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</div>';
     const arrow = (lab, cls) => '<div class="fl-a' + (cls ? ' ' + cls : '') + '">' + (lab ? '<i>' + esc(lab) + '</i>' : '') + '<span aria-hidden="true">↓</span></div>';
     const cond = (lab, pre) => '<div class="fl-cond">' + (pre ? '<em>' + esc(pre) + '</em>' : '') + '<i>' + esc(lab) + '</i><span aria-hidden="true">↓</span></div>';
     const path = (cls, title, sub, steps, href) => '<div class="fl-path ' + cls + '"><b>' + esc(title) + '</b><span class="small">' + esc(sub) + '</span><ol>' + steps.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ol><a class="btn" href="' + href + '">' + esc(t.open) + ' ›</a></div>';
     app.innerHTML = '<div class="detail-head"><div class="eyebrow">' + esc(t.eyebrow) + '</div><h1>' + esc(t.title) + '</h1>' +
       '<p class="small muted" style="margin:6px 0 0">' + esc(t.lead) + '</p><p class="rz-rev">' + esc(t.rev) + '</p></div>' +
-      pcard('#/pro/msd', t.msdT, t.msdS) + pcard('#/pro/mtp', t.mtpT, t.mtpS) + pcard('#/pro/razionale', t.fpfT, t.fpfS) +
+      '<div class="tp3-grid">' + pcard('#/pro/msd', 'msd', t.msdT, t.msdS) + pcard('#/pro/mtp', 'mtp', t.mtpT, t.mtpS) + pcard('#/pro/razionale', 'fpf', t.fpfT, t.fpfS) + '</div>' +
       '<div class="card rz"><h3>' + esc(t.flowH) + '</h3><p class="small muted">' + esc(t.flowP) + '</p><div class="fl" role="img" aria-label="' + esc(t.flowH) + '">' +
       '<div class="fl-box start">' + esc(t.start) + '</div>' + arrow() + q(t.q1, t.q1sub) +
       '<div class="fl-side"><i>' + esc(t.yes) + '</i><div class="fl-box stop">' + esc(t.stop) + '</div></div>' +

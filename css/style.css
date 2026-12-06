@@ -208,6 +208,7 @@ main { max-width: 980px; margin: 0 auto; padding: 16px 16px 48px; outline: none;
 .player.portrait { aspect-ratio: 9 / 16; width: min(100%, calc(78vh * 9 / 16)); margin: 0 auto; }
 .player iframe, .player video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .vpromo { display: grid; grid-template-columns: 48px 1fr auto; gap: 12px; align-items: center; text-decoration: none; }
+.vpromo.vpromo-noico { grid-template-columns: 1fr auto; }
 .vpromo-ico { width: 48px; height: 48px; border-radius: 14px; background: var(--navy); display: grid; place-items: center; }
 ul.flags { margin: 0; padding-left: 20px; }
 ul.flags li { margin-bottom: 4px; }
@@ -1357,3 +1358,18 @@ body.popup-open { overflow: hidden; }
 .fl-cond em { font-style: normal; font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; }
 .fl-cond i { font-style: normal; font-weight: 700; font-size: .82rem; background: #29235C; color: #fff; border-radius: 12px; padding: 4px 12px; line-height: 1.35; }
 .rz-cmp thead th:nth-child(3) { color: #c8372d; }
+
+/* I tre percorsi: schede con immagine */
+.tp3-grid { display: grid; gap: 14px; margin-bottom: 14px; }
+@media (min-width: 760px) { .tp3-grid { grid-template-columns: repeat(3, 1fr); } }
+.tp3-card { display: flex; flex-direction: column; padding: 0; margin: 0; overflow: hidden; text-decoration: none; color: inherit; border-top: 4px solid var(--tp3); }
+.tp3-card.tp3-msd { --tp3: #488cc5; } .tp3-card.tp3-mtp { --tp3: #c8372d; } .tp3-card.tp3-fpf { --tp3: #e0be00; }
+.tp3-img { position: relative; display: block; aspect-ratio: 640 / 246; background: var(--chip); }
+.tp3-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tp3-img i { position: absolute; left: 12px; bottom: 12px; font-style: normal; font-weight: 800; letter-spacing: .06em; font-size: 14px; padding: 4px 12px; border-radius: 999px; background: var(--tp3); color: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
+.tp3-card.tp3-fpf .tp3-img i { color: #23266f; }
+.tp3-txt { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px 16px; flex: 1; }
+.tp3-txt b { font-size: 17px; line-height: 1.25; }
+.tp3-txt em { font-style: normal; font-weight: 700; font-size: 14px; color: var(--navy-2); margin-top: auto; padding-top: 8px; }
+:root[data-theme="dark"] .tp3-txt em { color: #c9ceff; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tp3-txt em { color: #c9ceff; } }
