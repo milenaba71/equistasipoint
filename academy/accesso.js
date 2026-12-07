@@ -326,14 +326,70 @@
     const d = await api("/storage/v1/object/sign/academy/" + path, { auth: true, body: { expiresIn: 600 } });
     return SB + "/storage/v1" + (d.signedURL || d.signedUrl);
   }
-  document.addEventListener("click", async (e) => {
+  /* Visore PDF dentro la pagina: si chiude con «Chiudi» e si resta nell'Academy
+     (prima il PDF apriva un'altra pagina, e dall'app o dal telefono non si tornava indietro). */
+  let pdfjsP = null;
+  function loadPdfJs() {
+    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    if (pdfjsP) return pdfjsP;
+    const base = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
+    pdfjsP = new Promise((ok, ko) => {
+      const sc = document.createElement("script"); sc.src = base + "pdf.min.js";
+      sc.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = base + "pdf.worker.min.js"; ok(window.pdfjsLib); };
+      sc.onerror = () => { pdfjsP = null; ko(new Error("pdf.js")); };
+      document.head.append(sc);
+    });
+    return pdfjsP;
+  }
+  function pdfTitle(path) {
+    return path.replace(/^.*\//, "").replace(/\.pdf$/, "").replace(/^Equistasi[_-]/, "").replace(/[_-]+/g, " ");
+  }
+  let viewerOpen = null;
+  async function viewPdf(path, title, onClose) {
+    if (viewerOpen) viewerOpen();
+    const ov = el("div", undefined, "pdfv"); ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
+    const bar = el("div", undefined, "pdfv-bar");
+    const close = el("button", "✕ Chiudi", "pdfv-btn primary"); close.type = "button";
+    const dl = el("a", "Scarica", "pdfv-btn"); dl.hidden = true;
+    bar.append(close, el("b", title || pdfTitle(path), "pdfv-t"), dl);
+    const pages = el("div", undefined, "pdfv-pages"); pages.append(el("p", "Caricamento del PDF…", "pdfv-msg"));
+    ov.append(bar, pages); document.body.append(ov);
+    const prevOverflow = document.body.style.overflow; document.body.style.overflow = "hidden";
+    let alive = true;
+    const shut = () => { if (!alive) return; alive = false; viewerOpen = null; ov.remove(); document.body.style.overflow = prevOverflow; document.removeEventListener("keydown", esc); if (onClose) onClose(); };
+    const esc = (e) => { if (e.key === "Escape") shut(); };
+    viewerOpen = shut; close.onclick = shut; document.addEventListener("keydown", esc); close.focus();
+    let url;
+    try { url = await signed(path); }
+    catch (err) { pages.replaceChildren(el("p", "Impossibile aprire il PDF: " + italian(err), "pdfv-msg")); return; }
+    if (!alive) return;
+    dl.href = url + (url.includes("?") ? "&" : "?") + "download=" + encodeURIComponent(path.replace(/^.*\//, "")); dl.hidden = false;
+    try {
+      const lib = await loadPdfJs();
+      const pdf = await lib.getDocument({ url }).promise;
+      if (!alive) return;
+      pages.replaceChildren();
+      const width = Math.min(pages.clientWidth - 16 || 360, 900), ratio = Math.min(window.devicePixelRatio || 1, 2);
+      for (let n = 1; n <= pdf.numPages && alive; n++) {
+        const page = await pdf.getPage(n);
+        const vp = page.getViewport({ scale: (width / page.getViewport({ scale: 1 }).width) * ratio });
+        const c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height; c.className = "pdfv-page";
+        pages.append(c);
+        await page.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
+      }
+    } catch (err) {
+      // se pdf.js non si carica, il PDF si mostra nel riquadro del browser (sempre con «Chiudi» sopra)
+      if (alive) { const f = el("iframe", undefined, "pdfv-frame"); f.src = url; f.title = title || "PDF"; pages.replaceChildren(f); }
+    }
+  }
+  document.addEventListener("click", (e) => {
     const a = e.target.closest && e.target.closest("a[href]");
+    if (a && a.classList.contains("pdfv-btn")) return; // «Scarica» del visore
     const path = a && pdfPath(a.getAttribute("href"));
     if (!path) return;
     e.preventDefault();
-    const w = window.open("", "_blank");
-    try { const url = await signed(path); if (w) w.location.href = url; else location.href = url; }
-    catch (err) { if (w) w.close(); alert("Impossibile aprire il PDF: " + italian(err)); }
+    const t = a.querySelector("b");
+    viewPdf(path, a.id === "dl" ? (INFO.name + " · corso completo") : t ? t.textContent : "");
   });
 
   /* Pagine aggiuntive dopo l'accesso:
@@ -351,9 +407,8 @@
     if (!v && !d) return;
     const c = $("content");
     if (d) {
-      c.replaceChildren(el("p", "Apertura del protocollo…", "muted"));
-      try { location.replace(await signed("docs/" + d[1])); }
-      catch (err) { c.replaceChildren(el("h2", "Protocollo non disponibile"), el("p", italian(err), "muted")); }
+      // il visore si apre sopra il corso; «Chiudi» riporta al percorso
+      viewPdf("docs/" + d[1], "", () => { if (location.hash === d[0]) location.hash = "#/"; });
       return;
     }
     const list = await loadVideos(), p = list[v[1]];
