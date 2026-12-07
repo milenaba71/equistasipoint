@@ -666,6 +666,8 @@
       url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/47bfe669-4853-4724-932e-c46c010c6868.mp4', thumb: 'img/video-msd-ginocchio.jpg', link: '#/pro/msd' },
     { id: 'pro-fpf-spalla', group: 'casi', title: 'Protocollo FPF – Caso clinico: dolore alla spalla', title_en: 'FPF protocol – Clinical case: shoulder pain', cat: 'pro', order: 6,
       url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/a36d923c-5ced-43e0-a574-cf3a611e8687.mp4', thumb: 'img/video-fpf-spalla.jpg', link: '#/pro/razionale' },
+    { id: 'pro-msd-spalla', group: 'casi', title: 'Protocollo MSD – Caso clinico: dolore alla spalla', title_en: 'MSD protocol – Clinical case: shoulder pain', cat: 'pro', order: 7,
+      url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/4b186432-5445-4421-a80c-c3dc90bc1236.mp4', thumb: 'img/video-msd-spalla.jpg', link: '#/pro/msd' },
   ];
   const isProUser = () => !!(window.EqPro && window.EqPro.isPro());
   const proVideos = () => (isProUser() ? PRO_VIDEOS.map((v) => Object.assign({}, v, { title: (window.LANG === 'en' && v.title_en) || v.title })) : []);
