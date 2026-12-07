@@ -884,15 +884,16 @@
       // Noleggio Prof: PDF gratis, senza account Academy (il server controlla dispositivo e telefono abbinato)
       const serial = store.get('tp-serial', '');
       if (!(window.EqPro && window.EqPro.isPro() && serial && cfg.supabaseUrl && cfg.pointKey)) { academy(); return; }
-      // finestra aperta subito (dentro il clic), così Safari non la blocca; poi riceve l'indirizzo del PDF
-      const w = native ? null : window.open('', '_blank');
+      // il PDF si apre nel visore dell'app (#/pdf, con «Torna indietro»): niente finestre da cui non si torna
+      const title = a.dataset.title || T('Protocollo');
       fetch(cfg.supabaseUrl.replace(/\/$/, '') + '/functions/v1/academy-doc', {
         method: 'POST', headers: { apikey: cfg.pointKey, 'Content-Type': 'application/json' },
         body: JSON.stringify({ serial, phone: phoneId(), file: doc[1] }), cache: 'no-store',
       }).then((r) => (r.ok ? r.json() : null)).then((d) => {
         if (!(d && d.url)) throw new Error('no');
-        if (w) w.location.href = d.url; else open(d.url);
-      }).catch(() => { if (w) w.close(); academy(); });
+        try { sessionStorage.setItem('tp-pdf', JSON.stringify({ url: d.url, title })); } catch (e) { open(d.url); return; }
+        location.hash = '#/pdf';
+      }).catch(() => academy());
       return;
     }
     try { sessionStorage.setItem('tp-pdf', JSON.stringify({ url: a.dataset.pdf, title: a.dataset.title || T('Protocollo') })); } catch (e) { /* storage non disponibile */ }
