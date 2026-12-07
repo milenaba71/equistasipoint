@@ -228,6 +228,8 @@
       el("p", "Hai il Noleggio Prof? L’Academy è inclusa: aprila dall’app Equistasi Point, nella sezione Strumenti per il professionista, con questo account.", "gate-msg"),
       el("hr"), account(),
     ]);
+    // anche dalla pagina di pagamento si vedono entrambi i corsi (es. chi ha già l'altro)
+    coursesPanel(false).then((p) => { const c = gate.querySelector(".gate-card"); if (c) { p.classList.add("in-gate"); c.insertBefore(p, c.lastElementChild.previousElementSibling); } }).catch(() => {});
   }
   function row() { const r = el("div", undefined, "gate-row"); Array.from(arguments).forEach((x) => r.append(x)); return r; }
   function account() {
@@ -245,6 +247,46 @@
     // pagato, omaggio non scaduto o account dell'ufficio (funzione academy_has_access del database)
     return (await api("/rest/v1/rpc/academy_course_access", { auth: true, body: { p_course: COURSE } })) === true;
   }
+  /* ---------- pannello «I tuoi corsi»: i due corsi dell'Academy, con stato e avanzamento ---------- */
+  const ROOT = COURSE === "neuro" ? "../" : "./";
+  const ALL = [
+    { id: "easy", name: "Easy Start", sub: "Percorso base · 15 moduli", href: ROOT, key: "eq-academy-easy-start-v5", n: 15 },
+    { id: "neuro", name: "Neuroriabilitazione", sub: "Protocollo MRS · 10 moduli", href: ROOT + "neuro/", key: "eq-academy-neuro-v1", n: 10 },
+  ];
+  const accessCache = {};
+  async function courseAccess(id) {
+    if (!(id in accessCache)) {
+      try { accessCache[id] = (await api("/rest/v1/rpc/academy_course_access", { auth: true, body: { p_course: id } })) === true; }
+      catch (e) { accessCache[id] = null; }
+    }
+    return accessCache[id];
+  }
+  function progressOf(c) {
+    try { const d = JSON.parse(localStorage.getItem(c.key)); return d && Array.isArray(d.done) ? Math.min(d.done.length, c.n) : 0; } catch (e) { return 0; }
+  }
+  async function coursesPanel(here) {
+    const box = el("div", undefined, "crs-box");
+    box.append(el("div", here === false ? "Corsi dell’Academy" : "I tuoi corsi", "eyebrow"));
+    const list = el("div", undefined, "crs-list"); box.append(list);
+    for (const c of ALL) {
+      const cur = c.id === COURSE;
+      const ok = cur && here !== undefined ? here : await courseAccess(c.id);
+      const a = el("a", undefined, "crs" + (cur ? " cur" : "") + (ok ? " ok" : " lock"));
+      a.href = c.href; if (cur) a.setAttribute("aria-current", "page");
+      const done = progressOf(c);
+      const st = ok === false ? (cur ? "Da sbloccare · 59 €" : "Da sbloccare · 59 € · vedi il corso") : cur ? (done ? done + "/" + c.n + " moduli · stai seguendo" : "Stai seguendo") : (done ? done + "/" + c.n + " moduli" : "Accesso attivo · apri");
+      const txt = el("span", undefined, "crs-t");
+      txt.append(el("b", c.name), el("small", c.sub), el("span", st, "crs-st"));
+      if (ok && done) { const bar = el("span", undefined, "crs-bar"); const f = el("i"); f.style.width = Math.round(done / c.n * 100) + "%"; bar.append(f); txt.append(bar); }
+      a.append(el("span", ok === false ? "🔒" : cur ? "●" : "→", "crs-ic"), txt);
+      list.append(a);
+    }
+    return box;
+  }
+  async function fillCourses() {
+    const slot = $("courses"); if (!slot) return;
+    try { slot.replaceChildren(await coursesPanel(true)); } catch (e) { /* il pannello non è indispensabile */ }
+  }
   let loaded = false;
   async function openCourse() {
     if (loaded) return;
@@ -256,6 +298,7 @@
     s.src = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
     await new Promise((ok, ko) => { s.onload = ok; s.onerror = () => ko(new Error("Errore nel caricamento del corso.")); document.body.append(s); });
     loaded = true; gate.hidden = true; $("course").hidden = false;
+    fillCourses();
     if ($("dl")) $("dl").hidden = false; // PDF del corso completo (bucket privato, link firmato al clic)
     // pagina chiesta prima dell'accesso o del pagamento (es. QR code di un PDF)
     let back = ""; try { back = sessionStorage.getItem("academy-hash") || ""; sessionStorage.removeItem("academy-hash"); } catch (e) { back = ""; }

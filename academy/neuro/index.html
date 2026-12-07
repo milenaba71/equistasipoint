@@ -222,7 +222,21 @@
     .dl { display: flex; gap: 10px; align-items: center; text-decoration: none; background: var(--yellow); color: var(--indigo); border-radius: 14px; padding: 10px 12px; margin: 0 0 14px; }
     .dl b { display: block; font-size: 14px; } .dl small { display: block; font-size: 12px; opacity: .8; }
     .dl-ic { flex: none; font-size: 11px; font-weight: 800; background: var(--indigo); color: #fff; border-radius: 8px; padding: 6px 7px; }
-    .alt-course { background: var(--chip); color: var(--txt); }
+    .crs-box { margin: 0 0 14px; }
+    .crs-list { display: grid; gap: 8px; margin-top: 8px; }
+    .crs { display: flex; gap: 10px; align-items: flex-start; text-decoration: none; color: var(--txt); background: var(--chip); border: 2px solid transparent; border-radius: 14px; padding: 10px 12px; }
+    .crs.cur { border-color: var(--indigo); background: var(--card); }
+    @media (prefers-color-scheme: dark) { .crs.cur { border-color: var(--yellow); } }
+    .crs.lock { opacity: .8; }
+    .crs-ic { flex: none; width: 22px; text-align: center; font-weight: 800; color: var(--indigo); }
+    @media (prefers-color-scheme: dark) { .crs-ic { color: var(--yellow); } }
+    .crs-t { display: grid; gap: 1px; min-width: 0; flex: 1; }
+    .crs-t b { font-size: 14px; color: var(--head); } .crs-t small { font-size: 12px; color: var(--muted); }
+    .crs-st { font-size: 12px; font-weight: 700; color: var(--blue, #1D71B8); margin-top: 2px; }
+    .crs.lock .crs-st { color: var(--muted); }
+    .crs-bar { display: block; height: 5px; background: var(--border); border-radius: 99px; margin-top: 5px; overflow: hidden; }
+    .crs-bar i { display: block; height: 100%; background: var(--yellow); }
+    .crs-box.in-gate { margin: 16px 0 0; }
     .nfig { margin: 14px 0; }
     .nfig img { display: block; width: 100%; height: auto; border-radius: 14px; background: #fff; border: 1px solid var(--border); }
     .nfig figcaption { font-size: 12.5px; color: var(--muted, #666); margin-top: 6px; }
@@ -263,11 +277,11 @@
     <div id="course" hidden>
     <div class="layout">
       <aside class="panel">
+        <div id="courses"></div>
         <a id="dl" class="dl" href="../docs/Equistasi-Academy-Neuroriabilitazione-corso-completo.pdf" hidden>
           <span class="dl-ic" aria-hidden="true">PDF</span><span><b>Scarica il corso completo</b><small>Tutti i moduli, con illustrazioni e soluzioni</small></span>
         </a>
-        <a class="dl alt-course" href="../"><span class="dl-ic" aria-hidden="true">EASY</span><span><b>Corso Easy Start</b><small>Il percorso base dell’Academy</small></span></a>
-        <div class="eyebrow">I tuoi moduli</div>
+        <div class="eyebrow">Moduli del corso</div>
         <nav id="nav" class="nav" aria-label="Moduli formativi"></nav>
       </aside>
       <section id="content" class="panel content" aria-live="polite"></section>
