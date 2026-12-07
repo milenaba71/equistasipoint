@@ -660,7 +660,7 @@
       url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/98289a59-7d6a-4d07-adf5-2afa1a89ce0b.mp4', thumb: 'img/video-fpf.jpg', link: '#/pro/razionale' },
     { id: 'pro-mtp', group: 'proto', title: 'Protocollo MTP – Modulazione dei trigger point miofasciali', title_en: 'MTP protocol – Myofascial trigger point modulation', cat: 'pro', order: 3,
       url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/f84cd52d-eea1-4562-88ec-9b32f3353482.mp4', thumb: 'img/video-mtp.jpg', link: '#/pro/mtp' },
-    { id: 'pro-mrs', group: 'proto', title: 'Protocollo MRS – Muscolo spastico: ventre o tendine?', title_en: 'MRS protocol – Spastic muscle: belly or tendon?', cat: 'pro', order: 3.5,
+    { id: 'pro-mrs', group: 'neuro', title: 'Protocollo MRS – Muscolo spastico: ventre o tendine?', title_en: 'MRS protocol – Spastic muscle: belly or tendon?', cat: 'pro', order: 3.5,
       url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/6fdd4c72-76cd-443a-b239-af17dcaab847.mp4', thumb: 'img/video-mrs.jpg' },
     { id: 'pro-fpf-ginocchio', group: 'casi', title: 'Protocollo FPF – Caso clinico: dolore al ginocchio', title_en: 'FPF protocol – Clinical case: knee pain', cat: 'pro', order: 4,
       url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/59a91765-38c2-46d2-b1f1-ee3c664c8919.mp4', thumb: 'img/video-fpf-ginocchio.jpg', link: '#/pro/entesi' },
@@ -716,7 +716,7 @@
     const grp = (k, title) => { const l = pv.filter((v) => v.group === k); return l.length ? '<div class="card"><h3>' + title + '</h3><div class="vgrid">' + l.map((v) => vcard(v)).join('') + '</div></div>' : ''; };
     app.innerHTML = '<div class="detail-head"><div class="eyebrow">' + T('Area professionisti') + '</div><h1>' + T('Video per professionisti') + '</h1>' +
       '<p class="muted small" style="margin:4px 0 14px">' + T('Riservati ai dispositivi Equistasi a noleggio professionale.') + '</p></div>' +
-      (pv.length ? academyCard() + grp('proto', T('Protocolli')) + grp('casi', T('Casi clinici')) : '<div class="card"><p class="muted small" style="margin:0">' + T('Sezione riservata ai professionisti.') + '</p></div>') +
+      (pv.length ? academyCard() + grp('proto', T('Protocolli')) + grp('neuro', T('Protocolli neurologici')) + grp('casi', T('Casi clinici')) : '<div class="card"><p class="muted small" style="margin:0">' + T('Sezione riservata ai professionisti.') + '</p></div>') +
       '<a class="btn" href="#/pro">‹ ' + T('Strumenti per il professionista') + '</a>';
   }
 
