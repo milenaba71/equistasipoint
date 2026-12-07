@@ -3,11 +3,13 @@
 //   STRIPE_SECRET_KEY      chiave segreta Stripe (sk_live_… / sk_test_…)
 //   STRIPE_PRICE_ID        (facoltativo) prezzo (price_…) o prodotto (prod_…) del corso. Se manca vale PRODUCT qui sotto:
 //                          si usa il prezzo predefinito del prodotto, quindi il prezzo si cambia da Stripe, non dal codice
+//   STRIPE_PRICE_ID_NEURO  (facoltativo) prezzo o prodotto del corso Neuroriabilitazione. Se manca: 59 € indicati qui sotto
 //   STRIPE_WEBHOOK_SECRET  (consigliato) segreto del webhook (whsec_…) per l'evento checkout.session.completed
-// Azioni (POST JSON, con il token dell'utente in Authorization):
-//   {action:"checkout"}  → {url}   pagina di pagamento Stripe
-//   {action:"confirm", session_id?} → {access}  controlla su Stripe i pagamenti dell'utente e sblocca l'accesso
-//   {action:"prof", serial, phone} → {access}  Noleggio Prof: Academy inclusa (30 giorni, si rinnova da solo)
+// Corsi: "easy" (Easy Start, predefinito) e "neuro" (Neuroriabilitazione · Protocollo MRS), ognuno con il suo accesso.
+// Azioni (POST JSON, con il token dell'utente in Authorization; course facoltativo, predefinito "easy"):
+//   {action:"checkout", course?}  → {url}   pagina di pagamento Stripe
+//   {action:"confirm", course?, session_id?} → {access}  controlla su Stripe i pagamenti dell'utente e sblocca l'accesso
+//   {action:"prof", serial, phone, course?} → {access}  Noleggio Prof: tutti i corsi inclusi (30 giorni, si rinnovano da soli)
 // Webhook Stripe: POST con l'intestazione stripe-signature (senza token utente).
 // Deploy con verify_jwt = false: l'utente è verificato qui dentro.
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -18,7 +20,12 @@ const STRIPE = "https://api.stripe.com/v1/";
 const env = (k: string) => Deno.env.get(k) || "";
 // Prodotto Stripe «Equistasi Academy – Easy Start» (59 €, modalità test)
 const PRODUCT = "prod_VlHKeNvt6lsrME";
-const PRICE = () => env("STRIPE_PRICE_ID") || PRODUCT;
+// per ogni corso: prezzo/prodotto Stripe (env) oppure prezzo indicato qui, e la pagina dell'Academy
+const COURSES: Record<string, { price: () => string; amount?: number; name: string; site: string }> = {
+  easy: { price: () => env("STRIPE_PRICE_ID") || PRODUCT, name: "Equistasi Academy – Easy Start", site: SITE },
+  neuro: { price: () => env("STRIPE_PRICE_ID_NEURO"), amount: 5900, name: "Equistasi Academy – Neuroriabilitazione · Protocollo MRS", site: SITE + "neuro/" },
+};
+const courseOf = (c: unknown) => (typeof c === "string" && COURSES[c] ? c : "easy");
 const admin = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
 
 function cors(origin: string | null) {
@@ -44,8 +51,7 @@ async function stripe(path: string, params?: Record<string, string>) {
 }
 
 // prod_… → prezzo predefinito del prodotto; price_… → usato così com'è
-async function priceId(): Promise<string> {
-  const p = PRICE();
+async function priceId(p: string): Promise<string> {
   if (!p.startsWith("prod_")) return p;
   const prod = await stripe("products/" + p);
   const dp = typeof prod.default_price === "string" ? prod.default_price : prod.default_price?.id;
@@ -59,9 +65,9 @@ async function grant(s: any): Promise<boolean> {
   const uid = s.client_reference_id || s.metadata?.user_id;
   if (!uid || s.payment_status !== "paid" || s.metadata?.prodotto !== "academy") return false;
   const { error } = await admin.from("academy_access").upsert({
-    user_id: uid, email: s.customer_details?.email || s.customer_email || "", source: "stripe",
+    user_id: uid, course: courseOf(s.metadata?.corso), email: s.customer_details?.email || s.customer_email || "", source: "stripe",
     stripe_session: s.id, amount: s.amount_total, currency: s.currency, expires_at: null, note: "", granted_at: new Date().toISOString(),
-  }, { onConflict: "user_id" });
+  }, { onConflict: "user_id,course" });
   if (error) throw new Error(error.message);
   await admin.from("academy_checkouts").update({ status: "pagata" }).eq("session_id", s.id);
   return true;
@@ -104,8 +110,11 @@ Deno.serve(async (req) => {
   const user = u?.user;
   if (!user) return reply({ error: "login" }, 401, origin);
 
-  let body: { action?: string; session_id?: string; serial?: string; phone?: string };
+  let body: { action?: string; session_id?: string; serial?: string; phone?: string; course?: string };
   try { body = await req.json(); } catch { return reply({ error: "json" }, 400, origin); }
+  const course = courseOf(body.course);
+  const C = COURSES[course];
+  const valid = (r: { expires_at: string | null } | null, margin = 0) => !!r && (!r.expires_at || new Date(r.expires_at) > new Date(Date.now() + margin));
 
   // Noleggio Prof: l'Academy è inclusa. Seriale Noleggio Prof abbinato a questo telefono (come pair_device)
   // → accesso di 30 giorni, rinnovato da solo ogni volta che scade e il noleggio è ancora attivo.
@@ -119,39 +128,51 @@ Deno.serve(async (req) => {
     // anche i seriali di prova (DEMO…) devono essere abbinati al telefono: sono pubblici, non aprono l'Academy
     const { data: l } = await admin.from("phone_links").select("phone_id, blocked").eq("serial", serial).maybeSingle();
     if (!l || l.blocked || l.phone_id !== phone) return reply({ access: false }, 200, origin);
-    const { data: has } = await admin.from("academy_access").select("expires_at").eq("user_id", user.id).maybeSingle();
-    if (has && (!has.expires_at || new Date(has.expires_at) > new Date(Date.now() + 864e5))) return reply({ access: true }, 200, origin);
-    const { error } = await admin.from("academy_access").upsert({
-      user_id: user.id, email: user.email || "", source: "noleggio", note: "Noleggio Prof " + serial,
+    // tutti i corsi: rinnova solo quelli senza un accesso valido per almeno un altro giorno (un acquisto non si tocca)
+    const { data: rows } = await admin.from("academy_access").select("course, expires_at").eq("user_id", user.id);
+    const keep = new Set((rows || []).filter((r) => valid(r, 864e5)).map((r) => r.course));
+    const add = Object.keys(COURSES).filter((c) => !keep.has(c)).map((c) => ({
+      user_id: user.id, course: c, email: user.email || "", source: "noleggio", note: "Noleggio Prof " + serial,
       expires_at: new Date(Date.now() + 30 * 864e5).toISOString(), granted_at: new Date().toISOString(),
-    }, { onConflict: "user_id" });
-    if (error) return reply({ error: "db" }, 500, origin);
+      stripe_session: null, amount: null, currency: null,
+    }));
+    if (add.length) {
+      const { error } = await admin.from("academy_access").upsert(add, { onConflict: "user_id,course" });
+      if (error) return reply({ error: "db" }, 500, origin);
+    }
     return reply({ access: true }, 200, origin);
   }
 
   if (!env("STRIPE_SECRET_KEY")) return reply({ error: "config" }, 503, origin);
 
   try {
-    const { data: has } = await admin.from("academy_access").select("expires_at").eq("user_id", user.id).maybeSingle();
-    if (has && (!has.expires_at || new Date(has.expires_at) > new Date())) return reply({ access: true }, 200, origin);
+    const { data: has } = await admin.from("academy_access").select("expires_at").eq("user_id", user.id).eq("course", course).maybeSingle();
+    if (valid(has)) return reply({ access: true }, 200, origin);
 
     if (body.action === "checkout") {
+      const p = C.price();
+      const item: Record<string, string> = p
+        ? { "line_items[0][price]": await priceId(p) }
+        : { "line_items[0][price_data][currency]": "eur", "line_items[0][price_data][unit_amount]": String(C.amount),
+            "line_items[0][price_data][product_data][name]": C.name };
       const s = await stripe("checkout/sessions", {
         mode: "payment",
-        "line_items[0][price]": await priceId(),
+        ...item,
         "line_items[0][quantity]": "1",
         customer_email: user.email || "",
         client_reference_id: user.id,
         "metadata[user_id]": user.id,
         "metadata[prodotto]": "academy",
+        "metadata[corso]": course,
         "payment_intent_data[metadata][prodotto]": "academy",
+        "payment_intent_data[metadata][corso]": course,
         "invoice_creation[enabled]": "true",
         allow_promotion_codes: "true",
         locale: "it",
-        success_url: SITE + "?pagamento=ok&session_id={CHECKOUT_SESSION_ID}",
-        cancel_url: SITE + "?pagamento=annullato",
+        success_url: C.site + "?pagamento=ok&session_id={CHECKOUT_SESSION_ID}",
+        cancel_url: C.site + "?pagamento=annullato",
       });
-      await admin.from("academy_checkouts").insert({ session_id: s.id, user_id: user.id });
+      await admin.from("academy_checkouts").insert({ session_id: s.id, user_id: user.id, course });
       return reply({ url: s.url }, 200, origin);
     }
 
@@ -159,12 +180,12 @@ Deno.serve(async (req) => {
       // la sessione indicata (se è dell'utente) e le ultime sessioni aperte dall'utente
       const ids = new Set<string>();
       const { data: open } = await admin.from("academy_checkouts").select("session_id")
-        .eq("user_id", user.id).eq("status", "aperta").order("created_at", { ascending: false }).limit(5);
+        .eq("user_id", user.id).eq("course", course).eq("status", "aperta").order("created_at", { ascending: false }).limit(5);
       (open || []).forEach((r) => ids.add(r.session_id));
       if (body.session_id && /^cs_[A-Za-z0-9_]+$/.test(body.session_id)) ids.add(body.session_id);
       for (const id of ids) {
         const s = await stripe("checkout/sessions/" + id);
-        if (s.client_reference_id === user.id && (await grant(s))) return reply({ access: true }, 200, origin);
+        if (s.client_reference_id === user.id && courseOf(s.metadata?.corso) === course && (await grant(s))) return reply({ access: true }, 200, origin);
       }
       return reply({ access: false }, 200, origin);
     }

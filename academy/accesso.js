@@ -10,7 +10,21 @@
   const SB = CFG.supabaseUrl;
   const KEY = CFG.pointKey;
   const HERE = location.origin + location.pathname;
-  const STORE = "academy-auth";
+  const STORE = "academy-auth"; // un solo accesso per tutti i corsi dell'Academy
+  // Corso della pagina: <html data-course="neuro"> per Neuroriabilitazione, altrimenti Easy Start
+  const COURSE = document.documentElement.dataset.course === "neuro" ? "neuro" : "easy";
+  const INFO = {
+    easy: {
+      file: "course.js", name: "Easy Start", login: "Il percorso Easy Start è riservato agli iscritti. Accedi con l’email e la password del tuo account.",
+      list: ["15 moduli: dal dispositivo all’autonomia professionale", "Attestato di completamento a fine percorso", "Protocolli FPF, MSD e MTP con i PDF", "Casi clinici con video e verifiche di apprendimento", "Accesso con il tuo account, da computer e smartphone"],
+      lead: "Accesso unico al percorso formativo per professionisti sanitari.",
+    },
+    neuro: {
+      file: "neuro/course.js", name: "Neuroriabilitazione", login: "Il corso specialistico Neuroriabilitazione · Protocollo MRS è riservato agli iscritti. Accedi con l’email e la password del tuo account Academy.",
+      list: ["11 moduli: strategie MRS, spasticità, ventre muscolare o tendine, Parkinson, sclerosi multipla, ictus, lesioni midollari, atassie, controllo posturale", "Illustrazioni topografiche, tempi degli studi e misure di esito", "Video, 8 casi clinici commentati e test finale", "Attestato di completamento a fine percorso", "Accesso con il tuo account, da computer e smartphone"],
+      lead: "Corso specialistico per professionisti sanitari, separato da Easy Start: si acquista a parte.",
+    },
+  }[COURSE];
   const $ = (id) => document.getElementById(id);
   const gate = $("gate");
 
@@ -78,7 +92,7 @@
     const c = profCreds();
     if (!c) return false;
     try {
-      const res = await api("/functions/v1/academy-pay", { auth: true, body: { action: "prof", serial: c.serial, phone: c.phone }, raw: true });
+      const res = await api("/functions/v1/academy-pay", { auth: true, body: { action: "prof", course: COURSE, serial: c.serial, phone: c.phone }, raw: true });
       const d = await res.json().catch(() => ({}));
       return res.ok && d.access === true;
     } catch (e) { return false; }
@@ -133,7 +147,7 @@
   const v = (id) => $(id).value.trim();
 
   function showLogin() {
-    screen("Accedi", "Il percorso Easy Start è riservato agli iscritti. Accedi con l’email e la password del tuo account.", [
+    screen("Accedi", INFO.login, [
       form([field("Email", "email", "g-email", "email"), field("Password", "password", "g-pass", "current-password")], "Accedi", async () => {
         keep(await api("/auth/v1/token?grant_type=password", { body: { email: v("g-email"), password: $("g-pass").value } }));
         await check();
@@ -187,7 +201,7 @@
   }
 
   async function pay(action) {
-    const res = await api("/functions/v1/academy-pay", { auth: true, body: { action, session_id: paySession || undefined }, raw: true });
+    const res = await api("/functions/v1/academy-pay", { auth: true, body: { action, course: COURSE, session_id: paySession || undefined }, raw: true });
     const d = await res.json().catch(() => ({}));
     if (res.status === 503) throw new Error("Il pagamento online non è ancora attivo. Scrivi a Equistasi per l’iscrizione.");
     if (res.status === 401) { drop(); showLogin(); throw new Error("Accedi di nuovo."); }
@@ -208,12 +222,14 @@
       verify.disabled = false;
     }, "alt");
     const list = el("ul", undefined, "gate-list");
-    ["15 moduli: dal dispositivo all’autonomia professionale", "Attestato di completamento a fine percorso", "Protocolli FPF, MSD e MTP con i PDF", "Casi clinici con video e verifiche di apprendimento", "Accesso con il tuo account, da computer e smartphone"].forEach((t) => list.append(el("li", t)));
-    screen("Sblocca Easy Start", "Accesso unico al percorso formativo per professionisti sanitari. Il prezzo e il pagamento sicuro (carta, Apple Pay, Google Pay) sono sulla pagina di Stripe; riceverai la ricevuta via email.", [
+    INFO.list.forEach((t) => list.append(el("li", t)));
+    screen("Sblocca " + INFO.name, INFO.lead + " Il prezzo e il pagamento sicuro (carta, Apple Pay, Google Pay) sono sulla pagina di Stripe; riceverai la ricevuta via email.", [
       extra, list, row(buy, verify), out,
       el("p", "Hai il Noleggio Prof? L’Academy è inclusa: aprila dall’app Equistasi Point, nella sezione Strumenti per il professionista, con questo account.", "gate-msg"),
       el("hr"), account(),
     ]);
+    // anche dalla pagina di pagamento si vedono entrambi i corsi (es. chi ha già l'altro)
+    coursesPanel(false).then((p) => { const c = gate.querySelector(".gate-card"); if (c) { p.classList.add("in-gate"); c.insertBefore(p, c.lastElementChild.previousElementSibling); } }).catch(() => {});
   }
   function row() { const r = el("div", undefined, "gate-row"); Array.from(arguments).forEach((x) => r.append(x)); return r; }
   function account() {
@@ -229,19 +245,60 @@
   /* ---------- accesso al corso ---------- */
   async function hasAccess() {
     // pagato, omaggio non scaduto o account dell'ufficio (funzione academy_has_access del database)
-    return (await api("/rest/v1/rpc/academy_has_access", { auth: true, body: {} })) === true;
+    return (await api("/rest/v1/rpc/academy_course_access", { auth: true, body: { p_course: COURSE } })) === true;
+  }
+  /* ---------- pannello «I tuoi corsi»: i due corsi dell'Academy, con stato e avanzamento ---------- */
+  const ROOT = COURSE === "neuro" ? "../" : "./";
+  const ALL = [
+    { id: "easy", name: "Easy Start", sub: "Percorso base · 15 moduli", href: ROOT, key: "eq-academy-easy-start-v5", n: 15 },
+    { id: "neuro", name: "Neuroriabilitazione", sub: "Protocollo MRS · 11 moduli", href: ROOT + "neuro/", key: "eq-academy-neuro-v2", n: 11 },
+  ];
+  const accessCache = {};
+  async function courseAccess(id) {
+    if (!(id in accessCache)) {
+      try { accessCache[id] = (await api("/rest/v1/rpc/academy_course_access", { auth: true, body: { p_course: id } })) === true; }
+      catch (e) { accessCache[id] = null; }
+    }
+    return accessCache[id];
+  }
+  function progressOf(c) {
+    try { const d = JSON.parse(localStorage.getItem(c.key)); return d && Array.isArray(d.done) ? Math.min(d.done.length, c.n) : 0; } catch (e) { return 0; }
+  }
+  async function coursesPanel(here) {
+    const box = el("div", undefined, "crs-box");
+    box.append(el("div", here === false ? "Corsi dell’Academy" : "I tuoi corsi", "eyebrow"));
+    const list = el("div", undefined, "crs-list"); box.append(list);
+    for (const c of ALL) {
+      const cur = c.id === COURSE;
+      const ok = cur && here !== undefined ? here : await courseAccess(c.id);
+      const a = el("a", undefined, "crs" + (cur ? " cur" : "") + (ok ? " ok" : " lock"));
+      a.href = c.href; if (cur) a.setAttribute("aria-current", "page");
+      const done = progressOf(c);
+      const st = ok === false ? (cur ? "Da sbloccare · 59 €" : "Da sbloccare · 59 € · vedi il corso") : cur ? (done ? done + "/" + c.n + " moduli · stai seguendo" : "Stai seguendo") : (done ? done + "/" + c.n + " moduli" : "Accesso attivo · apri");
+      const txt = el("span", undefined, "crs-t");
+      txt.append(el("b", c.name), el("small", c.sub), el("span", st, "crs-st"));
+      if (ok && done) { const bar = el("span", undefined, "crs-bar"); const f = el("i"); f.style.width = Math.round(done / c.n * 100) + "%"; bar.append(f); txt.append(bar); }
+      a.append(el("span", ok === false ? "🔒" : cur ? "●" : "→", "crs-ic"), txt);
+      list.append(a);
+    }
+    return box;
+  }
+  async function fillCourses() {
+    const slot = $("courses"); if (!slot) return;
+    try { slot.replaceChildren(await coursesPanel(true)); } catch (e) { /* il pannello non è indispensabile */ }
   }
   let loaded = false;
   async function openCourse() {
     if (loaded) return;
     screen("Caricamento del corso…", "", []);
-    const res = await api("/storage/v1/object/authenticated/academy/course.js", { auth: true, raw: true });
+    const res = await api("/storage/v1/object/authenticated/academy/" + INFO.file, { auth: true, raw: true });
     if (!res.ok) throw new Error("Impossibile scaricare il corso (" + res.status + ").");
     const code = await res.text();
     const s = document.createElement("script");
     s.src = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
     await new Promise((ok, ko) => { s.onload = ok; s.onerror = () => ko(new Error("Errore nel caricamento del corso.")); document.body.append(s); });
     loaded = true; gate.hidden = true; $("course").hidden = false;
+    fillCourses();
     if ($("dl")) $("dl").hidden = false; // PDF del corso completo (bucket privato, link firmato al clic)
     // pagina chiesta prima dell'accesso o del pagamento (es. QR code di un PDF)
     let back = ""; try { back = sessionStorage.getItem("academy-hash") || ""; sessionStorage.removeItem("academy-hash"); } catch (e) { back = ""; }
@@ -262,20 +319,77 @@
   function pdfPath(href) {
     const m = /^(?:\.\.\/)?(pdf|docs)\/([\w.-]+\.pdf)$/.exec(href || "");
     if (!m) return "";
-    return "docs/" + (m[1] === "pdf" ? OLD_PDF[m[2]] || m[2] : m[2]);
+    // i PDF del corso Neuro stanno in neuro/docs/… (stesso controllo d'accesso del corso)
+    return (COURSE === "neuro" ? "neuro/" : "") + "docs/" + (m[1] === "pdf" ? OLD_PDF[m[2]] || m[2] : m[2]);
   }
   async function signed(path) {
     const d = await api("/storage/v1/object/sign/academy/" + path, { auth: true, body: { expiresIn: 600 } });
     return SB + "/storage/v1" + (d.signedURL || d.signedUrl);
   }
-  document.addEventListener("click", async (e) => {
+  /* Visore PDF dentro la pagina: si chiude con «Chiudi» e si resta nell'Academy
+     (prima il PDF apriva un'altra pagina, e dall'app o dal telefono non si tornava indietro). */
+  let pdfjsP = null;
+  function loadPdfJs() {
+    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    if (pdfjsP) return pdfjsP;
+    const base = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
+    pdfjsP = new Promise((ok, ko) => {
+      const sc = document.createElement("script"); sc.src = base + "pdf.min.js";
+      sc.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = base + "pdf.worker.min.js"; ok(window.pdfjsLib); };
+      sc.onerror = () => { pdfjsP = null; ko(new Error("pdf.js")); };
+      document.head.append(sc);
+    });
+    return pdfjsP;
+  }
+  function pdfTitle(path) {
+    return path.replace(/^.*\//, "").replace(/\.pdf$/, "").replace(/^Equistasi[_-]/, "").replace(/[_-]+/g, " ");
+  }
+  let viewerOpen = null;
+  async function viewPdf(path, title, onClose) {
+    if (viewerOpen) viewerOpen();
+    const ov = el("div", undefined, "pdfv"); ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
+    const bar = el("div", undefined, "pdfv-bar");
+    const close = el("button", "✕ Chiudi", "pdfv-btn primary"); close.type = "button";
+    const dl = el("a", "Scarica", "pdfv-btn"); dl.hidden = true;
+    bar.append(close, el("b", title || pdfTitle(path), "pdfv-t"), dl);
+    const pages = el("div", undefined, "pdfv-pages"); pages.append(el("p", "Caricamento del PDF…", "pdfv-msg"));
+    ov.append(bar, pages); document.body.append(ov);
+    const prevOverflow = document.body.style.overflow; document.body.style.overflow = "hidden";
+    let alive = true;
+    const shut = () => { if (!alive) return; alive = false; viewerOpen = null; ov.remove(); document.body.style.overflow = prevOverflow; document.removeEventListener("keydown", esc); if (onClose) onClose(); };
+    const esc = (e) => { if (e.key === "Escape") shut(); };
+    viewerOpen = shut; close.onclick = shut; document.addEventListener("keydown", esc); close.focus();
+    let url;
+    try { url = await signed(path); }
+    catch (err) { pages.replaceChildren(el("p", "Impossibile aprire il PDF: " + italian(err), "pdfv-msg")); return; }
+    if (!alive) return;
+    dl.href = url + (url.includes("?") ? "&" : "?") + "download=" + encodeURIComponent(path.replace(/^.*\//, "")); dl.hidden = false;
+    try {
+      const lib = await loadPdfJs();
+      const pdf = await lib.getDocument({ url }).promise;
+      if (!alive) return;
+      pages.replaceChildren();
+      const width = Math.min(pages.clientWidth - 16 || 360, 900), ratio = Math.min(window.devicePixelRatio || 1, 2);
+      for (let n = 1; n <= pdf.numPages && alive; n++) {
+        const page = await pdf.getPage(n);
+        const vp = page.getViewport({ scale: (width / page.getViewport({ scale: 1 }).width) * ratio });
+        const c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height; c.className = "pdfv-page";
+        pages.append(c);
+        await page.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
+      }
+    } catch (err) {
+      // se pdf.js non si carica, il PDF si mostra nel riquadro del browser (sempre con «Chiudi» sopra)
+      if (alive) { const f = el("iframe", undefined, "pdfv-frame"); f.src = url; f.title = title || "PDF"; pages.replaceChildren(f); }
+    }
+  }
+  document.addEventListener("click", (e) => {
     const a = e.target.closest && e.target.closest("a[href]");
+    if (a && a.classList.contains("pdfv-btn")) return; // «Scarica» del visore
     const path = a && pdfPath(a.getAttribute("href"));
     if (!path) return;
     e.preventDefault();
-    const w = window.open("", "_blank");
-    try { const url = await signed(path); if (w) w.location.href = url; else location.href = url; }
-    catch (err) { if (w) w.close(); alert("Impossibile aprire il PDF: " + italian(err)); }
+    const t = a.querySelector("b");
+    viewPdf(path, a.id === "dl" ? (INFO.name + " · corso completo") : t ? t.textContent : "");
   });
 
   /* Pagine aggiuntive dopo l'accesso:
@@ -284,7 +398,8 @@
   let videos = null;
   async function loadVideos() {
     if (videos) return videos;
-    const res = await api("/storage/v1/object/authenticated/academy/videos.json", { auth: true, raw: true });
+    // ogni corso ha il suo elenco: videos.json (Easy Start) o neuro/videos.json
+    const res = await api("/storage/v1/object/authenticated/academy/" + (COURSE === "neuro" ? "neuro/" : "") + "videos.json", { auth: true, raw: true });
     videos = res.ok ? await res.json() : {};
     return videos;
   }
@@ -293,9 +408,8 @@
     if (!v && !d) return;
     const c = $("content");
     if (d) {
-      c.replaceChildren(el("p", "Apertura del protocollo…", "muted"));
-      try { location.replace(await signed("docs/" + d[1])); }
-      catch (err) { c.replaceChildren(el("h2", "Protocollo non disponibile"), el("p", italian(err), "muted")); }
+      // il visore si apre sopra il corso; «Chiudi» riporta al percorso
+      viewPdf("docs/" + d[1], "", () => { if (location.hash === d[0]) location.hash = "#/"; });
       return;
     }
     const list = await loadVideos(), p = list[v[1]];
