@@ -276,7 +276,8 @@
   function pdfPath(href) {
     const m = /^(?:\.\.\/)?(pdf|docs)\/([\w.-]+\.pdf)$/.exec(href || "");
     if (!m) return "";
-    return "docs/" + (m[1] === "pdf" ? OLD_PDF[m[2]] || m[2] : m[2]);
+    // i PDF del corso Neuro stanno in neuro/docs/… (stesso controllo d'accesso del corso)
+    return (COURSE === "neuro" ? "neuro/" : "") + "docs/" + (m[1] === "pdf" ? OLD_PDF[m[2]] || m[2] : m[2]);
   }
   async function signed(path) {
     const d = await api("/storage/v1/object/sign/academy/" + path, { auth: true, body: { expiresIn: 600 } });
