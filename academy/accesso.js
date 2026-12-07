@@ -21,7 +21,7 @@
     },
     neuro: {
       file: "neuro/course.js", name: "Neuroriabilitazione", login: "Il corso specialistico Neuroriabilitazione · Protocollo MRS è riservato agli iscritti. Accedi con l’email e la password del tuo account Academy.",
-      list: ["10 moduli: strategie MRS, spasticità, Parkinson, sclerosi multipla, ictus, lesioni midollari, atassie, controllo posturale", "Illustrazioni topografiche, tempi degli studi e misure di esito", "8 casi clinici commentati e test finale", "Attestato di completamento a fine percorso", "Accesso con il tuo account, da computer e smartphone"],
+      list: ["11 moduli: strategie MRS, spasticità, ventre muscolare o tendine, Parkinson, sclerosi multipla, ictus, lesioni midollari, atassie, controllo posturale", "Illustrazioni topografiche, tempi degli studi e misure di esito", "Video, 8 casi clinici commentati e test finale", "Attestato di completamento a fine percorso", "Accesso con il tuo account, da computer e smartphone"],
       lead: "Corso specialistico per professionisti sanitari, separato da Easy Start: si acquista a parte.",
     },
   }[COURSE];
@@ -251,7 +251,7 @@
   const ROOT = COURSE === "neuro" ? "../" : "./";
   const ALL = [
     { id: "easy", name: "Easy Start", sub: "Percorso base · 15 moduli", href: ROOT, key: "eq-academy-easy-start-v5", n: 15 },
-    { id: "neuro", name: "Neuroriabilitazione", sub: "Protocollo MRS · 10 moduli", href: ROOT + "neuro/", key: "eq-academy-neuro-v1", n: 10 },
+    { id: "neuro", name: "Neuroriabilitazione", sub: "Protocollo MRS · 11 moduli", href: ROOT + "neuro/", key: "eq-academy-neuro-v2", n: 11 },
   ];
   const accessCache = {};
   async function courseAccess(id) {
