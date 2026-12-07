@@ -393,6 +393,7 @@ window.I18N_EN = Object.assign(window.I18N_EN || {}, {
   "Protocolli e casi clinici, riservati al noleggio professionale": "Protocols and clinical cases, reserved for professional rental devices",
   "Area professionisti": "Professional area",
   "Casi clinici": "Clinical cases",
+  "Protocolli neurologici": "Neurological protocols",
   "Sezione riservata ai professionisti.": "Section reserved for professionals.",
   "Leggi il protocollo ›": "Read the protocol ›",
 });
