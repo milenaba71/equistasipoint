@@ -855,7 +855,7 @@
     if (!(window.EqPro && window.EqPro.isPro())) return '';
     return '<a class="card vpromo" href="academy/" data-academy><span class="vpromo-ico" aria-hidden="true" style="font-size:22px">🎓</span><span><b>' +
       T('Equistasi Academy · inclusa nel tuo noleggio') + '</b><br><span class="small muted">' +
-      T('Corso completo con lezioni, casi clinici, quiz e attestato. Crea il tuo account e accedi gratis.') + '</span></span><span class="chev" aria-hidden="true">›</span></a>';
+      T('Easy Start e Neuroriabilitazione: lezioni, casi clinici, video e attestato. Si apre subito con il seriale del dispositivo, senza password.') + '</span></span><span class="chev" aria-hidden="true">›</span></a>';
   }
   document.addEventListener('click', (ev) => {
     const a = ev.target.closest('[data-academy]');

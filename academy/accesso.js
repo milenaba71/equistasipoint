@@ -88,6 +88,28 @@
     } catch (e) { /* niente */ }
     return null;
   }
+  /* Accesso con il seriale del Noleggio Prof, senza account: i file del corso arrivano con un link firmato
+     dalla funzione academy-doc, che controlla seriale e telefono abbinato (o codice demo privato). */
+  let prof = null;
+  async function profSigned(path, c) {
+    c = c || prof;
+    const res = await fetch(SB + "/functions/v1/academy-doc", { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ serial: c.serial, phone: c.phone, path }), cache: "no-store" });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok || !d.url) throw Object.assign(new Error(res.status === 403 ? "Il seriale non risulta un Noleggio Prof attivo su questo telefono." : "File non disponibile."), { status: res.status });
+    return d.url;
+  }
+  async function tryProf() {
+    const c = profCreds();
+    if (!c) return false;
+    try { await profSigned(INFO.file, c); } catch (e) { return false; }
+    prof = c; return true;
+  }
+  // un file del bucket: con l'account (sessione) o con il seriale Prof
+  async function bucketFile(path) {
+    if (prof) return fetch(await profSigned(path), { cache: "no-store" });
+    return api("/storage/v1/object/authenticated/academy/" + path, { auth: true, raw: true });
+  }
   async function profAccess() {
     const c = profCreds();
     if (!c) return false;
@@ -152,7 +174,8 @@
         keep(await api("/auth/v1/token?grant_type=password", { body: { email: v("g-email"), password: $("g-pass").value } }));
         await check();
       }),
-      profCreds() ? msg("Hai il Noleggio Prof: l’Academy è inclusa. Registrati o accedi e il corso si apre senza pagare.", "ok") : "",
+      profCreds() ? msg("Il seriale del tuo Noleggio Prof non risulta attivo su questo telefono: apri l’Academy dall’app Equistasi Point, nella sezione Strumenti per il professionista, con il dispositivo abbinato. Oppure accedi con il tuo account.", "ko")
+        : msg("Hai il Noleggio Prof? L’Academy è inclusa: aprila dall’app Equistasi Point, nella sezione Strumenti per il professionista. Si entra con il seriale del dispositivo, senza password.", "ok"),
       el("hr"),
       linkRow([["Non hai un account? Registrati", showSignup], ["Password dimenticata?", showForgot]]),
     ]);
@@ -255,6 +278,7 @@
   ];
   const accessCache = {};
   async function courseAccess(id) {
+    if (prof) return true; // il Noleggio Prof include tutti i corsi
     if (!(id in accessCache)) {
       try { accessCache[id] = (await api("/rest/v1/rpc/academy_course_access", { auth: true, body: { p_course: id } })) === true; }
       catch (e) { accessCache[id] = null; }
@@ -291,7 +315,7 @@
   async function openCourse() {
     if (loaded) return;
     screen("Caricamento del corso…", "", []);
-    const res = await api("/storage/v1/object/authenticated/academy/" + INFO.file, { auth: true, raw: true });
+    const res = await bucketFile(INFO.file);
     if (!res.ok) throw new Error("Impossibile scaricare il corso (" + res.status + ").");
     const code = await res.text();
     const s = document.createElement("script");
@@ -306,6 +330,7 @@
     // registrato dopo il corso: così viene eseguito dopo il suo router
     window.addEventListener("hashchange", extraRoute);
     extraRoute();
+    if (prof) return; // accesso con il seriale: nessun account da cui uscire
     const a = $("acct"); a.hidden = false; a.title = "Esci (" + ((sess && sess.email) || "") + ")"; a.onclick = logout;
   }
   /* PDF dei protocolli: stanno nel bucket privato (docs/…), con la pagina finale del QR ai video.
@@ -323,6 +348,7 @@
     return (COURSE === "neuro" ? "neuro/" : "") + "docs/" + (m[1] === "pdf" ? OLD_PDF[m[2]] || m[2] : m[2]);
   }
   async function signed(path) {
+    if (prof) return profSigned(path);
     const d = await api("/storage/v1/object/sign/academy/" + path, { auth: true, body: { expiresIn: 600 } });
     return SB + "/storage/v1" + (d.signedURL || d.signedUrl);
   }
@@ -399,7 +425,7 @@
   async function loadVideos() {
     if (videos) return videos;
     // ogni corso ha il suo elenco: videos.json (Easy Start) o neuro/videos.json
-    const res = await api("/storage/v1/object/authenticated/academy/" + (COURSE === "neuro" ? "neuro/" : "") + "videos.json", { auth: true, raw: true });
+    const res = await bucketFile((COURSE === "neuro" ? "neuro/" : "") + "videos.json");
     videos = res.ok ? await res.json() : {};
     return videos;
   }
@@ -434,7 +460,14 @@
   rememberHash();
 
   async function check() {
-    if (!sess) { showLogin(); return; }
+    if (!sess) {
+      // Noleggio Prof: si entra con il seriale del dispositivo, senza email e password
+      if (await tryProf()) {
+        try { await openCourse(); return; }
+        catch (e) { prof = null; screen("Qualcosa non ha funzionato", italian(e), [btn("Riprova", check, "primary")]); return; }
+      }
+      showLogin(); return;
+    }
     if (recovery) { showNewPassword(); return; }
     try {
       if (await hasAccess()) { await openCourse(); return; }
