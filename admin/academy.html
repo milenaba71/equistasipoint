@@ -23,7 +23,7 @@
     .muted { color: var(--muted); font-size: .9rem; }
     .err { color: var(--red); } .okmsg { color: var(--ok); }
     label { display: block; font-weight: 600; font-size: .9rem; margin: 12px 0 4px; }
-    input { width: 100%; font: inherit; padding: 9px 11px; border: 1px solid var(--border); border-radius: 10px; background: #fff; }
+    input, select { width: 100%; font: inherit; padding: 9px 11px; border: 1px solid var(--border); border-radius: 10px; background: #fff; }
     .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     button { font: inherit; padding: 9px 16px; border: 1px solid var(--border); border-radius: 10px; background: #fff; color: var(--txt); cursor: pointer; }
     button.primary { background: var(--navy); border-color: var(--navy); color: #fff; }
@@ -37,7 +37,7 @@
     th, td { text-align: left; padding: 9px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
     th { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
     .badge { display: inline-block; font-size: .78rem; font-weight: 700; border-radius: 99px; padding: 2px 9px; }
-    .b-omaggio { background: #fff3b0; color: #6b5a00; } .b-stripe { background: #e7f6ec; color: var(--ok); } .b-manuale { background: #e8ecff; color: var(--navy); } .b-exp { background: #fdecea; color: var(--red); }
+    .b-omaggio { background: #fff3b0; color: #6b5a00; } .b-noleggio { background: #e6f0fa; color: #1D71B8; } .b-stripe { background: #e7f6ec; color: var(--ok); } .b-manuale { background: #e8ecff; color: var(--navy); } .b-exp { background: #fdecea; color: var(--red); }
     .tools { display: flex; gap: 6px; flex-wrap: wrap; }
     .filter { max-width: 320px; }
     @media (max-width: 720px) { .row { grid-template-columns: 1fr; } table thead { display: none; } table, tbody, tr, td { display: block; } tr { border-bottom: 1px solid var(--border); padding: 8px 0; } td { border: 0; padding: 3px 0; } }
@@ -72,6 +72,9 @@
         <div class="row">
           <div><label for="n-note">Nota <span class="muted">(es. relatore, partner, prova)</span></label><input type="text" id="n-note" maxlength="200" /></div>
           <div><label for="n-exp">Scadenza <span class="muted">(vuota = per sempre)</span></label><input type="date" id="n-exp" /></div>
+        </div>
+        <div class="row">
+          <div><label for="n-course">Corso</label><select id="n-course"><option value="easy,neuro">Tutti e due: Easy Start e Neuroriabilitazione</option><option value="easy">Solo Easy Start</option><option value="neuro">Solo Neuroriabilitazione · Protocollo MRS</option></select></div>
         </div>
         <div class="actions"><button class="primary" id="n-go">Crea credenziali</button></div>
         <p id="n-msg"></p>
@@ -138,39 +141,44 @@
 
   // ── elenco ──
   var day = function (t) { return t ? new Date(t).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric' }) : ''; };
-  var TYPE = { omaggio: 'Omaggio', stripe: 'Pagato', manuale: 'Manuale' };
+  var TYPE = { omaggio: 'Omaggio', stripe: 'Pagato', manuale: 'Manuale', noleggio: 'Noleggio Prof' };
+  var COURSE = { easy: 'Easy Start', neuro: 'Neuroriabilitazione' };
   async function load() { rows = (await call({ action: 'list' })).rows || []; render(); }
   function render() {
     var q = $('filter').value.trim().toLowerCase();
     var list = rows.filter(function (r) { return !q || (r.email + ' ' + r.note).toLowerCase().indexOf(q) >= 0; });
     if (!list.length) { $('list').innerHTML = '<p class="muted">' + (rows.length ? 'Nessun risultato.' : 'Ancora nessun accesso.') + '</p>'; return; }
-    $('list').innerHTML = '<table><thead><tr><th>Email</th><th>Tipo</th><th>Nota</th><th>Dal</th><th>Scadenza</th><th></th></tr></thead><tbody>' +
-      list.map(function (r) {
+    $('list').innerHTML = '<table><thead><tr><th>Email</th><th>Corso</th><th>Tipo</th><th>Nota</th><th>Dal</th><th>Scadenza</th><th></th></tr></thead><tbody>' +
+      list.map(function (r, i) {
         var expired = r.expires_at && new Date(r.expires_at).getTime() <= Date.now();
         return '<tr><td><b>' + esc(r.email) + '</b>' + (r.created_by ? '<br><span class="muted">creato da ' + esc(r.created_by) + '</span>' : '') + '</td>' +
+          '<td>' + esc(COURSE[r.course] || r.course) + '</td>' +
           '<td><span class="badge b-' + esc(r.source) + '">' + esc(TYPE[r.source] || r.source) + '</span>' + (r.amount ? '<br><span class="muted">' + (r.amount / 100).toFixed(2).replace('.', ',') + ' ' + esc((r.currency || '').toUpperCase()) + '</span>' : '') + '</td>' +
           '<td>' + esc(r.note) + '</td><td>' + day(r.granted_at) + '</td>' +
           '<td>' + (r.expires_at ? (expired ? '<span class="badge b-exp">Scaduto ' + day(r.expires_at) + '</span>' : day(r.expires_at)) : '<span class="muted">—</span>') + '</td>' +
-          '<td><div class="tools"><button type="button" class="small" data-pw="' + esc(r.user_id) + '">Nuova password</button>' +
-          '<button type="button" class="small danger" data-rv="' + esc(r.user_id) + '">Revoca</button></div></td></tr>';
+          '<td><div class="tools"><button type="button" class="small" data-i="' + i + '" data-pw="1">Nuova password</button>' +
+          '<button type="button" class="small danger" data-i="' + i + '" data-rv="1">Revoca</button></div></td></tr>';
       }).join('') + '</tbody></table>';
   }
   $('filter').addEventListener('input', render);
   $('list').addEventListener('click', async function (e) {
     var pw = e.target.closest('[data-pw]'), rv = e.target.closest('[data-rv]');
-    var r = rows.find(function (x) { return x.user_id === (pw || rv || {}).dataset[pw ? 'pw' : 'rv']; });
+    var b0 = pw || rv; if (!b0) return;
+    var q = $('filter').value.trim().toLowerCase();
+    var r = rows.filter(function (x) { return !q || (x.email + ' ' + x.note).toLowerCase().indexOf(q) >= 0; })[Number(b0.dataset.i)];
     if (!r) return;
     var b = pw || rv; b.disabled = true;
     try {
       if (pw) {
         if (!confirm('Creare una nuova password per ' + r.email + '? Quella attuale smette di funzionare.')) return;
         var d = await call({ action: 'password', user_id: r.user_id });
+        lastCourses = rows.filter(function (x) { return x.user_id === r.user_id; }).map(function (x) { return x.course; });
         showCred(d.email, d.password, false, 'Nuova password creata.');
         window.scrollTo({ top: 0, behavior: 'smooth' });
       } else {
         var warn = r.source === 'stripe' ? '\n\nAttenzione: questa persona ha PAGATO il corso.' : '';
-        if (!confirm('Togliere l\'accesso all\'Academy a ' + r.email + '? L\'account resta, ma non vedrà più il corso.' + warn)) return;
-        await call({ action: 'revoke', user_id: r.user_id });
+        if (!confirm('Togliere l\'accesso al corso ' + (COURSE[r.course] || r.course) + ' a ' + r.email + '? L\'account resta, ma non vedrà più quel corso.' + warn)) return;
+        await call({ action: 'revoke', user_id: r.user_id, course: r.course });
         await load();
       }
     } catch (err) { alert('Errore: ' + err.message); }
@@ -178,8 +186,10 @@
   });
 
   // ── nuove credenziali ──
+  var lastCourses = ['easy', 'neuro'];
   function message(email, password) {
-    return 'Ciao,\nti abbiamo attivato l\'accesso gratuito all\'Equistasi Academy (percorso Easy Start).\n\n' +
+    var c = lastCourses.map(function (x) { return x === 'neuro' ? 'Neuroriabilitazione · Protocollo MRS' : 'Easy Start'; }).join(' e ');
+    return 'Ciao,\nti abbiamo attivato l\'accesso gratuito all\'Equistasi Academy (' + (lastCourses.length > 1 ? 'corsi ' : 'corso ') + c + ').\n\n' +
       'Indirizzo: ' + ACADEMY + '\nEmail: ' + email + '\n' + (password ? 'Password: ' + password + '\n' : 'Password: quella del tuo account Equistasi Academy\n') +
       '\nSe vuoi, dopo il primo accesso puoi cambiare la password con «Password dimenticata?».\n\nEquistasi';
   }
@@ -199,7 +209,8 @@
     e.preventDefault(); var m = $('n-msg'); m.className = ''; m.textContent = ''; $('n-go').disabled = true;
     try {
       var exp = $('n-exp').value ? $('n-exp').value + 'T23:59:59' : '';
-      var d = await call({ action: 'create', email: $('n-email').value.trim(), password: $('n-pass').value.trim(), note: $('n-note').value.trim(), expires_at: exp ? new Date(exp).toISOString() : '' });
+      lastCourses = $('n-course').value.split(',');
+      var d = await call({ action: 'create', email: $('n-email').value.trim(), password: $('n-pass').value.trim(), note: $('n-note').value.trim(), expires_at: exp ? new Date(exp).toISOString() : '', courses: lastCourses });
       showCred(d.email, d.password, d.existing, d.existing ? 'Accesso gratuito attivato.' : 'Credenziali create.');
       $('new-f').reset(); await load();
     } catch (err) { m.className = 'err'; m.textContent = 'Errore: ' + err.message; }

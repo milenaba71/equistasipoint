@@ -2,9 +2,10 @@
 // Può usarla solo un account dell'ufficio presente in news_editors (per email).
 // Azioni (POST JSON, token dell'ufficio in Authorization):
 //   {action:"list"}                                   → {rows:[…]}
-//   {action:"create", email, password?, note?, expires_at?} → {email, password?, existing}  crea l'account (email già confermata) e lo abilita
+//   {action:"create", email, password?, note?, expires_at?, courses?} → {email, password?, existing}  crea l'account (email già confermata)
+//        e lo abilita ai corsi indicati: "easy" (Easy Start), "neuro" (Neuroriabilitazione); senza corsi = tutti e due
 //   {action:"password", user_id}                      → {email, password}  nuova password generata
-//   {action:"revoke", user_id}                        → {ok}  toglie l'accesso (l'account resta)
+//   {action:"revoke", user_id, course?}               → {ok}  toglie l'accesso a quel corso, o a tutti (l'account resta)
 // Deploy con verify_jwt = false: l'utente è verificato qui dentro.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -31,6 +32,7 @@ function newPassword() {
   return s.slice(0, 4) + "-" + s.slice(4, 8) + "-" + s.slice(8, 12);
 }
 const isEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+const COURSES = ["easy", "neuro"];
 
 async function findUser(email: string) {
   for (let page = 1; page <= 50; page++) {
@@ -81,11 +83,19 @@ Deno.serve(async (req) => {
         if (error) throw new Error(error.message);
         user = data.user;
       }
-      const { error } = await admin.from("academy_access").upsert({
-        user_id: user!.id, email, source: "omaggio", note, expires_at: expires ? expires.toISOString() : null,
+      const want = Array.isArray(b.courses) ? b.courses.filter((c: string) => COURSES.includes(c)) : [];
+      const courses = want.length ? want : COURSES;
+      // un accesso già pagato non diventa omaggio: si aggiungono solo i corsi che la persona non ha comprato
+      const { data: paid } = await admin.from("academy_access").select("course").eq("user_id", user!.id).eq("source", "stripe");
+      const skip = new Set((paid || []).map((r) => r.course));
+      const rows = courses.filter((c: string) => !skip.has(c)).map((course: string) => ({
+        user_id: user!.id, course, email, source: "omaggio", note, expires_at: expires ? expires.toISOString() : null,
         created_by: me.email, granted_at: new Date().toISOString(), stripe_session: null, amount: null, currency: null,
-      }, { onConflict: "user_id" });
-      if (error) throw new Error(error.message);
+      }));
+      if (rows.length) {
+        const { error } = await admin.from("academy_access").upsert(rows, { onConflict: "user_id,course" });
+        if (error) throw new Error(error.message);
+      }
       return reply({ email, password, existing }, 200, origin);
     }
 
@@ -99,7 +109,9 @@ Deno.serve(async (req) => {
       return reply({ email: data.user.email, password }, 200, origin);
     }
     if (b.action === "revoke") {
-      const { error } = await admin.from("academy_access").delete().eq("user_id", id);
+      let q = admin.from("academy_access").delete().eq("user_id", id);
+      if (COURSES.includes(b.course)) q = q.eq("course", b.course);
+      const { error } = await q;
       if (error) throw new Error(error.message);
       return reply({ ok: true }, 200, origin);
     }

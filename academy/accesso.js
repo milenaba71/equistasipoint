@@ -10,7 +10,21 @@
   const SB = CFG.supabaseUrl;
   const KEY = CFG.pointKey;
   const HERE = location.origin + location.pathname;
-  const STORE = "academy-auth";
+  const STORE = "academy-auth"; // un solo accesso per tutti i corsi dell'Academy
+  // Corso della pagina: <html data-course="neuro"> per Neuroriabilitazione, altrimenti Easy Start
+  const COURSE = document.documentElement.dataset.course === "neuro" ? "neuro" : "easy";
+  const INFO = {
+    easy: {
+      file: "course.js", name: "Easy Start", login: "Il percorso Easy Start è riservato agli iscritti. Accedi con l’email e la password del tuo account.",
+      list: ["15 moduli: dal dispositivo all’autonomia professionale", "Attestato di completamento a fine percorso", "Protocolli FPF, MSD e MTP con i PDF", "Casi clinici con video e verifiche di apprendimento", "Accesso con il tuo account, da computer e smartphone"],
+      lead: "Accesso unico al percorso formativo per professionisti sanitari.",
+    },
+    neuro: {
+      file: "neuro/course.js", name: "Neuroriabilitazione", login: "Il corso specialistico Neuroriabilitazione · Protocollo MRS è riservato agli iscritti. Accedi con l’email e la password del tuo account Academy.",
+      list: ["10 moduli: strategie MRS, spasticità, Parkinson, sclerosi multipla, ictus, lesioni midollari, atassie, controllo posturale", "Illustrazioni topografiche, tempi degli studi e misure di esito", "8 casi clinici commentati e test finale", "Attestato di completamento a fine percorso", "Accesso con il tuo account, da computer e smartphone"],
+      lead: "Corso specialistico per professionisti sanitari, separato da Easy Start: si acquista a parte.",
+    },
+  }[COURSE];
   const $ = (id) => document.getElementById(id);
   const gate = $("gate");
 
@@ -78,7 +92,7 @@
     const c = profCreds();
     if (!c) return false;
     try {
-      const res = await api("/functions/v1/academy-pay", { auth: true, body: { action: "prof", serial: c.serial, phone: c.phone }, raw: true });
+      const res = await api("/functions/v1/academy-pay", { auth: true, body: { action: "prof", course: COURSE, serial: c.serial, phone: c.phone }, raw: true });
       const d = await res.json().catch(() => ({}));
       return res.ok && d.access === true;
     } catch (e) { return false; }
@@ -133,7 +147,7 @@
   const v = (id) => $(id).value.trim();
 
   function showLogin() {
-    screen("Accedi", "Il percorso Easy Start è riservato agli iscritti. Accedi con l’email e la password del tuo account.", [
+    screen("Accedi", INFO.login, [
       form([field("Email", "email", "g-email", "email"), field("Password", "password", "g-pass", "current-password")], "Accedi", async () => {
         keep(await api("/auth/v1/token?grant_type=password", { body: { email: v("g-email"), password: $("g-pass").value } }));
         await check();
@@ -187,7 +201,7 @@
   }
 
   async function pay(action) {
-    const res = await api("/functions/v1/academy-pay", { auth: true, body: { action, session_id: paySession || undefined }, raw: true });
+    const res = await api("/functions/v1/academy-pay", { auth: true, body: { action, course: COURSE, session_id: paySession || undefined }, raw: true });
     const d = await res.json().catch(() => ({}));
     if (res.status === 503) throw new Error("Il pagamento online non è ancora attivo. Scrivi a Equistasi per l’iscrizione.");
     if (res.status === 401) { drop(); showLogin(); throw new Error("Accedi di nuovo."); }
@@ -208,8 +222,8 @@
       verify.disabled = false;
     }, "alt");
     const list = el("ul", undefined, "gate-list");
-    ["15 moduli: dal dispositivo all’autonomia professionale", "Attestato di completamento a fine percorso", "Protocolli FPF, MSD e MTP con i PDF", "Casi clinici con video e verifiche di apprendimento", "Accesso con il tuo account, da computer e smartphone"].forEach((t) => list.append(el("li", t)));
-    screen("Sblocca Easy Start", "Accesso unico al percorso formativo per professionisti sanitari. Il prezzo e il pagamento sicuro (carta, Apple Pay, Google Pay) sono sulla pagina di Stripe; riceverai la ricevuta via email.", [
+    INFO.list.forEach((t) => list.append(el("li", t)));
+    screen("Sblocca " + INFO.name, INFO.lead + " Il prezzo e il pagamento sicuro (carta, Apple Pay, Google Pay) sono sulla pagina di Stripe; riceverai la ricevuta via email.", [
       extra, list, row(buy, verify), out,
       el("p", "Hai il Noleggio Prof? L’Academy è inclusa: aprila dall’app Equistasi Point, nella sezione Strumenti per il professionista, con questo account.", "gate-msg"),
       el("hr"), account(),
@@ -229,13 +243,13 @@
   /* ---------- accesso al corso ---------- */
   async function hasAccess() {
     // pagato, omaggio non scaduto o account dell'ufficio (funzione academy_has_access del database)
-    return (await api("/rest/v1/rpc/academy_has_access", { auth: true, body: {} })) === true;
+    return (await api("/rest/v1/rpc/academy_course_access", { auth: true, body: { p_course: COURSE } })) === true;
   }
   let loaded = false;
   async function openCourse() {
     if (loaded) return;
     screen("Caricamento del corso…", "", []);
-    const res = await api("/storage/v1/object/authenticated/academy/course.js", { auth: true, raw: true });
+    const res = await api("/storage/v1/object/authenticated/academy/" + INFO.file, { auth: true, raw: true });
     if (!res.ok) throw new Error("Impossibile scaricare il corso (" + res.status + ").");
     const code = await res.text();
     const s = document.createElement("script");
