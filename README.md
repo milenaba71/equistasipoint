@@ -35,7 +35,7 @@ Nella cartella [`elvy/`](elvy/README.md) c'è **Elvy**, l'app per lo sport: test
 - **Due corsi, acquistabili separatamente** (migrazione `20261207100000_academy_corsi.sql`): `academy_access` ha una riga per utente e per corso (`easy` | `neuro`); `academy_course_access('easy'|'neuro')` dice se l'utente vede il corso, e i file in `neuro/…` del bucket si scaricano solo con l'accesso `neuro`.
   - **Easy Start**: `/academy/` → `course.js`.
   - **Neuroriabilitazione · Protocollo MRS** (10 moduli, illustrazioni e tabelle incluse nel file, 8 casi, test finale con domande obbligatorie, attestato): `/academy/neuro/` (`<html data-course="neuro">`, stesso `accesso.js`) → `neuro/course.js` nel bucket. 59 €: prezzo `STRIPE_PRICE_ID_NEURO` se impostato, altrimenti importo fisso nella funzione..
-  - PDF del corso Neuro: `neuro/docs/Equistasi-Academy-Neuroriabilitazione-corso-completo.pdf` nel bucket (pulsante giallo nella pagina del corso, solo con l'accesso neuro). Se cambiano le lezioni va rigenerato e ricaricato.
+  - PDF del corso Neuro: `neuro/docs/Equistasi-Academy-Neuroriabilitazione-corso-completo.pdf` nel bucket (pulsante giallo nella pagina del corso, solo con l'accesso neuro). Video del corso: `neuro/videos.json` (QR code nel PDF → `academy/neuro/#/video/<chiave>`; modulo 3: `mrs-ventre-tendine`). Se cambiano le lezioni va rigenerato e ricaricato.
   - Il Noleggio Prof dà accesso a **entrambi** i corsi; gli omaggi da `admin/academy.html` possono essere per uno o per entrambi. Un solo accesso (email e password) vale per tutti e due.
 - Per modificare le lezioni: scaricare `course.js` dal bucket `academy`, modificarlo e ricaricarlo (Supabase → Storage), **non** rimetterlo nel repository.
 

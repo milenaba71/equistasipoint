@@ -398,7 +398,8 @@
   let videos = null;
   async function loadVideos() {
     if (videos) return videos;
-    const res = await api("/storage/v1/object/authenticated/academy/videos.json", { auth: true, raw: true });
+    // ogni corso ha il suo elenco: videos.json (Easy Start) o neuro/videos.json
+    const res = await api("/storage/v1/object/authenticated/academy/" + (COURSE === "neuro" ? "neuro/" : "") + "videos.json", { auth: true, raw: true });
     videos = res.ok ? await res.json() : {};
     return videos;
   }
