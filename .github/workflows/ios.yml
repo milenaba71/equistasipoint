@@ -87,6 +87,9 @@ jobs:
               sys.exit(1)
           PY
 
+      - name: Libera i certificati di sviluppo vecchi (l'account Apple ne ammette un numero limitato)
+        run: python3 .github/scripts/asc_clean_dev_certs.py
+
       - name: Archivio firmato
         working-directory: mobile/ios/App
         run: |
