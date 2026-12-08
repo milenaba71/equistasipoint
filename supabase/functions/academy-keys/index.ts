@@ -3,6 +3,7 @@
 // POST JSON con il token dell'utente:
 //   {action:"status"}                         → {keys: {NOME: "live"|"test"|"impostata"|"vuota"}}  mai i valori
 //   {action:"set", values: {NOME: valore}}    → {ok, keys}   valore vuoto = cancella
+//   {action:"verify"}                         → {ok, livemode, methods}  prova la chiave (pagina di pagamento creata e annullata)
 // Nomi ammessi: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, STRIPE_PRICE_ID, STRIPE_PRICE_ID_NEURO.
 // Deploy con verify_jwt = false: l'utente è verificato qui dentro.
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -53,6 +54,24 @@ Deno.serve(async (req) => {
 
   try {
     if (body.action === "status") return reply({ keys: await status() });
+    // prova della chiave: crea una pagina di pagamento (59 €) come quella dell'Academy e la annulla subito, senza addebiti
+    if (body.action === "verify") {
+      const { data } = await admin.rpc("academy_keys_get");
+      const key = ((data || []) as { name: string; value: string }[]).find((r) => r.name === "STRIPE_SECRET_KEY")?.value || "";
+      if (!key) return reply({ ok: false, error: "nessuna chiave" });
+      const st = (path: string, params: Record<string, string>) => fetch("https://api.stripe.com/v1/" + path, {
+        method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(params),
+      }).then(async (r) => ({ ok: r.ok, j: await r.json() }));
+      const c = await st("checkout/sessions", {
+        mode: "payment", "line_items[0][price_data][currency]": "eur", "line_items[0][price_data][unit_amount]": "5900",
+        "line_items[0][price_data][product_data][name]": "Verifica chiave Equistasi Academy", "line_items[0][quantity]": "1",
+        "invoice_creation[enabled]": "true", allow_promotion_codes: "true", locale: "it",
+        "metadata[prodotto]": "academy-verifica", success_url: "https://app.equistasi.com/academy/", cancel_url: "https://app.equistasi.com/academy/",
+      });
+      if (!c.ok) return reply({ ok: false, error: c.j?.error?.message || "stripe" });
+      const x = await st("checkout/sessions/" + c.j.id + "/expire", {});
+      return reply({ ok: true, livemode: c.j.livemode, methods: c.j.payment_method_types, expired: x.ok });
+    }
     if (body.action === "set") {
       const vals = body.values || {};
       const errors: string[] = [];
