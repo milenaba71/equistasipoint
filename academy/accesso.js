@@ -205,7 +205,7 @@
   function italian(e) {
     const m = String((e && e.message) || e);
     if (/invalid login credentials/i.test(m)) return L("Email o password non corrette.", "Incorrect email or password.");
-    if (/email not confirmed/i.test(m)) return L("Devi prima confermare l’email: apri il link che ti abbiamo inviato.", "Please confirm your email first: open the link we sent you.");
+    if (/email not confirmed/i.test(m)) return L("Devi prima confermare l’email: apri il link che ti abbiamo inviato (controlla anche lo spam), poi torna qui e accedi.", "Please confirm your email first: open the link we sent you (check your spam folder too), then come back here and sign in.");
     if (/already registered|already been registered|user_already_exists/i.test(m)) return L("Questa email è già registrata: accedi o recupera la password.", "This email is already registered: sign in or reset your password.");
     if (/password should be|weak/i.test(m)) return L("Password troppo debole: almeno 8 caratteri, meglio con lettere e numeri.", "Password too weak: at least 8 characters, ideally with letters and numbers.");
     if (/rate limit|too many/i.test(m)) return L("Troppi tentativi: riprova tra qualche minuto.", "Too many attempts: try again in a few minutes.");
@@ -237,7 +237,7 @@
         const d = await api("/auth/v1/signup?redirect_to=" + encodeURIComponent(HERE), { body: { email: v("g-email"), password: $("g-pass").value } });
         if (d && d.access_token) { keep(d); await check(); return; }
         if (d && d.user && Array.isArray(d.user.identities) && !d.user.identities.length) throw new Error("already registered");
-        out.replaceChildren(msg(L("Ti abbiamo inviato un’email: apri il link per confermare l’account, poi torna qui e accedi.", "We have sent you an email: open the link to confirm your account, then come back here and sign in."), "ok"));
+        out.replaceChildren(msg(L("Account creato. Ti abbiamo inviato un’email: apri il link per confermarlo. Dopo il clic l’account è attivo anche se il browser mostra una pagina di errore: torna su app.equistasi.com/academy e accedi con email e password.", "Account created. We have sent you an email: open the link to confirm it. After clicking, your account is active even if the browser shows an error page: come back to app.equistasi.com/academy and sign in with your email and password."), "ok"));
       }),
       el("hr"),
       linkRow([[L("Hai già un account? Accedi", "Already have an account? Sign in"), showLogin]]),
