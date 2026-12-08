@@ -292,7 +292,7 @@
     }, "alt");
     const list = el("ul", undefined, "gate-list");
     INFO.list.forEach((t) => list.append(el("li", t)));
-    screen(L("Sblocca ", "Unlock ") + INFO.name, INFO.lead + L(" Il prezzo e il pagamento sicuro (carta, Apple Pay, Google Pay) sono sulla pagina di Stripe; riceverai la ricevuta via email.", " The price and secure payment (card, Apple Pay, Google Pay) are on the Stripe page; you will receive the receipt by email."), [
+    screen(L("Sblocca ", "Unlock ") + INFO.name, INFO.lead + L(" Il prezzo e il pagamento sicuro (carta, PayPal, Klarna, Apple Pay, Google Pay) sono sulla pagina di Stripe; riceverai la ricevuta via email.", " The price and secure payment (card, PayPal, Klarna, Apple Pay, Google Pay) are on the Stripe page; you will receive the receipt by email."), [
       extra, list, row(buy, verify), out,
       el("p", L("Hai il Noleggio Prof? L’Academy è inclusa: aprila dall’app Equistasi Point, nella sezione Strumenti per il professionista, con questo account.", "Do you have the Prof Rental? The Academy is included: open it from the Equistasi Point app, in the professional tools section, with this account."), "gate-msg"),
       el("hr"), account(),
