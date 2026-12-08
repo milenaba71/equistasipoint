@@ -1,6 +1,6 @@
 // Noleggio Prof: protocolli e corsi dell'Academy gratis con il seriale del dispositivo, senza account.
 // POST {serial, phone, file} → {url}  link firmato (10 minuti) a docs/<file> nel bucket privato «academy» (PDF dall'app)
-// POST {serial, phone, path} → {url}  file dei corsi: [neuro/]course.js, [neuro/]videos.json, [neuro/]docs/<file>.pdf
+// POST {serial, phone, path} → {url}  file dei corsi: [neuro/][en/]course.js, [neuro/][en/]videos.json, [neuro/]docs/<file>.pdf (en/ = versione inglese)
 // Controllo sul server: il seriale è un dispositivo Noleggio Prof ed è abbinato a questo telefono (phone_links),
 // come in pair_device; i codici demo privati (devices.demo) non serve abbinarli. Il corso completo in PDF resta solo nell'Academy.
 // Deploy con verify_jwt = false: l'app non ha un account utente, la verifica è sul dispositivo.
@@ -29,7 +29,7 @@ Deno.serve(async (req) => {
   const file = String(b.file || ""), path = String(b.path || "");
   let target = "";
   if (path) {
-    if (!/^(neuro\/)?(course\.js|videos\.json|docs\/[\w.-]+\.pdf)$/.test(path)) return reply({ error: "file" }, 400, o);
+    if (!/^(neuro\/)?((en\/)?(course\.js|videos\.json)|docs\/[\w.-]+\.pdf)$/.test(path)) return reply({ error: "file" }, 400, o);
     target = path;
   } else {
     if (!/^[\w.-]+\.pdf$/.test(file) || file.startsWith("Equistasi-Academy-")) return reply({ error: "file" }, 400, o);
