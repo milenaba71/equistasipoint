@@ -11,8 +11,8 @@ const ORIGINS = ["https://app.equistasi.com", "http://localhost:8765", "http://l
 const env = (k: string) => Deno.env.get(k) || "";
 const admin = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
 const RULES: Record<string, RegExp> = {
-  STRIPE_SECRET_KEY: /^(sk|rk)_(live|test)_[A-Za-z0-9]{20,}$/,
-  STRIPE_WEBHOOK_SECRET: /^whsec_[A-Za-z0-9+/=]{20,}$/,
+  STRIPE_SECRET_KEY: /^(sk|rk)_(live|test)_\S{20,}$/,
+  STRIPE_WEBHOOK_SECRET: /^whsec_\S{20,}$/,
   STRIPE_PRICE_ID: /^(price|prod)_[A-Za-z0-9]{8,}$/,
   STRIPE_PRICE_ID_NEURO: /^(price|prod)_[A-Za-z0-9]{8,}$/,
 };
@@ -58,12 +58,12 @@ Deno.serve(async (req) => {
       const errors: string[] = [];
       for (const [k, raw] of Object.entries(vals)) {
         if (!RULES[k]) { errors.push(k + ": nome non ammesso"); continue; }
-        const v = String(raw ?? "").trim();
-        if (v && !RULES[k].test(v)) errors.push(k + ": formato non valido");
+        const v = String(raw ?? "").replace(/[\s\u200B-\u200D\uFEFF]/g, "");
+        if (v && !RULES[k].test(v)) errors.push(k + ": formato non valido (inizio " + v.slice(0, 8) + "…, " + v.length + " caratteri)");
       }
       if (errors.length) return reply({ error: errors.join("; ") }, 400);
       for (const [k, raw] of Object.entries(vals)) {
-        const { error } = await admin.rpc("academy_key_set", { p_name: k, p_value: String(raw ?? "").trim() });
+        const { error } = await admin.rpc("academy_key_set", { p_name: k, p_value: String(raw ?? "").replace(/[\s\u200B-\u200D\uFEFF]/g, "") });
         if (error) throw new Error(error.message);
       }
       return reply({ ok: true, keys: await status() });
