@@ -110,7 +110,7 @@ Deno.serve(async (req) => {
   const user = u?.user;
   if (!user) return reply({ error: "login" }, 401, origin);
 
-  let body: { action?: string; session_id?: string; serial?: string; phone?: string; course?: string };
+  let body: { action?: string; session_id?: string; serial?: string; phone?: string; course?: string; lang?: string };
   try { body = await req.json(); } catch { return reply({ error: "json" }, 400, origin); }
   const course = courseOf(body.course);
   const C = COURSES[course];
@@ -168,7 +168,7 @@ Deno.serve(async (req) => {
         "payment_intent_data[metadata][corso]": course,
         "invoice_creation[enabled]": "true",
         allow_promotion_codes: "true",
-        locale: "it",
+        locale: body.lang === "en" ? "en" : "it", // pagina Stripe nella lingua dell'Academy
         success_url: C.site + "?pagamento=ok&session_id={CHECKOUT_SESSION_ID}",
         cancel_url: C.site + "?pagamento=annullato",
       });

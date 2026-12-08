@@ -270,7 +270,7 @@
   }
 
   async function pay(action) {
-    const res = await api("/functions/v1/academy-pay", { auth: true, body: { action, course: COURSE, session_id: paySession || undefined }, raw: true });
+    const res = await api("/functions/v1/academy-pay", { auth: true, body: { action, course: COURSE, lang: LANG, session_id: paySession || undefined }, raw: true });
     const d = await res.json().catch(() => ({}));
     if (res.status === 503) throw new Error(L("Il pagamento online non è ancora attivo. Scrivi a Equistasi per l’iscrizione.", "Online payment is not active yet. Write to Equistasi to enrol."));
     if (res.status === 401) { drop(); showLogin(); throw new Error(L("Accedi di nuovo.", "Please sign in again.")); }
