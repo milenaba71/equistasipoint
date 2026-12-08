@@ -55,8 +55,8 @@
     "Protocollo MRS: spasticità, Parkinson, sclerosi multipla, ictus, lesioni midollari, atassie e controllo posturale.": "MRS Protocol: spasticity, Parkinson's disease, multiple sclerosis, stroke, spinal cord injury, ataxias and postural control.",
     "Avanzamento del percorso": "Course progress", "La tecnologia è Equistasi. La competenza è la tua.": "The technology is Equistasi. The expertise is yours.",
     "Caricamento…": "Loading…", "Scarica il corso completo": "Download the full course",
-    "Tutti i moduli, con i QR code ai video": "PDF in Italian · all modules, with QR codes to the videos",
-    "Tutti i moduli, con illustrazioni e soluzioni": "PDF in Italian · all modules, with illustrations and answers",
+    "Tutti i moduli, con i QR code ai video": "All modules, with QR codes to the videos",
+    "Tutti i moduli, con illustrazioni e soluzioni": "All modules, with illustrations and answers",
     "Moduli del corso": "Course modules", "Moduli formativi": "Training modules",
     "Formazione per professionisti sanitari. Non sostituisce le istruzioni d’uso del dispositivo. Non inserire dati di pazienti. Accesso riservato agli iscritti. I progressi restano in questo browser.": "Training for healthcare professionals. It does not replace the device's instructions for use. Do not enter patient data. Access for registered users only. Progress is saved in this browser.",
   };
@@ -387,11 +387,22 @@
     "Equistasi-Protocollo-FPF.pdf": "Equistasi_Facilitazione_Propriocettiva_Funzionale.pdf",
     "Equistasi-FPF-Muscolo-Tendine-Entesi.pdf": "Equistasi_FPF_Razionale_Muscolo_Tendine_Entesi.pdf",
   };
+  // versione inglese dei PDF: stanno in [neuro/]en/docs/ con il nome inglese (il corso usa sempre i nomi italiani)
+  const EN_PDF = {
+    "Equistasi_Protocollo_MSD_Modulazione_Segmentaria_Dolore.pdf": "Equistasi_MSD_Protocol_Segmental_Pain_Modulation.pdf",
+    "Equistasi_Protocollo_MTP_Trigger_Point.pdf": "Equistasi_MTP_Protocol_Trigger_Point.pdf",
+    "Equistasi_Facilitazione_Propriocettiva_Funzionale.pdf": "Equistasi_FPF_Functional_Proprioceptive_Facilitation.pdf",
+    "Equistasi_FPF_Razionale_Muscolo_Tendine_Entesi.pdf": "Equistasi_FPF_Muscle_Tendon_Enthesis.pdf",
+    "Equistasi_Procedura_Neurologica_IT.pdf": "Equistasi_Neurological_Procedure_EN.pdf",
+    "Equistasi-Academy-Easy-Start-corso-completo.pdf": "Equistasi-Academy-Easy-Start-full-course.pdf",
+    "Equistasi-Academy-Neuroriabilitazione-corso-completo.pdf": "Equistasi-Academy-Neurorehabilitation-full-course.pdf",
+  };
   function pdfPath(href) {
     const m = /^(?:\.\.\/)?(pdf|docs)\/([\w.-]+\.pdf)$/.exec(href || "");
     if (!m) return "";
+    const f = m[1] === "pdf" ? OLD_PDF[m[2]] || m[2] : m[2];
     // i PDF del corso Neuro stanno in neuro/docs/… (stesso controllo d'accesso del corso)
-    return (COURSE === "neuro" ? "neuro/" : "") + "docs/" + (m[1] === "pdf" ? OLD_PDF[m[2]] || m[2] : m[2]);
+    return (COURSE === "neuro" ? "neuro/" : "") + (EN && EN_PDF[f] ? "en/docs/" + EN_PDF[f] : "docs/" + f);
   }
   async function signed(path) {
     if (prof) return profSigned(path);
@@ -481,7 +492,7 @@
     const c = $("content");
     if (d) {
       // il visore si apre sopra il corso; «Chiudi» riporta al percorso
-      viewPdf("docs/" + d[1], "", () => { if (location.hash === d[0]) location.hash = "#/"; });
+      viewPdf(pdfPath("docs/" + d[1]).replace(/^neuro\//, ""), "", () => { if (location.hash === d[0]) location.hash = "#/"; });
       return;
     }
     const list = await loadVideos(), p = list[v[1]];
