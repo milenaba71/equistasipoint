@@ -655,21 +655,21 @@
   // Video riservati ai dispositivi a noleggio professionale (non passano da Airtable)
   const PRO_VIDEOS = [
     { id: 'pro-msd', group: 'proto', title: 'Protocollo MSD – Modulazione segmentaria del dolore', title_en: 'MSD protocol – Segmental pain modulation', cat: 'pro', order: 1,
-      url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/c583761f-b334-4d83-b476-ce4d6e5e5c38.mp4', thumb: 'img/video-msd.jpg', link: '#/pro/msd' },
+      url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/c583761f-b334-4d83-b476-ce4d6e5e5c38.mp4', url_en: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/3e6dcff4-d4fe-4c43-912e-949504139d25.mp4', thumb: 'img/video-msd.jpg', link: '#/pro/msd' },
     { id: 'pro-fpf', group: 'proto', title: 'Metodo FPF – Facilitazione propriocettiva funzionale', title_en: 'FPF method – Functional proprioceptive facilitation', cat: 'pro', order: 2,
-      url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/98289a59-7d6a-4d07-adf5-2afa1a89ce0b.mp4', thumb: 'img/video-fpf.jpg', link: '#/pro/razionale' },
+      url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/98289a59-7d6a-4d07-adf5-2afa1a89ce0b.mp4', url_en: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/0b215082-bd52-49e0-8de2-5e40c22ea606.mp4', thumb: 'img/video-fpf.jpg', link: '#/pro/razionale' },
     { id: 'pro-mtp', group: 'proto', title: 'Protocollo MTP – Modulazione dei trigger point miofasciali', title_en: 'MTP protocol – Myofascial trigger point modulation', cat: 'pro', order: 3,
-      url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/f84cd52d-eea1-4562-88ec-9b32f3353482.mp4', thumb: 'img/video-mtp.jpg', link: '#/pro/mtp' },
+      url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/f84cd52d-eea1-4562-88ec-9b32f3353482.mp4', url_en: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/3523861e-1fd0-4d74-ad82-09e7e64babc7.mp4', thumb: 'img/video-mtp.jpg', link: '#/pro/mtp' },
     { id: 'pro-mrs', group: 'neuro', title: 'Protocollo MRS – Muscolo spastico: ventre o tendine?', title_en: 'MRS protocol – Spastic muscle: belly or tendon?', cat: 'pro', order: 3.5,
-      url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/6fdd4c72-76cd-443a-b239-af17dcaab847.mp4', thumb: 'img/video-mrs.jpg' },
+      url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/6fdd4c72-76cd-443a-b239-af17dcaab847.mp4', url_en: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/67f5dae8-5ec0-4de1-81f5-afe69a0c2971.mp4', thumb: 'img/video-mrs.jpg' },
     { id: 'pro-fpf-ginocchio', group: 'casi', title: 'Protocollo FPF – Caso clinico: dolore al ginocchio', title_en: 'FPF protocol – Clinical case: knee pain', cat: 'pro', order: 4,
-      url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/59a91765-38c2-46d2-b1f1-ee3c664c8919.mp4', thumb: 'img/video-fpf-ginocchio.jpg', link: '#/pro/entesi' },
+      url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/59a91765-38c2-46d2-b1f1-ee3c664c8919.mp4', url_en: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/dcc4fab9-d56c-463e-b31d-f0ef2006be06.mp4', thumb: 'img/video-fpf-ginocchio.jpg', link: '#/pro/entesi' },
     { id: 'pro-msd-ginocchio', group: 'casi', title: 'Protocollo MSD – Caso clinico: dolore al ginocchio', title_en: 'MSD protocol – Clinical case: knee pain', cat: 'pro', order: 5,
-      url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/47bfe669-4853-4724-932e-c46c010c6868.mp4', thumb: 'img/video-msd-ginocchio.jpg', link: '#/pro/msd' },
+      url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/47bfe669-4853-4724-932e-c46c010c6868.mp4', url_en: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/c4c4925e-7d16-4b7d-81b5-21dbed63b8eb.mp4', thumb: 'img/video-msd-ginocchio.jpg', link: '#/pro/msd' },
     { id: 'pro-fpf-spalla', group: 'casi', title: 'Protocollo FPF – Caso clinico: dolore alla spalla', title_en: 'FPF protocol – Clinical case: shoulder pain', cat: 'pro', order: 6,
-      url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/a36d923c-5ced-43e0-a574-cf3a611e8687.mp4', thumb: 'img/video-fpf-spalla.jpg', link: '#/pro/razionale' },
+      url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/a36d923c-5ced-43e0-a574-cf3a611e8687.mp4', url_en: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/fcd69c7a-d8b6-4520-abf6-fe8a40fad4d5.mp4', thumb: 'img/video-fpf-spalla.jpg', link: '#/pro/razionale' },
     { id: 'pro-msd-spalla', group: 'casi', title: 'Protocollo MSD – Caso clinico: dolore alla spalla', title_en: 'MSD protocol – Clinical case: shoulder pain', cat: 'pro', order: 7,
-      url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/4b186432-5445-4421-a80c-c3dc90bc1236.mp4', thumb: 'img/video-msd-spalla.jpg', link: '#/pro/msd' },
+      url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/4b186432-5445-4421-a80c-c3dc90bc1236.mp4', url_en: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/9d1fd591-3e63-4c9a-a7a2-cc88dbf9a298.mp4', thumb: 'img/video-msd-spalla.jpg', link: '#/pro/msd' },
   ];
   const isProUser = () => !!(window.EqPro && window.EqPro.isPro());
   const proVideos = () => (isProUser() ? PRO_VIDEOS.map((v) => { const e = window.LANG === 'en'; return Object.assign({}, v, { title: (e && v.title_en) || v.title, url: (e && v.url_en) || v.url, thumb: (e && v.thumb_en) || v.thumb }); }) : []);
