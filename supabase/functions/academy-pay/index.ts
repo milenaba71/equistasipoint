@@ -1,5 +1,5 @@
 // Equistasi Academy: pagamento una tantum con Stripe Checkout.
-// Segreti da impostare in Supabase (Edge Functions → Secrets):
+// Segreti da impostare in Supabase (Edge Functions → Secrets), oppure dalla pagina academy/chiavi.html (Vault):
 //   STRIPE_SECRET_KEY      chiave segreta Stripe (sk_live_… / sk_test_…)
 //   STRIPE_PRICE_ID        (facoltativo) prezzo (price_…) o prodotto (prod_…) del corso. Se manca vale PRODUCT qui sotto (solo test; in live 59 €):
 //                          si usa il prezzo predefinito del prodotto, quindi il prezzo si cambia da Stripe, non dal codice
@@ -17,7 +17,19 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const ORIGINS = ["https://app.equistasi.com", "http://localhost:8765", "http://localhost:8000"];
 const SITE = "https://app.equistasi.com/academy/";
 const STRIPE = "https://api.stripe.com/v1/";
-const env = (k: string) => Deno.env.get(k) || "";
+// Chiavi Stripe: se nella Vault di Supabase c'è STRIPE_SECRET_KEY (salvata dalla pagina academy/chiavi.html),
+// le quattro chiavi Stripe si leggono solo dalla Vault; altrimenti dai Secrets delle Edge Functions.
+const VAULT_KEYS = ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "STRIPE_PRICE_ID", "STRIPE_PRICE_ID_NEURO"];
+let VK: Record<string, string> = {};
+let VKat = 0;
+const env = (k: string) => (VAULT_KEYS.includes(k) && VK.STRIPE_SECRET_KEY ? VK[k] || "" : Deno.env.get(k) || "");
+async function loadKeys() {
+  if (Date.now() - VKat < 30000) return;
+  const { data, error } = await admin.rpc("academy_keys_get");
+  if (error) { console.error(error); return; }
+  VK = Object.fromEntries((data || []).map((r: { name: string; value: string }) => [r.name, r.value]));
+  VKat = Date.now();
+}
 // Prodotto Stripe «Equistasi Academy – Easy Start» (59 €, modalità test)
 const PRODUCT = "prod_VlHKeNvt6lsrME";
 // per ogni corso: prezzo/prodotto Stripe (env) oppure prezzo indicato qui, e la pagina dell'Academy
@@ -89,6 +101,7 @@ async function validSignature(body: string, header: string, secret: string) {
 Deno.serve(async (req) => {
   const origin = req.headers.get("origin");
   if (req.method === "OPTIONS") return new Response(null, { headers: cors(origin) });
+  await loadKeys();
   if (req.method !== "POST") return reply({ error: "method" }, 405, origin);
 
   // Webhook Stripe
