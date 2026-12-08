@@ -884,6 +884,10 @@
         const B = native && C.Plugins && C.Plugins.Browser;
         if (B) B.open({ url, toolbarColor: '#29235C' }).catch(() => { location.href = url; }); else location.href = url;
       };
+      // con l'app in inglese si apre il PDF inglese (cartella en/docs dell'Academy); il link all'Academy lo converte da sé
+      const PDF_EN = { 'Equistasi_Facilitazione_Propriocettiva_Funzionale.pdf': 'Equistasi_FPF_Functional_Proprioceptive_Facilitation.pdf', 'Equistasi_FPF_Razionale_Muscolo_Tendine_Entesi.pdf': 'Equistasi_FPF_Muscle_Tendon_Enthesis.pdf',
+        'Equistasi_Protocollo_MSD_Modulazione_Segmentaria_Dolore.pdf': 'Equistasi_MSD_Protocol_Segmental_Pain_Modulation.pdf', 'Equistasi_Protocollo_MTP_Trigger_Point.pdf': 'Equistasi_MTP_Protocol_Trigger_Point.pdf', 'Equistasi_Procedura_Neurologica_IT.pdf': 'Equistasi_Neurological_Procedure_EN.pdf' };
+      const enFile = window.LANG === 'en' ? PDF_EN[doc[1]] : '';
       const academy = () => open(native ? 'https://app.equistasi.com/academy/#/doc/' + doc[1] : 'academy/#/doc/' + doc[1]);
       // Noleggio Prof: PDF gratis, senza account Academy (il server controlla dispositivo e telefono abbinato)
       const serial = store.get('tp-serial', '');
@@ -892,7 +896,7 @@
       const title = a.dataset.title || T('Protocollo');
       fetch(cfg.supabaseUrl.replace(/\/$/, '') + '/functions/v1/academy-doc', {
         method: 'POST', headers: { apikey: cfg.pointKey, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ serial, phone: phoneId(), file: doc[1] }), cache: 'no-store',
+        body: JSON.stringify(enFile ? { serial, phone: phoneId(), file: enFile, lang: 'en' } : { serial, phone: phoneId(), file: doc[1] }), cache: 'no-store',
       }).then((r) => (r.ok ? r.json() : null)).then((d) => {
         if (!(d && d.url)) throw new Error('no');
         try { sessionStorage.setItem('tp-pdf', JSON.stringify({ url: d.url, title })); } catch (e) { open(d.url); return; }
