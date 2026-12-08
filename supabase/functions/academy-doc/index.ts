@@ -1,6 +1,6 @@
 // Noleggio Prof: protocolli e corsi dell'Academy gratis con il seriale del dispositivo, senza account.
-// POST {serial, phone, file} → {url}  link firmato (10 minuti) a docs/<file> nel bucket privato «academy» (PDF dall'app)
-// POST {serial, phone, path} → {url}  file dei corsi: [neuro/][en/]course.js, [neuro/][en/]videos.json, [neuro/]docs/<file>.pdf (en/ = versione inglese)
+// POST {serial, phone, file[, lang]} → {url}  link firmato (10 minuti) a docs/<file> (lang "en": en/docs/<file>) nel bucket privato «academy» (PDF dall'app)
+// POST {serial, phone, path} → {url}  file dei corsi: [neuro/][en/]course.js, [neuro/][en/]videos.json, [neuro/][en/]docs/<file>.pdf (en/ = versione inglese)
 // Controllo sul server: il seriale è un dispositivo Noleggio Prof ed è abbinato a questo telefono (phone_links),
 // come in pair_device; i codici demo privati (devices.demo) non serve abbinarli. Il corso completo in PDF resta solo nell'Academy.
 // Deploy con verify_jwt = false: l'app non ha un account utente, la verifica è sul dispositivo.
@@ -22,18 +22,18 @@ Deno.serve(async (req) => {
   const o = req.headers.get("origin");
   if (req.method === "OPTIONS") return new Response(null, { headers: cors(o) });
   if (req.method !== "POST") return reply({ error: "method" }, 405, o);
-  let b: { serial?: string; phone?: string; file?: string; path?: string };
+  let b: { serial?: string; phone?: string; file?: string; path?: string; lang?: string };
   try { b = await req.json(); } catch { return reply({ error: "json" }, 400, o); }
   const serial = String(b.serial || "").replace(/\s/g, "").toUpperCase();
   const phone = String(b.phone || "").slice(0, 80);
   const file = String(b.file || ""), path = String(b.path || "");
   let target = "";
   if (path) {
-    if (!/^(neuro\/)?((en\/)?(course\.js|videos\.json)|docs\/[\w.-]+\.pdf)$/.test(path)) return reply({ error: "file" }, 400, o);
+    if (!/^(neuro\/)?((en\/)?(course\.js|videos\.json|docs\/[\w.-]+\.pdf))$/.test(path)) return reply({ error: "file" }, 400, o);
     target = path;
   } else {
     if (!/^[\w.-]+\.pdf$/.test(file) || file.startsWith("Equistasi-Academy-")) return reply({ error: "file" }, 400, o);
-    target = "docs/" + file;
+    target = (b.lang === "en" ? "en/docs/" : "docs/") + file;
   }
   if (!serial || phone.length < 8) return reply({ error: "prof" }, 403, o);
 
