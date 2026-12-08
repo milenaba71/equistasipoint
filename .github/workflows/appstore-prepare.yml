@@ -43,8 +43,8 @@ jobs:
           CONTACT_LAST: Baroni
           CONTACT_PHONE: "+39 3355849343"
           CONTACT_EMAIL: info@equistasi.com
-          WHATS_NEW_IT: "• Correzioni all'analisi del cammino da video per i professionisti\n• Piccoli miglioramenti"
-          WHATS_NEW_EN: "• Fixes to video gait analysis for professionals\n• Minor improvements"
+          WHATS_NEW_IT: "• Per i professionisti: i percorsi MSD, MTP e FPF con testi completi, schema per scegliere il percorso e approfondimenti\n• Nuova sezione video per professionisti con protocolli e casi clinici\n• Piccoli miglioramenti e correzioni"
+          WHATS_NEW_EN: "• For professionals: the MSD, MTP and FPF pathways with full texts, a chart to choose the pathway and in-depth pages\n• New video section for professionals with protocols and clinical cases\n• Minor improvements and fixes"
         run: |
           P=mobile/ios/App/App.xcodeproj/project.pbxproj
           BUNDLE=$(grep 'PRODUCT_BUNDLE_IDENTIFIER' $P | grep -v watchkitapp | head -1 | sed 's/.*= *//; s/;//')
