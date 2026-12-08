@@ -672,7 +672,7 @@
       url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/4b186432-5445-4421-a80c-c3dc90bc1236.mp4', thumb: 'img/video-msd-spalla.jpg', link: '#/pro/msd' },
   ];
   const isProUser = () => !!(window.EqPro && window.EqPro.isPro());
-  const proVideos = () => (isProUser() ? PRO_VIDEOS.map((v) => Object.assign({}, v, { title: (window.LANG === 'en' && v.title_en) || v.title })) : []);
+  const proVideos = () => (isProUser() ? PRO_VIDEOS.map((v) => { const e = window.LANG === 'en'; return Object.assign({}, v, { title: (e && v.title_en) || v.title, url: (e && v.url_en) || v.url, thumb: (e && v.thumb_en) || v.thumb }); }) : []);
   window.EqProVideos = { list: proVideos, card: (id) => { const v = proVideos().find((x) => x.id === id); return v ? vcard(v) : ''; } };
   function renderVideos() {
     setBack(true);
