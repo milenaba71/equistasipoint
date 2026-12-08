@@ -1,7 +1,7 @@
 // Equistasi Academy: pagamento una tantum con Stripe Checkout.
 // Segreti da impostare in Supabase (Edge Functions → Secrets):
 //   STRIPE_SECRET_KEY      chiave segreta Stripe (sk_live_… / sk_test_…)
-//   STRIPE_PRICE_ID        (facoltativo) prezzo (price_…) o prodotto (prod_…) del corso. Se manca vale PRODUCT qui sotto:
+//   STRIPE_PRICE_ID        (facoltativo) prezzo (price_…) o prodotto (prod_…) del corso. Se manca vale PRODUCT qui sotto (solo test; in live 59 €):
 //                          si usa il prezzo predefinito del prodotto, quindi il prezzo si cambia da Stripe, non dal codice
 //   STRIPE_PRICE_ID_NEURO  (facoltativo) prezzo o prodotto del corso Neuroriabilitazione. Se manca: 59 € indicati qui sotto
 //   STRIPE_WEBHOOK_SECRET  (consigliato) segreto del webhook (whsec_…) per l'evento checkout.session.completed
@@ -22,7 +22,8 @@ const env = (k: string) => Deno.env.get(k) || "";
 const PRODUCT = "prod_VlHKeNvt6lsrME";
 // per ogni corso: prezzo/prodotto Stripe (env) oppure prezzo indicato qui, e la pagina dell'Academy
 const COURSES: Record<string, { price: () => string; amount?: number; name: string; site: string }> = {
-  easy: { price: () => env("STRIPE_PRICE_ID") || PRODUCT, name: "Equistasi Academy – Easy Start", site: SITE },
+  // il prodotto qui sopra esiste solo in modalità test: con la chiave live, senza STRIPE_PRICE_ID, si usano i 59 € indicati qui
+  easy: { price: () => env("STRIPE_PRICE_ID") || (env("STRIPE_SECRET_KEY").includes("_test_") ? PRODUCT : ""), amount: 5900, name: "Equistasi Academy – Easy Start", site: SITE },
   neuro: { price: () => env("STRIPE_PRICE_ID_NEURO"), amount: 5900, name: "Equistasi Academy – Neuroriabilitazione · Protocollo MRS", site: SITE + "neuro/" },
 };
 const courseOf = (c: unknown) => (typeof c === "string" && COURSES[c] ? c : "easy");
@@ -184,7 +185,9 @@ Deno.serve(async (req) => {
       (open || []).forEach((r) => ids.add(r.session_id));
       if (body.session_id && /^cs_[A-Za-z0-9_]+$/.test(body.session_id)) ids.add(body.session_id);
       for (const id of ids) {
-        const s = await stripe("checkout/sessions/" + id);
+        // una sessione che Stripe non trova (es. creata in modalità test prima del passaggio al live) si salta
+        let s;
+        try { s = await stripe("checkout/sessions/" + id); } catch { continue; }
         if (s.client_reference_id === user.id && courseOf(s.metadata?.corso) === course && (await grant(s))) return reply({ access: true }, 200, origin);
       }
       return reply({ access: false }, 200, origin);
