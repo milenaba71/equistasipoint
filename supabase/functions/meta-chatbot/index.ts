@@ -15,6 +15,8 @@
 //   META_APP_ID              ID dell'app Meta: serve per capire quando risponde una persona dello staff dalla Pagina
 //   MAKE_KEY                 chiave condivisa con i due scenari Make (salvata nella Vault come chatbot_MAKE_KEY)
 //   MAKE_SLOTS_URL / MAKE_BOOK_URL   facoltativi: webhook Make, se cambiano
+//   MANYCHAT_TOKEN           token API di ManyChat (Impostazioni → API), se i messaggi arrivano da ManyChat
+//   MANYCHAT_SECRET          parola segreta che ManyChat manda nell'intestazione x-manychat-key
 // Ogni chiave può stare nei Secrets oppure nella Vault con il prefisso chatbot_ (funzione chatbot_keys_get).
 // SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY ci sono già in ogni funzione Edge.
 //
@@ -28,7 +30,7 @@ import { CONOSCENZA } from "./conoscenza.ts";
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
 
 type Channel = "messenger" | "instagram" | "whatsapp";
-type Incoming = { channel: Channel; user: string; text: string; mid: string; phoneId?: string; name?: string; media?: boolean; test?: boolean };
+type Incoming = { channel: Channel; user: string; text: string; mid: string; phoneId?: string; name?: string; media?: boolean; test?: boolean; via?: "manychat" };
 
 const DEFAULTS: Record<string, string> = {
   MAKE_SLOTS_URL: "https://hook.eu2.make.com/nk3slw1aibn4k8oe77rlak1mvjy2fmhc",
@@ -202,7 +204,7 @@ function parseEvents(body: any): { incoming: Incoming[]; humanReplies: { channel
 
 // ---------------------------------------------------------------- Meta: invio
 async function sendAction(inc: Incoming, action: "typing_on" | "mark_seen") {
-  if (inc.test || inc.channel === "whatsapp") return;
+  if (inc.test || inc.via === "manychat" || inc.channel === "whatsapp") return;
   const token = inc.channel === "instagram" ? env("META_IG_TOKEN") || env("META_PAGE_TOKEN") : env("META_PAGE_TOKEN");
   if (!token) return;
   await fetch(`${GRAPH}/me/messages?access_token=${encodeURIComponent(token)}`, {
@@ -215,7 +217,16 @@ async function sendText(inc: Incoming, text: string) {
   if (inc.test) return;
   for (const part of splitText(text, MAX_LEN[inc.channel])) {
     let res: Response;
-    if (inc.channel === "whatsapp") {
+    if (inc.via === "manychat") {
+      // Risposta tramite ManyChat (API sendContent): ManyChat la consegna su Messenger, Instagram o WhatsApp.
+      const content: Record<string, unknown> = { messages: [{ type: "text", text: part }] };
+      if (inc.channel !== "messenger") content.type = inc.channel;
+      res = await fetch("https://api.manychat.com/fb/sending/sendContent", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${env("MANYCHAT_TOKEN")}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ subscriber_id: Number(inc.user) || inc.user, data: { version: "v2", content } }),
+      });
+    } else if (inc.channel === "whatsapp") {
       res = await fetch(`${GRAPH}/${inc.phoneId}/messages`, {
         method: "POST",
         headers: { Authorization: `Bearer ${env("WHATSAPP_TOKEN")}`, "Content-Type": "application/json" },
@@ -295,7 +306,8 @@ async function reply(inc: Incoming, thread: Thread, history: Anthropic.MessagePa
   const stato = [
     `Oggi è ${romeNow()} (ora italiana).`,
     `Canale: ${canali[inc.channel]}.`,
-    inc.channel === "whatsapp" ? `Numero WhatsApp della persona: +${inc.user}${inc.name ? ` (nome sul profilo: ${inc.name})` : ""}.` : "",
+    inc.channel === "whatsapp" && inc.via !== "manychat" ? `Numero WhatsApp della persona: +${inc.user}.` : "",
+    inc.name ? `Nome sul profilo: ${inc.name} (chiedi comunque conferma di nome e cognome per l'appuntamento).` : "",
     thread.record_id ? `Contatto già registrato in rubrica; consulente assegnato: ${thread.agente}.` : "",
     thread.booked_at ? `Appuntamento già fissato in questa chat per ${new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(thread.booked_at))}: non fissarne un altro, a meno che la persona chieda di spostarlo (in quel caso usa passa_a_operatore).` : "",
   ].filter(Boolean).join("\n");
@@ -389,17 +401,39 @@ Deno.serve(async (req) => {
 
   // Prova dal browser o da riga di comando, senza Meta: la risposta torna qui invece di andare a Meta.
   const testKey = req.headers.get("x-test-key");
-  // Pagina sicura (scenario Make «Inserisci chiave Claude»): {"setup": {"anthropic_key": "sk-ant-..."}}.
-  // Controlla la chiave con Claude, poi la salva nella Vault. La chiave non viene mai scritta nei log.
+  // Pagina sicura (scenario Make «Inserisci chiave»): {"setup": {"key": "..."}}. Riconosce la chiave Claude (sk-ant-...)
+  // o il token API di ManyChat, la controlla con il servizio e la salva nella Vault. La chiave non viene mai scritta nei log.
   if (testKey && env("MAKE_KEY") && testKey === env("MAKE_KEY") && body?.setup) {
-    const key = String(body.setup.anthropic_key ?? "").trim();
-    if (!/^sk-ant-[A-Za-z0-9_-]{20,}$/.test(key)) return json({ ok: false, motivo: "non_valida" });
-    const check = await fetch("https://api.anthropic.com/v1/models?limit=1", { headers: { "x-api-key": key, "anthropic-version": "2023-06-01" } });
-    if (check.status === 401 || check.status === 403) return json({ ok: false, motivo: "rifiutata" });
-    const { data, error } = await db.rpc("chatbot_anthropic_key_set", { p_value: key });
+    const key = String(body.setup.key ?? body.setup.anthropic_key ?? "").trim();
+    let name: string, check: Response;
+    if (/^sk-ant-[A-Za-z0-9_-]{20,}$/.test(key)) {
+      name = "ANTHROPIC_API_KEY";
+      check = await fetch("https://api.anthropic.com/v1/models?limit=1", { headers: { "x-api-key": key, "anthropic-version": "2023-06-01" } });
+    } else if (/^[0-9]+:[A-Za-z0-9]{16,}$/.test(key)) {
+      name = "MANYCHAT_TOKEN";
+      check = await fetch("https://api.manychat.com/fb/page/getInfo", { headers: { Authorization: `Bearer ${key}` } });
+    } else return json({ ok: false, motivo: "non_valida" });
+    if (!check.ok) return json({ ok: false, motivo: "rifiutata", chiave: name });
+    const { data, error } = await db.rpc("chatbot_key_set", { p_name: name, p_value: key });
     if (error) { console.error("salvataggio chiave", error.message); return json({ ok: false, motivo: "errore" }); }
     vaultLoaded = 0;
-    return json({ ok: data === "ok", motivo: data });
+    return json({ ok: data === "ok", motivo: data, chiave: name });
+  }
+
+  // Messaggi da ManyChat (azione «External Request» nella risposta predefinita di ogni canale), intestazione x-manychat-key:
+  //   {"channel": "messenger|instagram|whatsapp", "user": "{{user_id}}", "text": "{{last_input_text}}", "name": "{{full_name}}"}
+  // Risponde subito; la risposta del bot arriva poi tramite l'API di ManyChat.
+  const mcKey = req.headers.get("x-manychat-key");
+  if (mcKey && env("MANYCHAT_SECRET") && mcKey === env("MANYCHAT_SECRET")) {
+    const channel: Channel = ["messenger", "instagram", "whatsapp"].includes(body?.channel) ? body.channel : "messenger";
+    const user = String(body?.user ?? "").trim();
+    if (!/^[0-9]+$/.test(user)) return json({ ok: false, motivo: "user mancante" }, 400);
+    const text = String(body?.text ?? "").trim();
+    const inc: Incoming = { channel, user, text, mid: "mc-" + crypto.randomUUID(), name: body?.name ? String(body.name) : undefined, media: !text, via: "manychat" };
+    const work = handle(inc).catch((e) => console.error("risposta non riuscita (ManyChat)", channel, e));
+    if (typeof EdgeRuntime !== "undefined") EdgeRuntime.waitUntil(work);
+    else await work;
+    return json({ ok: true });
   }
 
   if (testKey && env("MAKE_KEY") && testKey === env("MAKE_KEY") && body?.test) {
