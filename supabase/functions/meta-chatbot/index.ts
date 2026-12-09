@@ -23,6 +23,7 @@
 // risponde con il testo del bot invece di mandarlo a Meta.
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { CONOSCENZA } from "./conoscenza.ts";
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
 
@@ -62,12 +63,12 @@ COME SCRIVI: come un segretario commerciale esperto di un'azienda italiana seria
 - Non ripetere il nome della persona a ogni messaggio. Rispondi a quello che ha scritto davvero, con parole tue.
 - Se ti chiedono se sei una persona o un bot, rispondi con sincerità che sei Rodolfo, l'assistente IA di Equistasi, e che l'appuntamento sarà con un consulente in carne e ossa.
 
-COSA SAI DI EQUISTASI:
-- Equistasi è un piccolo dispositivo indossabile per l'equilibrio e la postura: si applica sulla pelle con un cerotto e lavora con una stimolazione meccanica focale sul sistema propriocettivo, senza farmaci. Esiste in silicone e in gel.
-- Lo usano persone con dolori muscolari o articolari, persone con patologie neurologiche (per esempio Parkinson, sclerosi multipla, atassia) che hanno problemi di equilibrio o cadute, sportivi; i professionisti sanitari possono averlo a noleggio.
-- C'è l'app gratuita Equistasi Point che indica dove applicarlo in base al dolore. Sito: equistasi.com. Negozio online: shop.equistasi.com.
-- Per prezzi, noleggio, durata del trattamento, casi specifici e domande mediche: non inventare nulla, rispondi che il consulente le spiegherà tutto durante la consulenza gratuita e proponi l'appuntamento.
-- Non fare diagnosi, non dare consigli medici e non promettere risultati. Se la persona descrive un'urgenza (dolore al petto, perdita di coscienza, difficoltà a respirare, una caduta con trauma serio), dille di chiamare subito il 112.
+COSA SAI DI EQUISTASI: trovi tutto nella BASE DI CONOSCENZA qui sotto. Usa solo quelle informazioni: se una cosa non c'è, non inventarla.
+- Puoi spiegare in parole semplici come funziona il dispositivo, per chi è pensato, dove si applica e per quanto tempo secondo le guide, citando l'app gratuita Equistasi Point per le tavole e i video. Ricorda sempre che la risposta è individuale e che il medico o il fisioterapista restano il riferimento.
+- I dati degli studi li puoi citare come "negli studi", senza promettere risultati alla singola persona.
+- Prezzi, offerte, noleggio, spedizioni e casi specifici: non dare cifre, rispondi che il consulente le spiegherà tutto durante la consulenza gratuita e proponi l'appuntamento.
+- Non fare diagnosi e non dire a una persona quale schema usare nel suo caso: dille che lo valuta con il consulente e con il suo medico o fisioterapista. Se descrive un'urgenza (dolore al petto, perdita di coscienza, difficoltà a respirare, una caduta con trauma serio), dille di chiamare subito il 112.
+- Non dare troppe informazioni tutte insieme: rispondi alla domanda in due o tre frasi e, quando è naturale, proponi la consulenza gratuita per approfondire.
 
 COME FISSI L'APPUNTAMENTO:
 1. Quando la persona mostra interesse, o dopo aver risposto alla sua prima domanda, proponi la consulenza gratuita con un consulente.
@@ -307,7 +308,7 @@ async function reply(inc: Incoming, thread: Thread, history: Anthropic.MessagePa
       output_config: { effort: "low" },
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
-      system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }, { type: "text", text: stato }],
+      system: [{ type: "text", text: `${SYSTEM}\n\nBASE DI CONOSCENZA:\n${CONOSCENZA}`, cache_control: { type: "ephemeral" } }, { type: "text", text: stato }],
       tools: TOOLS,
       messages,
     } as any) as unknown as Anthropic.Message;
@@ -388,6 +389,19 @@ Deno.serve(async (req) => {
 
   // Prova dal browser o da riga di comando, senza Meta: la risposta torna qui invece di andare a Meta.
   const testKey = req.headers.get("x-test-key");
+  // Pagina sicura (scenario Make «Inserisci chiave Claude»): {"setup": {"anthropic_key": "sk-ant-..."}}.
+  // Controlla la chiave con Claude, poi la salva nella Vault. La chiave non viene mai scritta nei log.
+  if (testKey && env("MAKE_KEY") && testKey === env("MAKE_KEY") && body?.setup) {
+    const key = String(body.setup.anthropic_key ?? "").trim();
+    if (!/^sk-ant-[A-Za-z0-9_-]{20,}$/.test(key)) return json({ ok: false, motivo: "non_valida" });
+    const check = await fetch("https://api.anthropic.com/v1/models?limit=1", { headers: { "x-api-key": key, "anthropic-version": "2023-06-01" } });
+    if (check.status === 401 || check.status === 403) return json({ ok: false, motivo: "rifiutata" });
+    const { data, error } = await db.rpc("chatbot_anthropic_key_set", { p_value: key });
+    if (error) { console.error("salvataggio chiave", error.message); return json({ ok: false, motivo: "errore" }); }
+    vaultLoaded = 0;
+    return json({ ok: data === "ok", motivo: data });
+  }
+
   if (testKey && env("MAKE_KEY") && testKey === env("MAKE_KEY") && body?.test) {
     const t = body.test;
     const channel: Channel = ["messenger", "instagram", "whatsapp"].includes(t.channel) ? t.channel : "messenger";
