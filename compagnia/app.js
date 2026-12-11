@@ -128,20 +128,51 @@
 
   /* ---------- scelta della compagnia ---------- */
   const NAMES = { f: "Sofia", m: "Leonardo" };
+  const SWATCH = { castani: "#6b4226", biondi: "#e3c27a", neri: "#1c1a1a", rossi: "#b4512a", brizzolati: "#a9a6a2",
+    azzurri: "#5aa0d8", verdi: "#5f9a5c", marroni: "#5a3a22" };
+  let look = { f: LOOK.parse(LOOK.DEFAULT.f), m: LOOK.parse(LOOK.DEFAULT.m) }; // l'ultima scelta per donna e per uomo
+  const curG = () => document.querySelector("input[name=g]:checked").value;
+  function traits() {
+    const g = curG(), box = $("s-traits");
+    box.innerHTML = "";
+    Object.entries(LOOK.OPT[g]).forEach(([k, opts]) => {
+      const fs = document.createElement("fieldset"); fs.className = "trait";
+      fs.innerHTML = `<legend>${LOOK.LABELS[k]}</legend><div class="opts"></div>`;
+      opts.forEach(([v, label]) => {
+        const l = document.createElement("label");
+        l.innerHTML = `<input type="radio" name="t-${k}" value="${v}"${look[g][k] === v ? " checked" : ""} /><span>${SWATCH[v] ? `<i style="background:${SWATCH[v]}"></i>` : ""}${label}</span>`;
+        l.querySelector("input").addEventListener("change", () => { look[g][k] = v; preview(); });
+        fs.querySelector(".opts").appendChild(l);
+      });
+      box.appendChild(fs);
+    });
+    preview();
+  }
+  function preview() {
+    const g = curG(), n = $("s-preview");
+    n.dataset.g = g; n.dataset.look = LOOK.code(look[g]);
+    n.classList.add("loading");
+    paintAvatars(n.parentElement);
+    const img = n.querySelector("img");
+    if (img.complete) n.classList.remove("loading"); else img.onload = img.onerror = () => n.classList.remove("loading");
+  }
   function setup() {
     const p = (st && st.profile) || {};
     const g = p.companion_gender || "f";
     document.querySelector(`input[name=g][value=${g}]`).checked = true;
+    if (p.look) look[g] = LOOK.parse(p.look, g);
     $("s-cname").value = p.companion_name || NAMES[g];
     $("s-uname").value = p.user_name || "";
     $("s-int").value = p.interests || "";
     $("s-adult").checked = !!p.adult;
     msg("setup-msg", "");
+    traits();
     show("setup");
   }
   document.querySelectorAll("input[name=g]").forEach((r) => r.addEventListener("change", () => {
     const v = $("s-cname").value.trim();
     if (!v || Object.values(NAMES).includes(v)) $("s-cname").value = NAMES[r.value];
+    traits();
   }));
   $("setup-form").onsubmit = async (e) => {
     e.preventDefault();
@@ -149,7 +180,7 @@
     const name = $("s-cname").value.trim();
     if (!name) return msg("setup-msg", "Dagli un nome.");
     if (!$("s-adult").checked) return msg("setup-msg", "Anima è riservata ai maggiori di 18 anni.");
-    const row = { user_id: sess.uid, companion_gender: g, companion_name: name.slice(0, 30), user_name: $("s-uname").value.trim().slice(0, 40),
+    const row = { user_id: sess.uid, companion_gender: g, look: LOOK.code(look[g]), companion_name: name.slice(0, 30), user_name: $("s-uname").value.trim().slice(0, 40),
       interests: $("s-int").value.trim().slice(0, 400), adult: true, updated_at: new Date().toISOString() };
     try {
       await api("/rest/v1/compagnia_profiles?on_conflict=user_id", { auth: true, body: row, headers: { Prefer: "resolution=merge-duplicates,return=minimal" } });
@@ -179,7 +210,7 @@
   async function openChat() {
     show("chat");
     const g = P().companion_gender;
-    ["c-av", "hero-av", "pw-av"].forEach((id) => { $(id).dataset.g = g; });
+    ["c-av", "hero-av", "pw-av"].forEach((id) => { $(id).dataset.g = g; $(id).dataset.look = P().look || ""; });
     paintAvatars();
     $("c-name").textContent = P().companion_name;
     paintTime();

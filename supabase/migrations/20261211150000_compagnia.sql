@@ -11,6 +11,7 @@ create table if not exists public.compagnia_profiles (
   user_id          uuid primary key references auth.users (id) on delete cascade,
   companion_gender text not null default 'f' check (companion_gender in ('f', 'm')),
   companion_name   text not null default 'Sofia' check (char_length(companion_name) between 1 and 30),
+  look             text not null default '' check (char_length(look) <= 60),  -- aspetto: es. f-castani-lunghi-azzurri (compagnia/avatar.js)
   user_name        text not null default '' check (char_length(user_name) <= 40),
   interests        text not null default '' check (char_length(interests) <= 400),
   adult            boolean not null default false,   -- ha dichiarato di avere almeno 18 anni

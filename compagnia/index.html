@@ -42,11 +42,16 @@
   <!-- Prima configurazione: scegli la tua compagnia -->
   <section id="setup" class="screen" hidden>
     <form id="setup-form" class="card wide" novalidate>
-      <h2>Con chi vuoi parlare?</h2>
-      <div class="choose" role="radiogroup" aria-label="Compagnia">
-        <label class="pick"><input type="radio" name="g" value="f" checked /><span class="av big" data-g="f"></span><b>Una donna</b></label>
-        <label class="pick"><input type="radio" name="g" value="m" /><span class="av big" data-g="m"></span><b>Un uomo</b></label>
+      <h2>Crea la tua compagnia</h2>
+      <div class="seg" role="radiogroup" aria-label="Compagnia">
+        <label><input type="radio" name="g" value="f" checked /><span>Una donna</span></label>
+        <label><input type="radio" name="g" value="m" /><span>Un uomo</span></label>
       </div>
+      <div class="builder">
+        <span class="av portrait" id="s-preview" data-g="f"></span>
+        <div id="s-traits" class="traits"></div>
+      </div>
+      <p class="fine dark">Ritratti di persone create con l'intelligenza artificiale: non esistono davvero.</p>
       <label>Il suo nome <input id="s-cname" maxlength="30" required /></label>
       <label>Il tuo nome <input id="s-uname" maxlength="40" autocomplete="given-name" placeholder="Come vuoi essere chiamato/a" /></label>
       <label>Cosa ti piace? <span class="hint">(facoltativo: libri, musica, viaggi, sport…)</span>
@@ -99,7 +104,7 @@
     <p id="st-plan" class="plan"></p>
     <button class="btn primary" id="st-premium" type="button">Passa a Premium</button>
     <button class="btn ghost" id="st-manage" type="button" hidden>Gestisci o disdici l'abbonamento</button>
-    <button class="btn ghost" id="st-change" type="button">Cambia compagnia, nome o interessi</button>
+    <button class="btn ghost" id="st-change" type="button">Cambia aspetto, nome o interessi</button>
     <button class="btn ghost" id="st-clear" type="button">Cancella la conversazione</button>
     <button class="btn ghost" id="st-out" type="button">Esci</button>
     <p class="fine">Anima è un'intelligenza artificiale: può sbagliare e non sostituisce le persone care né un professionista. Se sei in difficoltà chiama il 112 o Telefono Amico 02 2327 2327.</p>

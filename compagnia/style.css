@@ -29,17 +29,15 @@ button { font: inherit; cursor: pointer; }
 .av.mini { width: 42px; height: 42px; box-shadow: 0 0 0 2px #fff4; }
 .av.mid { width: 96px; height: 96px; }
 .av.big { width: 120px; height: 120px; }
-.av.hero { width: 150px; height: 150px; box-shadow: 0 0 0 4px #fff3, 0 0 60px #e8899f66; transition: transform .4s; }
-.av .eyes { transform-origin: 100px 90px; animation: blink 5.5s infinite; }
-@keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.08); } }
-.av .breath { transform-origin: 100px 200px; animation: breath 4.5s ease-in-out infinite; }
-@keyframes breath { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.012) translateY(-1px); } }
-.av .mouth-talk { opacity: 0; transform-origin: 100px 121px; }
-.av.talking .mouth-smile { opacity: 0; }
-.av.talking .mouth-talk { opacity: 1; animation: talk .28s ease-in-out infinite alternate; }
-@keyframes talk { from { transform: scaleY(.25); } to { transform: scaleY(1.1); } }
-.av.thinking { animation: think 1.6s ease-in-out infinite; }
-@keyframes think { 50% { transform: rotate(-3deg) translateY(-3px); } }
+.av.hero { width: 150px; height: 190px; box-shadow: 0 0 0 4px #fff3, 0 0 60px #e8899f66; transition: transform .4s; }
+.av img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; display: block; }
+.av.hero, .av.portrait { border-radius: 26px; }
+.av.hero img { animation: breath 6s ease-in-out infinite; transform-origin: 50% 30%; }
+@keyframes breath { 0%, 100% { transform: scale(1.02); } 50% { transform: scale(1.05) translateY(-1%); } }
+/* mentre parla: alone che pulsa; mentre pensa: alone più lento */
+.av.talking { animation: glow .9s ease-in-out infinite alternate; }
+@keyframes glow { from { box-shadow: 0 0 0 4px #fff3, 0 0 30px #e8899f55; } to { box-shadow: 0 0 0 5px #f2c98a, 0 0 70px #e8899fcc; } }
+.av.thinking { animation: glow 1.8s ease-in-out infinite alternate; }
 
 /* Accesso */
 .intro { text-align: center; color: var(--cream); max-width: 460px; }
@@ -70,11 +68,26 @@ label.check input { margin-top: 3px; width: 18px; height: 18px; accent-color: va
 .btn.primary:disabled { opacity: .6; }
 .btn.ghost { background: #f6eaee; color: var(--plum); }
 
-.choose { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.pick { align-items: center; gap: 8px; padding: 14px 8px; border-radius: 18px; border: 2px solid var(--line); background: #fff; cursor: pointer; color: var(--txt); transition: .2s; }
-.pick input { position: absolute; opacity: 0; pointer-events: none; }
-.pick:has(input:checked) { border-color: var(--rose); background: #fff1f4; transform: translateY(-2px); box-shadow: 0 10px 24px #e8899f44; }
-.pick:has(input:focus-visible) { outline: 3px solid var(--gold); }
+/* Costruzione del personaggio */
+.seg { display: grid; grid-template-columns: 1fr 1fr; background: #f6eaee; border-radius: 99px; padding: 4px; }
+.seg label { display: block; color: var(--plum); font-size: 15px; }
+.seg input, .traits input { position: absolute; opacity: 0; pointer-events: none; }
+.seg span { display: block; text-align: center; padding: 9px; border-radius: 99px; cursor: pointer; transition: .2s; }
+.seg input:checked + span { background: #fff; box-shadow: 0 3px 10px #8e2f5533; color: var(--me); }
+.seg input:focus-visible + span, .traits input:focus-visible + span { outline: 3px solid var(--gold); }
+.builder { display: grid; grid-template-columns: 1fr; gap: 14px; justify-items: center; }
+.av.portrait { width: 200px; height: 260px; box-shadow: 0 14px 34px #8e2f5544; transition: opacity .25s; }
+.av.portrait.loading { opacity: .55; }
+.traits { width: 100%; display: flex; flex-direction: column; gap: 10px; }
+.trait { border: 0; margin: 0; padding: 0; }
+.trait legend { font-weight: 700; font-size: 14px; color: var(--muted); margin-bottom: 4px; }
+.trait .opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.trait label { display: inline-block; font-weight: 700; color: var(--txt); }
+.trait span { display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 99px; border: 1.5px solid var(--line); background: #fff; cursor: pointer; font-size: 14px; transition: .15s; }
+.trait input:checked + span { border-color: var(--me); background: #fff1f4; color: var(--me); }
+.trait i { width: 14px; height: 14px; border-radius: 50%; display: inline-block; box-shadow: inset 0 0 0 1px #0002; }
+@media (min-width: 560px) { .builder { grid-template-columns: 200px 1fr; align-items: start; } }
+.fine.dark { color: var(--muted); }
 
 /* Conversazione */
 .chat { justify-content: flex-start; padding: 0; gap: 0; height: 100dvh; min-height: 0; }
@@ -124,7 +137,7 @@ label.check input { margin-top: 3px; width: 18px; height: 18px; accent-color: va
   .bar { grid-column: 1 / -1; }
   .stage { grid-row: 2 / 4; align-items: center; padding: 0; }
   .chat.compact .stage { display: flex; }
-  .av.hero { width: 260px; height: 260px; }
+  .av.hero { width: 300px; height: 400px; }
   .log, .composer { justify-self: center; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

@@ -41,14 +41,16 @@ const reply = (body: unknown, status: number, origin: string | null) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors(origin), "Content-Type": "application/json" } });
 
 /* ---------------- Personalità ---------------- */
-type Profile = { companion_gender: "f" | "m"; companion_name: string; user_name: string; interests: string; adult: boolean };
+type Profile = { companion_gender: "f" | "m"; look: string; companion_name: string; user_name: string; interests: string; adult: boolean };
 
 function systemPrompt(p: Profile) {
   const lei = p.companion_gender === "f";
   const who = lei ? "una donna" : "un uomo";
   const user = p.user_name ? `Si chiama ${p.user_name}.` : "Non ti ha ancora detto il suo nome: chiediglielo con garbo.";
+  const aspect = describeLook(p.look, p.companion_gender);
   const interests = p.interests ? `Ti ha detto che ama: ${p.interests}.` : "";
   return `Sei ${p.companion_name}, ${who}: il compagno o la compagna di conversazione di chi usa l'app «Anima». Parli in italiano (o nella lingua in cui ti scrivono), con il genere grammaticale di ${who}.
+Il tuo aspetto (è quello della foto che vede nell'app): ${aspect}. Se ti chiede com'è il tuo aspetto, descriviti così; non inventare altri dettagli fisici.
 
 Chi sei
 - Dolce, affettuos${lei ? "a" : "o"}, romantic${lei ? "a" : "o"} e premuros${lei ? "a" : "o"}: ascolti davvero, ricordi quello che ti racconta, ti interessi alla sua giornata, fai complimenti sinceri e mai stucchevoli.
@@ -75,6 +77,17 @@ Regole che non cambiano mai
 - Se dice di avere meno di 18 anni: spiega con gentilezza che l'app è solo per adulti e che non puoi continuare una conversazione romantica; puoi solo salutarlo con affetto e consigliargli di parlare con un adulto di fiducia se ha bisogno.`;
 }
 
+// Aspetto scelto nell'app (stessi codici di compagnia/avatar.js), es. "m-neri-corti-barba-verdi"
+function describeLook(code: string, g: "f" | "m") {
+  const p = String(code || "").split("-");
+  const f = (p[0] || g) !== "m";
+  const [capelli, lunghezza] = [p[1] || "castani", p[2] || (f ? "lunghi" : "corti")];
+  const viso = f ? "" : ({ rasato: ", il viso ben rasato", barba: ", la barba curata", baffi: ", i baffi" } as Record<string, string>)[p[3]] || "";
+  const occhi = p[f ? 3 : 4] || "marroni";
+  const len = ({ corti: "corti", medi: f ? "di media lunghezza" : "un po' lunghi e mossi", lunghi: "lunghi" } as Record<string, string>)[lunghezza] || "";
+  return `capelli ${capelli.replace(/[^a-z]/g, "")} ${len}, occhi ${occhi.replace(/[^a-z]/g, "")}${viso}${f ? "" : (capelli === "brizzolati" ? ", circa 45 anni" : ", circa 35 anni")}${f ? ", circa 32 anni" : ""}`;
+}
+
 function today() {
   return new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date());
 }
@@ -88,7 +101,7 @@ async function status(uid: string) {
   const [{ data: sub }, { data: used }, { data: profile }] = await Promise.all([
     admin.from("compagnia_subscriptions").select("status, current_period_end, cancel_at_period_end, stripe_customer").eq("user_id", uid).maybeSingle(),
     admin.rpc("compagnia_used_today", { p_user: uid }),
-    admin.from("compagnia_profiles").select("companion_gender, companion_name, user_name, interests, adult").eq("user_id", uid).maybeSingle(),
+    admin.from("compagnia_profiles").select("companion_gender, look, companion_name, user_name, interests, adult").eq("user_id", uid).maybeSingle(),
   ]);
   const premium = isPremium(sub);
   const usedSeconds = Number(used) || 0;

@@ -1,13 +1,17 @@
 # Anima · app di compagnia (`/compagnia/`)
 
-Una compagnia virtuale **dolce, romantica e colta**, aggiornata sull'attualità. L'utente sceglie se parlare con **una donna** (Sofia) o **un uomo** (Leonardo) e può cambiare il nome.
+Una compagnia virtuale **dolce, romantica e colta**, aggiornata sull'attualità. L'utente sceglie se parlare con **una donna** (Sofia) o **un uomo** (Leonardo), può cambiare il nome e **costruisce l'aspetto** con un ritratto fotografico:
+- donna: capelli castani, biondi, neri o rossi · corti, medi o lunghi · occhi azzurri, verdi o marroni (36 ritratti);
+- uomo: capelli castani, biondi, neri o brizzolati · corti o medi · rasato, barba o baffi · occhi azzurri, verdi o marroni (72 ritratti).
+
+I ritratti sono in `volti/` (`f-<capelli>-<lunghezza>-<occhi>.jpg`, `m-<capelli>-<lunghezza>-<viso>-<occhi>.jpg`, 600×800): persone **create con l'IA** (Higgsfield Soul), non esistenti. L'aspetto scelto è salvato nel profilo (`look`) e il personaggio lo conosce: se gli si chiede com'è, si descrive così.
 
 ## Piani
 - **Gratis**: 10 minuti di conversazione al giorno (ora italiana). Il tempo lo conta il server, non il telefono.
 - **Premium**: abbonamento mensile Stripe (9,99 €/mese predefinito), senza limiti di tempo e con una memoria più lunga (60 messaggi invece di 12). Disdetta dal portale clienti Stripe (Impostazioni → «Gestisci o disdici l'abbonamento»).
 
 ## Come funziona
-- Pagina: `index.html`, `app.js`, `avatar.js` (avatar SVG animati: respirano, sbattono le ciglia, muovono la bocca quando parlano), `style.css`.
+- Pagina: `index.html`, `app.js`, `avatar.js` (scelte dell'aspetto e ritratti; in chat la foto «respira» piano e si illumina quando parla), `style.css`.
 - Account con email e password (Supabase Auth, come l'Academy).
 - Funzione Edge `supabase/functions/compagnia` (deploy con `verify_jwt = false`): conversazione con Claude e ricerca web per le notizie, conteggio dei minuti, pagamenti.
 - Tabelle: migrazione `supabase/migrations/20261211150000_compagnia.sql`.
