@@ -332,7 +332,7 @@ Deno.serve(async (req) => {
 
       case "tick": {
         const st = await status(user.id);
-        if (!st.premium) await admin.rpc("compagnia_add_usage", { p_user: user.id, p_chat: false });
+        if (!st.premium && env("ANTHROPIC_API_KEY")) await admin.rpc("compagnia_add_usage", { p_user: user.id, p_chat: false }); // senza IA il tempo non scorre
         return reply(await status(user.id), 200, origin);
       }
 

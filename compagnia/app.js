@@ -338,13 +338,13 @@
     $("hero-av").classList.add("thinking"); $("c-state").textContent = "sta scrivendo…";
     try {
       const r = await fn("chat", { text: t });
-      st = r.status; wait.remove();
+      noAI = false; st = r.status; wait.remove();
       await reveal(r.reply);
     } catch (e) {
       wait.remove();
       if (e.status === 402) { st = (e.data && e.data.status) || st; limitReached(); }
       else if (e.status === 401) { drop(); show("auth"); authMode("login"); }
-      else if (e.status === 503) note("Mi manca ancora la voce per risponderti: il servizio non è collegato. Riprova più tardi.");
+      else if (e.status === 503) { noAI = true; note("Mi manca ancora la voce per risponderti: il servizio non è collegato. Riprova più tardi."); }
       else if (e.status === 429) note("C'è tanta gente che chiacchiera in questo momento: riprova tra qualche secondo.");
       else note("Non è arrivato il messaggio. Controlla la connessione e riprova.");
     } finally {
@@ -404,7 +404,8 @@
 
   /* ---------- tempo gratuito ---------- */
   let localUsed = 0;
-  const active = () => !$("chat").hidden && document.visibilityState === "visible" && (Date.now() - lastActivity < 120000 || speaking);
+  let noAI = false; // il servizio non risponde: il tempo gratis non scorre
+  const active = () => !noAI && !$("chat").hidden && document.visibilityState === "visible" && (Date.now() - lastActivity < 120000 || speaking);
   function outOfTime() { return st && !st.premium && remaining() <= 0; }
   function remaining() { return st.premium ? Infinity : Math.max(0, st.remaining_seconds - localUsed); }
   function paintTime() {
