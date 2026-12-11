@@ -77,15 +77,19 @@ Regole che non cambiano mai
 - Se dice di avere meno di 18 anni: spiega con gentilezza che l'app è solo per adulti e che non puoi continuare una conversazione romantica; puoi solo salutarlo con affetto e consigliargli di parlare con un adulto di fiducia se ha bisogno.`;
 }
 
-// Aspetto scelto nell'app (stessi codici di compagnia/avatar.js), es. "m-neri-corti-barba-verdi"
+// Aspetto scelto nell'app (stessi codici di compagnia/avatar.js), es. "m-50-neri-corti-barba-verdi".
+// I codici senza età ("m-neri-corti-barba-verdi") valgono come 35 anni.
 function describeLook(code: string, g: "f" | "m") {
-  const p = String(code || "").split("-");
+  const p = String(code || "").split("-").map((x) => x.replace(/[^a-z0-9]/g, ""));
+  if (p.length > 1 && !/^\d+$/.test(p[1])) p.splice(1, 0, "35");
   const f = (p[0] || g) !== "m";
-  const [capelli, lunghezza] = [p[1] || "castani", p[2] || (f ? "lunghi" : "corti")];
-  const viso = f ? "" : ({ rasato: ", il viso ben rasato", barba: ", la barba curata", baffi: ", i baffi" } as Record<string, string>)[p[3]] || "";
-  const occhi = p[f ? 3 : 4] || "marroni";
+  const eta = ["25", "35", "50"].includes(p[1]) ? p[1] : "35";
+  const [capelli, lunghezza] = [p[2] || "castani", p[3] || (f ? "lunghi" : "corti")];
+  const viso = f ? "" : ({ rasato: ", il viso ben rasato", barba: ", la barba curata", baffi: ", i baffi" } as Record<string, string>)[p[4]] || "";
+  const occhi = p[f ? 4 : 5] || "marroni";
   const len = ({ corti: "corti", medi: f ? "di media lunghezza" : "un po' lunghi e mossi", lunghi: "lunghi" } as Record<string, string>)[lunghezza] || "";
-  return `capelli ${capelli.replace(/[^a-z]/g, "")} ${len}, occhi ${occhi.replace(/[^a-z]/g, "")}${viso}${f ? "" : (capelli === "brizzolati" ? ", circa 45 anni" : ", circa 35 anni")}${f ? ", circa 32 anni" : ""}`;
+  const anni = capelli === "brizzolati" && eta === "35" ? "45" : eta;
+  return `circa ${anni} anni, capelli ${capelli} ${len}, occhi ${occhi}${viso}`;
 }
 
 function today() {

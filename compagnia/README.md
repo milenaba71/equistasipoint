@@ -4,7 +4,7 @@ Una compagnia virtuale **dolce, romantica e colta**, aggiornata sull'attualità.
 - donna: capelli castani, biondi, neri o rossi · corti, medi o lunghi · occhi azzurri, verdi o marroni (36 ritratti);
 - uomo: capelli castani, biondi, neri o brizzolati · corti o medi · rasato, barba o baffi · occhi azzurri, verdi o marroni (72 ritratti).
 
-I ritratti sono in `volti/` (`f-<capelli>-<lunghezza>-<occhi>.jpg`, `m-<capelli>-<lunghezza>-<viso>-<occhi>.jpg`, 600×800): persone **create con l'IA** (Higgsfield Soul), non esistenti. L'aspetto scelto è salvato nel profilo (`look`) e il personaggio lo conosce: se gli si chiede com'è, si descrive così.
+I ritratti sono in `volti/` (`f-<età>-<capelli>-<lunghezza>-<occhi>.jpg`, `m-<età>-<capelli>-<lunghezza>-<viso>-<occhi>.jpg`, età 25/35/50, 600×800; 324 foto): persone **create con l'IA** (Higgsfield Soul), non esistenti. L'aspetto scelto è salvato nel profilo (`look`) e il personaggio lo conosce: se gli si chiede com'è, si descrive così.
 
 ## Piani
 - **Gratis**: 10 minuti di conversazione al giorno (ora italiana). Il tempo lo conta il server, non il telefono.
