@@ -85,16 +85,26 @@
     play(va);
   }
 
-  window.LOOK = { OPT, LABELS, DEFAULT, parse, code, url, describe };
+  // Foto caricata dall'utente: codice "foto-f-<versione>" o "foto-m-<versione>".
+  // L'immagine (un URL blob/data) la imposta l'app in LOOK.photo; senza, si vede il volto predefinito.
+  const isPhoto = (c) => /^foto-/.test(String(c || ""));
+  const photoG = (c, g) => (String(c).split("-")[1] === "m" ? "m" : (g === "m" ? "m" : "f"));
+
+  window.LOOK = { OPT, LABELS, DEFAULT, parse, code, url, describe, isPhoto, photo: "" };
   // riempie tutti gli elementi .av[data-g] con la foto (data-look facoltativo)
   window.paintAvatars = function (root) {
     (root || document).querySelectorAll(".av[data-g]").forEach((n) => {
-      const c = n.dataset.look || DEFAULT[n.dataset.g];
-      const src = url(c, n.dataset.g);
+      let c = n.dataset.look || DEFAULT[n.dataset.g];
+      const own = isPhoto(c) && !!window.LOOK.photo;
+      if (isPhoto(c) && !own) c = DEFAULT[photoG(c, n.dataset.g)];
+      n.classList.toggle("own", own);
+      const src = own ? window.LOOK.photo : url(c, n.dataset.g);
       let img = n.querySelector("img");
       if (!img) { img = document.createElement("img"); img.alt = ""; img.decoding = "async"; n.appendChild(img); }
       if (img.getAttribute("src") !== src) img.src = src;
-      if ("live" in n.dataset) live(n, { a: vurl(c, n.dataset.g, "a"), p: vurl(c, n.dataset.g, "p") });
+      const box = n.querySelector(".live");
+      if (own) { if (box) box.hidden = true; n.classList.toggle("speaking", n.classList.contains("talking")); }
+      else if ("live" in n.dataset) { if (box) box.hidden = false; live(n, { a: vurl(c, n.dataset.g, "a"), p: vurl(c, n.dataset.g, "p") }); }
     });
   };
 })();

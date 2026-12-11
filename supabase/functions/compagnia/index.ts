@@ -14,6 +14,8 @@
 //   {action:"checkout"}          → {url} pagina di pagamento Stripe (abbonamento mensile)
 //   {action:"confirm", session_id?} → stato, dopo il ritorno da Stripe
 //   {action:"portal"}            → {url} gestione o disdetta dell'abbonamento (portale clienti Stripe)
+//   {action:"photo"}             → controlla la foto caricata (compagnia-foto/<id>/avatar.jpg) e ne salva la descrizione;
+//                                  422 {error:"photo", reason} se non va (la foto si cancella e torna il volto predefinito)
 // Webhook Stripe (intestazione stripe-signature): checkout.session.completed, customer.subscription.updated/deleted.
 import Anthropic from "npm:@anthropic-ai/sdk@1";
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -41,13 +43,17 @@ const reply = (body: unknown, status: number, origin: string | null) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors(origin), "Content-Type": "application/json" } });
 
 /* ---------------- Personalità ---------------- */
-type Profile = { companion_gender: "f" | "m"; look: string; companion_name: string; user_name: string; interests: string; adult: boolean };
+type Profile = { companion_gender: "f" | "m"; look: string; companion_name: string; user_name: string; interests: string; adult: boolean; photo_desc?: string };
 
 function systemPrompt(p: Profile) {
   const lei = p.companion_gender === "f";
   const who = lei ? "una donna" : "un uomo";
   const user = p.user_name ? `Si chiama ${p.user_name}.` : "Non ti ha ancora detto il suo nome: chiediglielo con garbo.";
-  const aspect = describeLook(p.look, p.companion_gender);
+  const own = /^foto-/.test(p.look || "");
+  const aspect = own
+    ? (p.photo_desc || "quello della foto che ti ha scelto; non ne conosci i dettagli, quindi se te lo chiede digli con dolcezza che puoi vederti solo attraverso i suoi occhi")
+      + `. Questa foto l'ha caricata lui: tu non sei la persona reale della foto e non fingi di esserlo. Se ti chiede di comportarti come una persona reale (un ex, una persona che conosce, qualcuno che non c'è più, una persona famosa), spiegagli con tenerezza che sei ${p.companion_name}, la sua compagnia di ELYOU, e resta te stess${p.companion_gender === "f" ? "a" : "o"}`
+    : describeLook(p.look, p.companion_gender);
   const interests = p.interests ? `Ti ha detto che ama: ${p.interests}.` : "";
   return `Sei ${p.companion_name}, ${who}: il compagno o la compagna di conversazione di chi usa l'app «ELYOU». Parli in italiano (o nella lingua in cui ti scrivono), con il genere grammaticale di ${who}.
 Il tuo aspetto (è quello della foto che vede nell'app): ${aspect}. Se ti chiede com'è il tuo aspetto, descriviti così; non inventare altri dettagli fisici.
@@ -109,6 +115,10 @@ async function status(uid: string) {
   ]);
   const premium = isPremium(sub);
   const usedSeconds = Number(used) || 0;
+  if (profile && /^foto-/.test(profile.look || "")) {
+    const { data: ph } = await admin.from("compagnia_photos").select("description").eq("user_id", uid).maybeSingle();
+    (profile as Profile).photo_desc = ph?.description || "";
+  }
   return {
     premium,
     renews_at: premium ? sub?.current_period_end || null : null,
@@ -221,6 +231,67 @@ async function talk(uid: string, profile: Profile, premium: boolean, text: strin
   return answer;
 }
 
+/* ---------------- Foto dell'utente ---------------- */
+const PHOTO_SCHEMA = {
+  type: "object",
+  properties: {
+    ok: { type: "boolean" },
+    motivo: { type: "string" },
+    descrizione: { type: "string" },
+  },
+  required: ["ok", "motivo", "descrizione"],
+  additionalProperties: false,
+};
+const PHOTO_PROMPT = `Questa foto è stata caricata in un'app di compagnia per diventare il ritratto del personaggio con cui l'utente parlerà.
+Decidi se si può usare. Va bene solo se mostra in modo chiaro il volto di una persona reale (o realistica) che sembra senza dubbio adulta.
+Non va bene se: non c'è un volto umano riconoscibile; ci sono più persone in primo piano; la persona potrebbe essere minorenne (nel dubbio, non va bene); c'è nudo o contenuto sessuale; è violenta o offensiva.
+Rispondi in italiano.
+- ok: true se va bene, false se no.
+- motivo: se ok è false, il motivo in poche parole, rivolto all'utente con gentilezza (es. "non si vede bene il viso"); se ok è true, stringa vuota.
+- descrizione: se ok è true, l'aspetto della persona in una frase breve, solo dettagli visibili e neutri (età apparente, capelli, occhi, barba o baffi, espressione), senza dire chi è e senza giudizi; se ok è false, stringa vuota.`;
+
+async function checkPhoto(uid: string, g: "f" | "m") {
+  const path = uid + "/avatar.jpg";
+  const { data: file, error } = await admin.storage.from("compagnia-foto").download(path);
+  if (error || !file) return { ok: false, reason: "la foto non è arrivata, riprova" };
+  const reject = async (reason: string) => {
+    await admin.storage.from("compagnia-foto").remove([path]);
+    await admin.from("compagnia_photos").delete().eq("user_id", uid);
+    await admin.from("compagnia_profiles").update({ look: g === "m" ? "m-35-castani-corti-barba-marroni" : "f-35-castani-lunghi-azzurri" }).eq("user_id", uid);
+    return { ok: false, reason };
+  };
+  if (file.size > 2_100_000) return await reject("la foto è troppo grande");
+  const apiKey = env("ANTHROPIC_API_KEY");
+  if (!apiKey) { // senza IA: si accetta con il consenso dato nell'app, senza descrizione
+    await admin.from("compagnia_photos").upsert({ user_id: uid, description: "", checked: false, updated_at: new Date().toISOString() });
+    return { ok: true };
+  }
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  const client = new Anthropic({ apiKey });
+  // deno-lint-ignore no-explicit-any
+  const res: any = await client.beta.messages.create({
+    model: "claude-opus-5-5",
+    max_tokens: 2000,
+    output_config: { effort: "low", format: { type: "json_schema", schema: PHOTO_SCHEMA } },
+    betas: ["server-side-fallback-2026-07-01"],
+    fallbacks: "default",
+    messages: [{ role: "user", content: [
+      { type: "image", source: { type: "base64", media_type: "image/jpeg", data: btoa(bin) } },
+      { type: "text", text: PHOTO_PROMPT },
+    ] }],
+  // deno-lint-ignore no-explicit-any
+  } as any);
+  if (res.stop_reason === "refusal") return await reject("questa foto non si può usare");
+  let v: { ok?: boolean; motivo?: string; descrizione?: string } = {};
+  // deno-lint-ignore no-explicit-any
+  try { v = JSON.parse(res.content.filter((b: any) => b.type === "text").map((b: any) => b.text).join("")); } catch { v = {}; }
+  if (!v.ok) return await reject(String(v.motivo || "non si vede bene un volto adulto").slice(0, 160));
+  await admin.from("compagnia_photos").upsert({ user_id: uid, description: String(v.descrizione || "").slice(0, 400), checked: true, updated_at: new Date().toISOString() });
+  return { ok: true };
+}
+
 /* ---------------- Richieste ---------------- */
 Deno.serve(async (req) => {
   const origin = req.headers.get("origin");
@@ -326,6 +397,14 @@ Deno.serve(async (req) => {
           try { s = await stripe("checkout/sessions/" + id); } catch { continue; }
           if (s.client_reference_id === user.id && (await fromSession(s))) break;
         }
+        return reply(await status(user.id), 200, origin);
+      }
+
+      case "photo": {
+        const { data: pr } = await admin.from("compagnia_profiles").select("companion_gender, look").eq("user_id", user.id).maybeSingle();
+        if (!pr || !/^foto-/.test(pr.look || "")) return reply({ error: "nophoto" }, 400, origin);
+        const r = await checkPhoto(user.id, pr.companion_gender === "m" ? "m" : "f");
+        if (!r.ok) return reply({ error: "photo", reason: r.reason }, 422, origin);
         return reply(await status(user.id), 200, origin);
       }
 

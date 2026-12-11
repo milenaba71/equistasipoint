@@ -49,10 +49,20 @@
         <label><input type="radio" name="g" value="m" /><span>Un uomo</span></label>
       </div>
       <div class="builder">
-        <span class="av portrait" id="s-preview" data-g="f" data-live></span>
+        <div class="pcol">
+          <span class="av portrait" id="s-preview" data-g="f" data-live></span>
+          <label class="btn ghost small upload" id="s-photo-btn">📷 Usa una tua foto
+            <input type="file" id="s-photo" accept="image/*" hidden /></label>
+          <button type="button" class="link" id="s-photo-off" hidden>Torna ai volti già pronti</button>
+        </div>
         <div id="s-traits" class="traits"></div>
+        <div id="s-photo-box" class="photo-box" hidden>
+          <p><b>La tua foto</b> diventa il ritratto della tua compagnia: respira, ti guarda e si anima quando parla.</p>
+          <p class="hint">Va bene una foto del viso, ben illuminata, di una sola persona adulta. Viene controllata in automatico e la vedi solo tu.</p>
+          <label class="check"><input type="checkbox" id="s-consent" /> La foto è mia, oppure di una persona adulta che mi ha dato il permesso di usarla. Non è di una persona famosa.</label>
+        </div>
       </div>
-      <p class="fine dark">Ritratti di persone create con l'intelligenza artificiale: non esistono davvero.</p>
+      <p class="fine dark" id="s-ai-note">Ritratti di persone create con l'intelligenza artificiale: non esistono davvero.</p>
       <label>Il suo nome <input id="s-cname" maxlength="30" required /></label>
       <label>Il tuo nome <input id="s-uname" maxlength="40" autocomplete="given-name" placeholder="Come vuoi essere chiamato/a" /></label>
       <label>Cosa ti piace? <span class="hint">(facoltativo: libri, musica, viaggi, sport…)</span>
@@ -113,7 +123,7 @@
   </dialog>
 
   <script src="../js/config.js"></script>
-  <script src="avatar.js"></script>
-  <script src="app.js?v=2"></script>
+  <script src="avatar.js?v=3"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>
