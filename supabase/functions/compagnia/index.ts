@@ -15,6 +15,10 @@
 //   {action:"checkout"}          → {url} pagina di pagamento Stripe (abbonamento mensile)
 //   {action:"confirm", session_id?} → stato, dopo il ritorno da Stripe
 //   {action:"portal"}            → {url} gestione o disdetta dell'abbonamento (portale clienti Stripe)
+//   {action:"voice", sample?}    → audio/mpeg: l'ultima risposta del compagno letta con voce naturale (ElevenLabs);
+//                                  sample:true = frase di prova. 503 {error:"novoice"} se la chiave ElevenLabs manca
+//   {action:"setkey", code, key} → (senza login) salva la chiave ElevenLabs nel Vault con un codice monouso
+//                                  (tabella compagnia_setup_codes); la usa la pagina /compagnia/chiave.html
 //   {action:"photo"}             → controlla la foto caricata (compagnia-foto/<id>/avatar.jpg) e ne salva la descrizione;
 //                                  422 {error:"photo", reason} se non va (la foto si cancella e torna il volto predefinito)
 // Webhook Stripe (intestazione stripe-signature): checkout.session.completed, customer.subscription.updated/deleted.
@@ -43,6 +47,36 @@ async function aiKey() {
   const v = ((data || []) as any[]).find((r) => r.name === "ANTHROPIC_API_KEY")?.value || "";
   keyCache = { v, t: Date.now() };
   return v;
+}
+
+// Chiavi di ELYOU nel Vault (compagnia_ELEVENLABS_API_KEY, compagnia_VOICE_F, compagnia_VOICE_M), lette ogni 5 minuti
+let svcCache: { v: Record<string, string>; t: number } = { v: {}, t: 0 };
+async function svcKeys(fresh = false) {
+  if (!fresh && Date.now() - svcCache.t < 300_000) return svcCache.v;
+  const { data } = await admin.rpc("compagnia_keys_get");
+  // deno-lint-ignore no-explicit-any
+  svcCache = { v: Object.fromEntries(((data || []) as any[]).map((r) => [r.name, r.value])), t: Date.now() };
+  return svcCache.v;
+}
+
+/* ---------------- Voce naturale (ElevenLabs) ---------------- */
+// Voci predefinite (multilingue, parlano italiano); si cambiano con compagnia_VOICE_F / compagnia_VOICE_M nel Vault
+const VOICES = { f: "21m00Tcm4TlvDq8ikWAM", m: "pNInz6obpgDQGcFmaJgB" };
+const SAMPLE = "Eccomi, mi senti? Adesso ti leggo io le mie risposte.";
+function tts(key: string, voice: string, text: string) {
+  return fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voice)}?output_format=mp3_44100_128`, {
+    method: "POST",
+    headers: { "xi-api-key": key, "Content-Type": "application/json", Accept: "audio/mpeg" },
+    body: JSON.stringify({
+      text,
+      model_id: env("COMPAGNIA_TTS_MODEL") || "eleven_multilingual_v2",
+      voice_settings: { stability: 0.45, similarity_boost: 0.8, style: 0.25, use_speaker_boost: true },
+    }),
+  });
+}
+async function sha256(t: string) {
+  const d = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)));
+  return Array.from(d, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 function cors(origin: string | null) {
@@ -331,13 +365,30 @@ Deno.serve(async (req) => {
   }
 
   if (!origin || !ORIGINS.includes(origin)) return reply({ error: "origin" }, 403, origin);
+  let body: { action?: string; text?: string; session_id?: string; sample?: boolean; code?: string; key?: string };
+  try { body = await req.json(); } catch { return reply({ error: "json" }, 400, origin); }
+
+  // Chiave ElevenLabs dalla pagina chiave.html: niente login, serve un codice monouso valido
+  if (body.action === "setkey") {
+    const code = String(body.code || "").trim(), key = String(body.key || "").trim();
+    if (code.length < 20 || key.length < 20 || key.length > 200) return reply({ error: "dati" }, 400, origin);
+    const hash = await sha256(code);
+    const { data: c } = await admin.from("compagnia_setup_codes").select("hash").eq("hash", hash)
+      .is("used_at", null).gt("expires_at", new Date().toISOString()).maybeSingle();
+    if (!c) return reply({ error: "codice" }, 403, origin);
+    const test = await tts(key, VOICES.f, "Ciao.");
+    if (test.status === 401 || test.status === 403) return reply({ error: "chiave", status: test.status }, 422, origin);
+    const { error } = await admin.rpc("compagnia_key_set", { p_name: "ELEVENLABS_API_KEY", p_value: key });
+    if (error) return reply({ error: "salvataggio" }, 500, origin);
+    await admin.from("compagnia_setup_codes").update({ used_at: new Date().toISOString() }).eq("hash", hash);
+    await svcKeys(true);
+    return reply({ ok: true, prova: test.ok }, 200, origin);
+  }
+
   const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   const { data: u } = await admin.auth.getUser(token);
   const user = u?.user;
   if (!user) return reply({ error: "login" }, 401, origin);
-
-  let body: { action?: string; text?: string; session_id?: string };
-  try { body = await req.json(); } catch { return reply({ error: "json" }, 400, origin); }
 
   try {
     switch (body.action) {
@@ -412,6 +463,25 @@ Deno.serve(async (req) => {
           if (s.client_reference_id === user.id && (await fromSession(s))) break;
         }
         return reply(await status(user.id), 200, origin);
+      }
+
+      case "voice": {
+        const keys = await svcKeys();
+        const xi = keys.ELEVENLABS_API_KEY;
+        if (!xi) return reply({ error: "novoice" }, 503, origin);
+        const { data: pr } = await admin.from("compagnia_profiles").select("companion_gender").eq("user_id", user.id).maybeSingle();
+        const g = pr?.companion_gender === "m" ? "m" : "f";
+        let text = SAMPLE;
+        if (!body.sample) { // solo l'ultima risposta del compagno: la voce non legge testi qualsiasi
+          const { data: last } = await admin.from("compagnia_messages").select("content")
+            .eq("user_id", user.id).eq("role", "assistant").order("id", { ascending: false }).limit(1).maybeSingle();
+          if (!last) return reply({ error: "nulla" }, 404, origin);
+          text = last.content;
+        }
+        text = text.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "").replace(/\s+/g, " ").trim().slice(0, 1500);
+        const r = await tts(xi, keys["VOICE_" + g.toUpperCase()] || VOICES[g], text);
+        if (!r.ok) { console.error("tts", r.status, await r.text()); return reply({ error: "voice", status: r.status }, 502, origin); }
+        return new Response(r.body, { status: 200, headers: { ...cors(origin), "Content-Type": "audio/mpeg", "Cache-Control": "no-store" } });
       }
 
       case "photo": {

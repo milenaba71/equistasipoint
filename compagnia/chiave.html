@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ELYOU · voce naturale</title>
+  <meta name="robots" content="noindex,nofollow" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="theme-color" content="#160c38" />
+  <link rel="icon" href="img/favicon.png" type="image/png" />
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 20px; box-sizing: border-box;
+      font: 16px/1.5 "Nunito", system-ui, sans-serif; color: #221a3a; background: radial-gradient(circle at 30% 10%, #2e1a6e, #160c38 70%); }
+    main { background: #fbf9ff; border-radius: 22px; padding: 26px 22px; max-width: 440px; width: 100%; box-shadow: 0 20px 60px #0006; }
+    img { display: block; margin: 0 auto 8px; }
+    h1 { font: 700 26px/1.2 "Cormorant Garamond", Georgia, serif; text-align: center; margin: 0 0 12px; }
+    p { margin: 0 0 12px; color: #6f6488; font-size: 15px; }
+    label { display: block; font-weight: 700; margin: 14px 0 6px; }
+    input { width: 100%; box-sizing: border-box; padding: 12px 14px; border: 2px solid #e4dcf6; border-radius: 14px; font: inherit; }
+    input:focus { outline: none; border-color: #6a3cd4; }
+    button { width: 100%; margin-top: 16px; padding: 13px; border: 0; border-radius: 999px; background: #6a3cd4; color: #fff; font: 800 16px "Nunito", system-ui, sans-serif; cursor: pointer; }
+    button:disabled { opacity: .6; cursor: wait; }
+    .msg { margin-top: 14px; padding: 12px 14px; border-radius: 14px; font-size: 15px; }
+    .ok { background: #e7f8ee; color: #17603a; }
+    .err { background: #fdecef; color: #8a1c33; }
+  </style>
+</head>
+<body>
+  <main>
+    <img src="img/logo.png" alt="ELYOU" width="90" height="90" />
+    <h1>Voce naturale</h1>
+    <p>Incolla qui la chiave API di ElevenLabs. Viene salvata in modo protetto sul server di ELYOU: non resta in questa pagina e nessuno potrà rileggerla.</p>
+    <p>Questo link funziona una sola volta.</p>
+    <form id="f">
+      <label for="k">Chiave API di ElevenLabs</label>
+      <input id="k" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk_…" required />
+      <button id="b" type="submit">Salva la chiave</button>
+    </form>
+    <div id="m" class="msg" hidden></div>
+  </main>
+  <script src="../js/config.js"></script>
+  <script>
+    (function () {
+      var code = decodeURIComponent(location.hash.slice(1));
+      if (code) history.replaceState(null, '', location.pathname); // il codice non resta nell'indirizzo
+      var f = document.getElementById('f'), k = document.getElementById('k'), b = document.getElementById('b'), m = document.getElementById('m');
+      function show(t, ok) { m.textContent = t; m.className = 'msg ' + (ok ? 'ok' : 'err'); m.hidden = false; }
+      if (code.length < 20) { show('Il link non è completo: aprilo di nuovo esattamente come ti è stato dato.'); f.hidden = true; return; }
+      f.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var key = k.value.trim();
+        if (key.length < 20) { show('La chiave sembra troppo corta: controlla di averla copiata tutta.'); return; }
+        b.disabled = true; b.textContent = 'Controllo la chiave…'; m.hidden = true;
+        var C = window.APP_CONFIG || {};
+        fetch(C.supabaseUrl + '/functions/v1/compagnia', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', apikey: C.pointKey },
+          body: JSON.stringify({ action: 'setkey', code: code, key: key })
+        }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { s: r.status, d: d }; }); })
+          .then(function (x) {
+            if (x.s === 200 && x.d.ok) {
+              k.value = ''; f.hidden = true;
+              show(x.d.prova ? 'Fatto! La voce naturale è attiva: apri ELYOU e tocca l\'altoparlante per sentirla.'
+                             : 'Chiave salvata. ElevenLabs però non ha ancora prodotto l\'audio di prova: controlla che il tuo piano abbia caratteri disponibili.', true);
+            } else if (x.d.error === 'codice') { show('Questo link è scaduto o è già stato usato. Chiedi un link nuovo.'); f.hidden = true; }
+            else if (x.d.error === 'chiave') show('ElevenLabs non accetta questa chiave: controlla di averla copiata tutta e che abbia il permesso «Text to Speech».');
+            else show('Qualcosa non è andato. Riprova tra poco.');
+          })
+          .catch(function () { show('Connessione non riuscita. Controlla internet e riprova.'); })
+          .then(function () { b.disabled = false; b.textContent = 'Salva la chiave'; });
+      });
+    })();
+  </script>
+</body>
+</html>
