@@ -2,6 +2,7 @@
    - Le scrive l'ufficio da app.equistasi.com/admin/ (tabella Supabase «news»); qui si leggono solo quelle pubblicate e non scadute.
    - Si scaricano al massimo una volta ogni ora e restano salvate sul telefono (funziona anche senza rete).
    - Ognuna può essere per tutti o solo per certi tipi di dispositivo (silicon, gel, prof, rent: vedi js/access.js).
+   - In più «public»: si vede anche senza dispositivo abbinato, nella schermata «Attiva l'app».
    - Campanella nella barra in basso con il numero da leggere; in Home riquadro «Nuovo»; pagina #/novita con tutte. */
 (function () {
   const T = (s, o) => (window.T ? window.T(s, o) : s);
@@ -42,6 +43,21 @@
       return !n.expires_at || new Date(n.expires_at).getTime() > now;
     });
   }
+  // scelte dall'ufficio per chi non ha ancora abbinato un dispositivo: si vedono nella schermata «Attiva l'app»
+  const publicList = () => { const now = Date.now(); return cached().filter((n) => Array.isArray(n.audience) && n.audience.includes('public') && (!n.expires_at || new Date(n.expires_at).getTime() > now)); };
+  function renderGate() {
+    const box = document.getElementById('gate-news');
+    if (!box) return;
+    const items = raw('tp-serial') ? [] : publicList().slice(0, 3);
+    box.hidden = !items.length;
+    box.innerHTML = items.length ? '<h3>' + T('Novità di Equistasi') + '</h3>' + items.map((n) => {
+      const img = safeUrl(n.image_url); const link = safeUrl(n.link_url);
+      return '<article class="gate-news-item">' + (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" />' : '') + '<div><b>' + esc(n.title) + '</b>' +
+        (n.body ? '<p>' + esc(n.body) + '</p>' : '') +
+        (link ? '<a href="' + esc(link) + '" target="_blank" rel="noopener" data-news-id="' + esc(n.id) + '">' + esc(n.link_label || T('Scopri di più')) + ' ›</a>' : '') + '</div></article>';
+    }).join('') : '';
+    if (items.length) reportSeen(items.map((n) => n.id));
+  }
   const unseen = () => { const s = seen(); return list().filter((n) => !s.includes(n.id)); };
   function markSeen() { put('tp-news-seen', JSON.stringify(list().map((n) => n.id).concat(seen()).slice(0, 200))); updateBadge(); }
   // campanella nella barra in basso: numero di novità da leggere
@@ -66,7 +82,7 @@
       const data = await r.json();
       put('tp-news', JSON.stringify(Array.isArray(data) ? data : []));
       put('tp-news-at', String(Date.now()));
-      updateBadge();
+      updateBadge(); renderGate();
       // c'è una novità nuova e si è in Home: ridisegna
       if (unseen().length !== before && /^#?\/?$/.test(location.hash)) window.dispatchEvent(new HashChangeEvent('hashchange'));
     } catch (e) { /* senza rete: restano quelle salvate */ }
@@ -107,8 +123,8 @@
     refresh(true).then(() => { if (location.hash.indexOf('novita') >= 0 && list().length !== items.length) render(app); });
   }
 
-  setTimeout(() => { updateBadge(); refresh(false); }, 2500);
+  setTimeout(() => { updateBadge(); renderGate(); refresh(!raw('tp-serial')); }, 2500);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(false); });
 
-  window.EqNews = { bannerHtml, linkHtml, render, refresh, updateBadge };
+  window.EqNews = { bannerHtml, linkHtml, render, refresh, updateBadge, renderGate };
 })();
