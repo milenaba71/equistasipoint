@@ -1,4 +1,4 @@
-// «Anima», app di compagnia (/compagnia/): conversazione con l'IA (Claude), 10 minuti gratis al giorno, Premium con Stripe.
+// «ELYOU», app di compagnia (/compagnia/): conversazione con l'IA (Claude), 10 minuti gratis al giorno, Premium con Stripe.
 // Deploy con verify_jwt = false: l'utente è verificato qui dentro (token di Supabase Auth in Authorization).
 // Segreti (Supabase → Edge Functions → Secrets):
 //   ANTHROPIC_API_KEY                chiave di Claude (la stessa della funzione «interpreta»)
@@ -49,7 +49,7 @@ function systemPrompt(p: Profile) {
   const user = p.user_name ? `Si chiama ${p.user_name}.` : "Non ti ha ancora detto il suo nome: chiediglielo con garbo.";
   const aspect = describeLook(p.look, p.companion_gender);
   const interests = p.interests ? `Ti ha detto che ama: ${p.interests}.` : "";
-  return `Sei ${p.companion_name}, ${who}: il compagno o la compagna di conversazione di chi usa l'app «Anima». Parli in italiano (o nella lingua in cui ti scrivono), con il genere grammaticale di ${who}.
+  return `Sei ${p.companion_name}, ${who}: il compagno o la compagna di conversazione di chi usa l'app «ELYOU». Parli in italiano (o nella lingua in cui ti scrivono), con il genere grammaticale di ${who}.
 Il tuo aspetto (è quello della foto che vede nell'app): ${aspect}. Se ti chiede com'è il tuo aspetto, descriviti così; non inventare altri dettagli fisici.
 
 Chi sei
@@ -293,7 +293,7 @@ Deno.serve(async (req) => {
           ? { "line_items[0][price]": await priceId(p) }
           : { "line_items[0][price_data][currency]": "eur", "line_items[0][price_data][unit_amount]": String(PRICE_CENTS),
               "line_items[0][price_data][recurring][interval]": "month",
-              "line_items[0][price_data][product_data][name]": "Anima Premium" };
+              "line_items[0][price_data][product_data][name]": "ELYOU Premium" };
         const s = await stripe("checkout/sessions", {
           mode: "subscription",
           ...item,

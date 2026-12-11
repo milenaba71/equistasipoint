@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content" />
-  <title>Anima · la tua compagnia</title>
-  <meta name="description" content="Anima: una compagnia dolce, romantica e colta, sempre aggiornata sull'attualità. 10 minuti gratis ogni giorno." />
+  <title>ELYOU · la tua compagnia</title>
+  <meta name="description" content="ELYOU: una compagnia dolce, romantica e colta, sempre aggiornata sull'attualità. 10 minuti gratis ogni giorno." />
   <meta name="robots" content="noindex,nofollow" />
   <meta name="theme-color" content="#2a1430" />
   <link rel="manifest" href="manifest.webmanifest" />
@@ -21,7 +21,7 @@
   <section id="auth" class="screen" hidden>
     <div class="intro">
       <div class="duo" aria-hidden="true"><span class="av" data-g="f"></span><span class="av" data-g="m"></span></div>
-      <h1>Anima</h1>
+      <h1>ELYOU</h1>
       <p class="lead">Qualcuno che ti ascolta, ti sorride e sa parlare di tutto: libri, arte, musica, notizie del giorno. Dolce e romantico, quando vuoi tu.</p>
     </div>
     <form id="auth-form" class="card" novalidate>
@@ -36,7 +36,7 @@
         <button type="button" class="link" id="to-login" hidden>Hai già un account? Entra</button>
       </div>
     </form>
-    <p class="fine">Gratis 10 minuti al giorno · Premium senza limiti. Solo per maggiori di 18 anni.<br />Anima è un'intelligenza artificiale, non una persona.</p>
+    <p class="fine">Gratis 10 minuti al giorno · Premium senza limiti. Solo per maggiori di 18 anni.<br />ELYOU è un'intelligenza artificiale, non una persona.</p>
   </section>
 
   <!-- Prima configurazione: scegli la tua compagnia -->
@@ -48,7 +48,7 @@
         <label><input type="radio" name="g" value="m" /><span>Un uomo</span></label>
       </div>
       <div class="builder">
-        <span class="av portrait" id="s-preview" data-g="f"></span>
+        <span class="av portrait" id="s-preview" data-g="f" data-live></span>
         <div id="s-traits" class="traits"></div>
       </div>
       <p class="fine dark">Ritratti di persone create con l'intelligenza artificiale: non esistono davvero.</p>
@@ -71,7 +71,7 @@
       <button class="icon" id="c-voice" type="button" aria-pressed="false" title="Leggi ad alta voce">🔈</button>
       <button class="icon" id="c-menu" type="button" title="Impostazioni">⚙︎</button>
     </header>
-    <div class="stage" id="stage"><span class="av hero" id="hero-av"></span></div>
+    <div class="stage" id="stage"><button type="button" class="av hero" id="hero-av" data-live aria-label="Fai una carezza"></button></div>
     <div class="log" id="log" aria-live="polite"></div>
     <form id="send" class="composer">
       <button class="icon mic" id="c-mic" type="button" title="Parla" hidden>🎙</button>
@@ -83,7 +83,7 @@
   <!-- Minuti finiti / Premium -->
   <dialog id="paywall" class="sheet">
     <span class="av mid" id="pw-av"></span>
-    <h2 id="pw-title">Anima Premium</h2>
+    <h2 id="pw-title">ELYOU Premium</h2>
     <p id="pw-text">Parliamo quanto vuoi, quando vuoi.</p>
     <ul class="perks">
       <li>Conversazioni <b>senza limiti di tempo</b></li>
@@ -107,7 +107,7 @@
     <button class="btn ghost" id="st-change" type="button">Cambia aspetto, nome o interessi</button>
     <button class="btn ghost" id="st-clear" type="button">Cancella la conversazione</button>
     <button class="btn ghost" id="st-out" type="button">Esci</button>
-    <p class="fine">Anima è un'intelligenza artificiale: può sbagliare e non sostituisce le persone care né un professionista. Se sei in difficoltà chiama il 112 o Telefono Amico 02 2327 2327.</p>
+    <p class="fine">ELYOU è un'intelligenza artificiale: può sbagliare e non sostituisce le persone care né un professionista. Se sei in difficoltà chiama il 112 o Telefono Amico 02 2327 2327.</p>
     <button class="btn ghost" id="st-close" type="button">Chiudi</button>
   </dialog>
 

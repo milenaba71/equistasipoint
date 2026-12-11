@@ -1,5 +1,5 @@
 "use strict";
-/* Anima · app di compagnia.
+/* ELYOU · app di compagnia.
    - Account con email e password (Supabase Auth via REST, come l'Academy).
    - Conversazione con la funzione Edge «compagnia» (Claude + ricerca web per l'attualità).
    - Gratis 10 minuti al giorno (contati dal server), Premium con abbonamento Stripe. */
@@ -9,7 +9,7 @@
   const KEY = CFG.pointKey;
   const FN = SB + "/functions/v1/compagnia";
   const HERE = location.origin + location.pathname;
-  const STORE = "anima-auth";
+  const STORE = "elyou-auth";
   const $ = (id) => document.getElementById(id);
   const screens = ["auth", "setup", "chat"];
   const show = (id) => screens.forEach((s) => ($(s).hidden = s !== id));
@@ -179,7 +179,7 @@
     const g = document.querySelector("input[name=g]:checked").value;
     const name = $("s-cname").value.trim();
     if (!name) return msg("setup-msg", "Dagli un nome.");
-    if (!$("s-adult").checked) return msg("setup-msg", "Anima è riservata ai maggiori di 18 anni.");
+    if (!$("s-adult").checked) return msg("setup-msg", "ELYOU è riservata ai maggiori di 18 anni.");
     const row = { user_id: sess.uid, companion_gender: g, look: LOOK.code(look[g]), companion_name: name.slice(0, 30), user_name: $("s-uname").value.trim().slice(0, 40),
       interests: $("s-int").value.trim().slice(0, 400), adult: true, updated_at: new Date().toISOString() };
     try {
@@ -268,8 +268,36 @@
     const step = Math.max(1, Math.round(t.length / 60));
     for (let i = 0; i < t.length; i += step) { b.textContent = t.slice(0, i + step); log.scrollTop = log.scrollHeight; await new Promise((r) => setTimeout(r, 18)); }
     b.textContent = t;
-    if (!speakOn) $("hero-av").classList.remove("talking");
+    // senza voce, il volto "parla" per il tempo che servirebbe a dire la frase (fino a 9 s)
+    if (!speakOn) { await new Promise((r) => setTimeout(r, Math.min(9000, Math.max(1200, t.length * 55 - 1100)))); $("hero-av").classList.remove("talking"); }
   }
+
+  /* Ritratto interattivo: segue il dito o il mouse, e una carezza fa nascere dei cuori */
+  (function () {
+    const hero = $("hero-av"), stage = $("stage");
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const tilt = (x, y) => { hero.style.transform = `perspective(700px) rotateY(${x * 9}deg) rotateX(${-y * 7}deg)`; };
+    const follow = (e) => {
+      const r = hero.getBoundingClientRect();
+      const x = (e.clientX - (r.left + r.width / 2)) / innerWidth * 2, y = (e.clientY - (r.top + r.height / 2)) / innerHeight * 2;
+      tilt(Math.max(-1, Math.min(1, x)), Math.max(-1, Math.min(1, y)));
+    };
+    $("chat").addEventListener("pointermove", follow);
+    $("chat").addEventListener("pointerleave", () => tilt(0, 0));
+    hero.addEventListener("click", (e) => {
+      hero.classList.remove("caress"); void hero.offsetWidth; hero.classList.add("caress");
+      for (let i = 0; i < 6; i++) {
+        const h = document.createElement("span"); h.className = "heart"; h.textContent = "❤";
+        h.style.left = (e.offsetX || hero.clientWidth / 2) + (Math.random() * 60 - 30) + "px";
+        h.style.top = (e.offsetY || hero.clientHeight / 2) + "px";
+        h.style.animationDelay = i * 0.08 + "s"; h.style.fontSize = 14 + Math.random() * 12 + "px";
+        stage.appendChild(h); h.addEventListener("animationend", () => h.remove());
+      }
+      if (!hero.classList.contains("talking") && !busy) {
+        hero.classList.add("talking"); setTimeout(() => { if (!busy && !speaking) hero.classList.remove("talking"); }, 1800);
+      }
+    });
+  })();
 
   $("send").onsubmit = (e) => { e.preventDefault(); send(text.value.trim()); };
   text.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !matchMedia("(pointer:coarse)").matches) { e.preventDefault(); send(text.value.trim()); } });
@@ -317,7 +345,7 @@
 
   /* ---------- Premium ---------- */
   function openPaywall(limit) {
-    $("pw-title").textContent = limit ? "Restiamo ancora un po'?" : "Anima Premium";
+    $("pw-title").textContent = limit ? "Restiamo ancora un po'?" : "ELYOU Premium";
     $("pw-text").textContent = limit ? `I 10 minuti gratuiti di oggi sono finiti. Con Premium puoi continuare a parlare con ${P().companion_name} senza limiti.` : `Parla con ${P().companion_name} quanto vuoi, quando vuoi.`;
     msg("pw-msg", "");
     if (!$("paywall").open) $("paywall").showModal();
@@ -364,12 +392,12 @@
 
   /* ---------- voce: lettura ad alta voce e dettatura ---------- */
   let voiceOn = false, speaking = false;
-  try { voiceOn = localStorage.getItem("anima-voice") === "1"; } catch (e) { /* niente */ }
+  try { voiceOn = localStorage.getItem("elyou-voice") === "1"; } catch (e) { /* niente */ }
   const canSpeak = "speechSynthesis" in window;
   if (!canSpeak) $("c-voice").hidden = true;
   function paintVoice() { $("c-voice").setAttribute("aria-pressed", String(voiceOn)); $("c-voice").textContent = voiceOn ? "🔊" : "🔈"; }
   paintVoice();
-  $("c-voice").onclick = () => { voiceOn = !voiceOn; try { localStorage.setItem("anima-voice", voiceOn ? "1" : "0"); } catch (e) { /* niente */ } if (!voiceOn) stopVoice(); paintVoice(); };
+  $("c-voice").onclick = () => { voiceOn = !voiceOn; try { localStorage.setItem("elyou-voice", voiceOn ? "1" : "0"); } catch (e) { /* niente */ } if (!voiceOn) stopVoice(); paintVoice(); };
   const FEMALE = /alice|elsa|federica|paola|isabella|chiara|bianca|carla|emma|gianna|giulia|female|donna|google italiano/i;
   const MALE = /luca|diego|cosimo|giorgio|roberto|giuseppe|matteo|pietro|male|uomo/i;
   function voiceFor() {

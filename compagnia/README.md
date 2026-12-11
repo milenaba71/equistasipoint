@@ -1,10 +1,10 @@
-# Anima · app di compagnia (`/compagnia/`)
+# ELYOU · app di compagnia (`/compagnia/`)
 
 Una compagnia virtuale **dolce, romantica e colta**, aggiornata sull'attualità. L'utente sceglie se parlare con **una donna** (Sofia) o **un uomo** (Leonardo), può cambiare il nome e **costruisce l'aspetto** con un ritratto fotografico:
 - donna: capelli castani, biondi, neri o rossi · corti, medi o lunghi · occhi azzurri, verdi o marroni (36 ritratti);
 - uomo: capelli castani, biondi, neri o brizzolati · corti o medi · rasato, barba o baffi · occhi azzurri, verdi o marroni (72 ritratti).
 
-I ritratti sono in `volti/` (`f-<età>-<capelli>-<lunghezza>-<occhi>.jpg`, `m-<età>-<capelli>-<lunghezza>-<viso>-<occhi>.jpg`, età 25/35/50, 600×800; 324 foto): persone **create con l'IA** (Higgsfield Soul), non esistenti. L'aspetto scelto è salvato nel profilo (`look`) e il personaggio lo conosce: se gli si chiede com'è, si descrive così.
+I ritratti sono in `volti/` (`f-<età>-<capelli>-<lunghezza>-<occhi>.jpg`, `m-<età>-<capelli>-<lunghezza>-<viso>-<occhi>.jpg`, età 25/35/50, 600×800; 324 foto): persone **create con l'IA** (Higgsfield Soul), non esistenti. Ogni volto ha anche due brevi video in loop in `volti/v/` (`<codice>-a.mp4` in ascolto: respira, sbatte le palpebre, sorride; `<codice>-p.mp4` mentre parla), 360×480 senza audio: il ritratto in chat è vivo, segue il dito o il mouse e risponde a una carezza con dei cuori. Se un video manca resta la foto. L'aspetto scelto è salvato nel profilo (`look`) e il personaggio lo conosce: se gli si chiede com'è, si descrive così.
 
 ## Piani
 - **Gratis**: 10 minuti di conversazione al giorno (ora italiana). Il tempo lo conta il server, non il telefono.

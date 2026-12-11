@@ -1,5 +1,5 @@
 "use strict";
-/* Aspetto del personaggio di Anima: ritratti fotografici (persone generate con l'IA, non esistenti),
+/* Aspetto del personaggio di ELYOU: ritratti fotografici (persone generate con l'IA, non esistenti),
    uno per ogni combinazione di caratteristiche, nella cartella volti/.
    Codice dell'aspetto: "f-35-castani-lunghi-azzurri" (donna) o "m-50-neri-corti-barba-verdi" (uomo).
    I codici salvati prima dell'età ("f-castani-lunghi-azzurri") valgono come 35 anni. */
@@ -48,14 +48,53 @@
     return `circa ${anni} anni, capelli ${o.capelli} ${len}, occhi ${o.occhi}` + (viso ? ", " + viso : "");
   }
 
+  const vurl = (c, g, k) => "volti/v/" + code(parse(c, g)) + "-" + k + ".mp4";
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // Ritratto vivo (elementi con data-live): due brevi video in loop sopra la foto,
+  // «a» = in ascolto (respira, sbatte le palpebre, sorride), «p» = mentre parla.
+  // Si passa da uno all'altro quando l'elemento ha la classe .talking; se i video
+  // non ci sono o non partono, resta la foto.
+  function live(n, src) {
+    if (still) return;
+    let box = n.querySelector(".live");
+    if (!box) {
+      box = document.createElement("span"); box.className = "live";
+      box.innerHTML = '<video class="va" muted playsinline loop preload="auto"></video><video class="vp" muted playsinline loop preload="auto"></video>';
+      n.appendChild(box);
+      box.querySelectorAll("video").forEach((v) => {
+        v.addEventListener("playing", () => v.classList.add("ok"));
+        v.addEventListener("error", () => v.classList.remove("ok"));
+      });
+      new MutationObserver(() => sync(n)).observe(n, { attributes: true, attributeFilter: ["class"] });
+    }
+    const [va, vp] = box.querySelectorAll("video");
+    if (va.getAttribute("src") !== src.a) {
+      va.classList.remove("ok"); vp.classList.remove("ok");
+      va.src = src.a; vp.src = src.p;
+    }
+    sync(n);
+  }
+  function sync(n) {
+    const box = n.querySelector(".live"); if (!box) return;
+    const [va, vp] = box.querySelectorAll("video");
+    const talk = n.classList.contains("talking");
+    n.classList.toggle("speaking", talk);
+    const play = (v) => { const r = v.play(); if (r && r.catch) r.catch(() => {}); };
+    if (talk) { vp.currentTime = 0; play(vp); } else { vp.pause(); }
+    play(va);
+  }
+
   window.LOOK = { OPT, LABELS, DEFAULT, parse, code, url, describe };
   // riempie tutti gli elementi .av[data-g] con la foto (data-look facoltativo)
   window.paintAvatars = function (root) {
     (root || document).querySelectorAll(".av[data-g]").forEach((n) => {
-      const src = url(n.dataset.look || DEFAULT[n.dataset.g], n.dataset.g);
+      const c = n.dataset.look || DEFAULT[n.dataset.g];
+      const src = url(c, n.dataset.g);
       let img = n.querySelector("img");
       if (!img) { img = document.createElement("img"); img.alt = ""; img.decoding = "async"; n.appendChild(img); }
       if (img.getAttribute("src") !== src) img.src = src;
+      if ("live" in n.dataset) live(n, { a: vurl(c, n.dataset.g, "a"), p: vurl(c, n.dataset.g, "p") });
     });
   };
 })();

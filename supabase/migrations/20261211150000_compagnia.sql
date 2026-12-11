@@ -1,4 +1,4 @@
--- «Anima»: app di compagnia (/compagnia/). Account con email e password (Supabase Auth, come l'Academy).
+-- «ELYOU»: app di compagnia (/compagnia/). Account con email e password (Supabase Auth, come l'Academy).
 -- Gratis: 10 minuti di conversazione al giorno (ora italiana). Premium: abbonamento mensile Stripe, senza limiti.
 -- Le scritture su abbonamenti, minuti e messaggi le fa solo la funzione Edge «compagnia» (service_role).
 -- Premium dato a mano (omaggio, prova):
