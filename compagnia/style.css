@@ -1,7 +1,7 @@
 :root {
-  --night: #2a1430; --plum: #4a2050; --rose: #e8899f; --gold: #f2c98a; --cream: #fff7f1;
-  --txt: #2d1a2e; --muted: #7d6680; --card: #fffaf6; --line: #f0dfe2;
-  --me: #8e2f55; --her: #fff; --radius: 22px;
+  --night: #160c38; --plum: #2e1a6e; --rose: #d58cf2; --gold: #ffc6b0; --cream: #f8f5ff;
+  --txt: #221a3a; --muted: #6f6488; --card: #fbf9ff; --line: #e4dcf6;
+  --me: #6a3cd4; --her: #fff; --radius: 22px;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -13,7 +13,7 @@ button { font: inherit; cursor: pointer; }
 
 /* Cielo notturno con stelle che pulsano */
 .sky { position: fixed; inset: 0; z-index: -1;
-  background: radial-gradient(120% 80% at 50% 0%, #6b2c5e 0%, var(--plum) 35%, var(--night) 75%); }
+  background: radial-gradient(120% 80% at 50% 0%, #5b2fb8 0%, var(--plum) 35%, var(--night) 75%); }
 .sky::before, .sky::after { content: ""; position: absolute; inset: 0; background-repeat: repeat;
   background-image: radial-gradient(1.4px 1.4px at 20px 30px, #fff9, transparent), radial-gradient(1px 1px at 120px 80px, #fff7, transparent),
     radial-gradient(1.2px 1.2px at 200px 160px, #fff8, transparent), radial-gradient(1px 1px at 60px 200px, #fff6, transparent);
@@ -29,7 +29,7 @@ button { font: inherit; cursor: pointer; }
 .av.mini { width: 42px; height: 42px; box-shadow: 0 0 0 2px #fff4; }
 .av.mid { width: 96px; height: 96px; }
 .av.big { width: 120px; height: 120px; }
-.av.hero { width: 180px; height: 230px; box-shadow: 0 0 0 4px #fff3, 0 0 60px #e8899f66; transition: transform .4s ease-out; position: relative; padding: 0; border: 0; cursor: pointer; background: #2a1830; -webkit-tap-highlight-color: transparent; }
+.av.hero { width: 180px; height: 230px; box-shadow: 0 0 0 4px #fff3, 0 0 60px #d58cf266; transition: transform .4s ease-out; position: relative; padding: 0; border: 0; cursor: pointer; background: #1d1045; -webkit-tap-highlight-color: transparent; }
 .av.hero:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; }
 .av.portrait { position: relative; }
 /* Ritratto vivo: i video coprono la foto quando partono; quello "mentre parla" compare sopra */
@@ -48,12 +48,12 @@ button { font: inherit; cursor: pointer; }
 @keyframes breath { 0%, 100% { transform: scale(1.02); } 50% { transform: scale(1.05) translateY(-1%); } }
 /* mentre parla: alone che pulsa; mentre pensa: alone più lento */
 .av.talking { animation: glow .9s ease-in-out infinite alternate; }
-@keyframes glow { from { box-shadow: 0 0 0 4px #fff3, 0 0 30px #e8899f55; } to { box-shadow: 0 0 0 5px #f2c98a, 0 0 70px #e8899fcc; } }
+@keyframes glow { from { box-shadow: 0 0 0 4px #fff3, 0 0 30px #d58cf255; } to { box-shadow: 0 0 0 5px #ffc6b0, 0 0 70px #d58cf2cc; } }
 .av.thinking { animation: glow 1.8s ease-in-out infinite alternate; }
 
 /* Accesso */
 .intro { text-align: center; color: var(--cream); max-width: 460px; }
-.intro h1 { font-size: 64px; letter-spacing: .02em; background: linear-gradient(90deg, var(--gold), var(--rose)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.intro h1 img { display: block; margin: 16px auto 6px; width: 150px; height: 150px; border-radius: 34px; box-shadow: 0 18px 50px #7c4dff55, 0 0 0 1px #ffffff22; }
 .lead { opacity: .9; margin: 6px 0 0; }
 .duo { display: flex; justify-content: center; margin-bottom: 10px; }
 .duo .av { width: 96px; height: 96px; }
@@ -76,7 +76,7 @@ label.check input { margin-top: 3px; width: 18px; height: 18px; accent-color: va
 .sheet .fine { color: var(--muted); }
 
 .btn { border: 0; border-radius: 99px; padding: 13px 20px; font-weight: 800; }
-.btn.primary { color: #fff; background: linear-gradient(135deg, #b5466f, var(--me)); box-shadow: 0 8px 20px #8e2f5555; }
+.btn.primary { color: #fff; background: linear-gradient(135deg, #b05fe8, var(--me)); box-shadow: 0 8px 20px #6a3cd455; }
 .btn.primary:disabled { opacity: .6; }
 .btn.ghost { background: #f6eaee; color: var(--plum); }
 
@@ -85,10 +85,10 @@ label.check input { margin-top: 3px; width: 18px; height: 18px; accent-color: va
 .seg label { display: block; color: var(--plum); font-size: 15px; }
 .seg input, .traits input { position: absolute; opacity: 0; pointer-events: none; }
 .seg span { display: block; text-align: center; padding: 9px; border-radius: 99px; cursor: pointer; transition: .2s; }
-.seg input:checked + span { background: #fff; box-shadow: 0 3px 10px #8e2f5533; color: var(--me); }
+.seg input:checked + span { background: #fff; box-shadow: 0 3px 10px #6a3cd433; color: var(--me); }
 .seg input:focus-visible + span, .traits input:focus-visible + span { outline: 3px solid var(--gold); }
 .builder { display: grid; grid-template-columns: 1fr; gap: 14px; justify-items: center; }
-.av.portrait { width: 200px; height: 260px; box-shadow: 0 14px 34px #8e2f5544; transition: opacity .25s; }
+.av.portrait { width: 200px; height: 260px; box-shadow: 0 14px 34px #6a3cd444; transition: opacity .25s; }
 .av.portrait.loading { opacity: .55; }
 .traits { width: 100%; display: flex; flex-direction: column; gap: 10px; }
 .trait { border: 0; margin: 0; padding: 0; }
@@ -103,12 +103,12 @@ label.check input { margin-top: 3px; width: 18px; height: 18px; accent-color: va
 
 /* Conversazione */
 .chat { justify-content: flex-start; padding: 0; gap: 0; height: 100dvh; min-height: 0; }
-.bar { width: 100%; display: flex; align-items: center; gap: 10px; padding: calc(10px + env(safe-area-inset-top)) 14px 10px; color: #fff; background: #2a143099; backdrop-filter: blur(12px); position: sticky; top: 0; z-index: 2; }
+.bar { width: 100%; display: flex; align-items: center; gap: 10px; padding: calc(10px + env(safe-area-inset-top)) 14px 10px; color: #fff; background: #160c3899; backdrop-filter: blur(12px); position: sticky; top: 0; z-index: 2; }
 .who { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
 .who b { font-family: "Cormorant Garamond", serif; font-size: 22px; }
 .who small { opacity: .75; }
 .chip { border: 0; border-radius: 99px; padding: 6px 12px; font-weight: 800; font-size: 13px; background: #ffffff1f; color: #fff; white-space: nowrap; }
-.chip.low { background: #f2c98a; color: var(--night); }
+.chip.low { background: #ffc6b0; color: var(--night); }
 .chip.premium { background: linear-gradient(90deg, var(--gold), var(--rose)); color: var(--night); }
 .icon { width: 40px; height: 40px; border-radius: 50%; border: 0; background: #ffffff1a; color: #fff; font-size: 18px; flex: none; }
 .icon[aria-pressed="true"] { background: var(--rose); }
@@ -122,12 +122,12 @@ label.check input { margin-top: 3px; width: 18px; height: 18px; accent-color: va
 .bubble.note { align-self: center; background: #ffffff1a; color: #fffd; font-size: 13.5px; text-align: center; max-width: 92%; }
 .bubble.note button { margin-top: 8px; }
 .typing { display: inline-flex; gap: 4px; padding: 14px 16px; }
-.typing i { width: 7px; height: 7px; border-radius: 50%; background: #b5466f; animation: dot 1s infinite; }
+.typing i { width: 7px; height: 7px; border-radius: 50%; background: #b05fe8; animation: dot 1s infinite; }
 .typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
 @keyframes dot { 50% { transform: translateY(-5px); opacity: .5; } }
 .composer { width: 100%; max-width: 760px; display: flex; align-items: flex-end; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); }
 .composer textarea { flex: 1; max-height: 140px; border-radius: 22px; border: 0; padding: 12px 16px; box-shadow: 0 6px 20px #0003; }
-.btn.send { width: 48px; height: 48px; padding: 0; color: #fff; background: linear-gradient(135deg, #b5466f, var(--me)); font-size: 18px; flex: none; }
+.btn.send { width: 48px; height: 48px; padding: 0; color: #fff; background: linear-gradient(135deg, #b05fe8, var(--me)); font-size: 18px; flex: none; }
 .btn.send:disabled { opacity: .5; }
 .mic { width: 48px; height: 48px; }
 .mic.on { background: var(--rose); animation: think 1s infinite; }
