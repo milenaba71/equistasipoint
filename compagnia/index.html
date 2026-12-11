@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content" />
+  <title>ELYOU · la tua compagnia</title>
+  <meta name="description" content="ELYOU: una compagnia dolce, romantica e colta, sempre aggiornata sull'attualità. 10 minuti gratis ogni giorno." />
+  <meta name="robots" content="noindex,nofollow" />
+  <meta name="theme-color" content="#160c38" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="img/favicon.png" type="image/png" />
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Nunito:wght@400;600;700;800&display=swap" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="sky" aria-hidden="true"></div>
+
+  <!-- Accesso -->
+  <section id="auth" class="screen" hidden>
+    <div class="intro">
+      <div class="duo" aria-hidden="true"><span class="av" data-g="f"></span><span class="av" data-g="m"></span></div>
+      <h1><img src="img/logo.png" alt="ELYOU" width="150" height="150" /></h1>
+      <p class="lead">Qualcuno che ti ascolta, ti sorride e sa parlare di tutto: libri, arte, musica, notizie del giorno. Dolce e romantico, quando vuoi tu.</p>
+    </div>
+    <form id="auth-form" class="card" novalidate>
+      <h2 id="auth-title">Entra</h2>
+      <label>Email <input id="a-email" type="email" autocomplete="email" required /></label>
+      <label id="a-pass-row">Password <input id="a-pass" type="password" autocomplete="current-password" minlength="8" required /></label>
+      <p id="auth-msg" class="msg" role="status"></p>
+      <button class="btn primary" id="auth-go" type="submit">Entra</button>
+      <div class="links">
+        <button type="button" class="link" id="to-signup">Non hai un account? Registrati</button>
+        <button type="button" class="link" id="to-forgot">Password dimenticata?</button>
+        <button type="button" class="link" id="to-login" hidden>Hai già un account? Entra</button>
+      </div>
+    </form>
+    <p class="fine">Gratis 10 minuti al giorno · Premium senza limiti. Solo per maggiori di 18 anni.<br />ELYOU è un'intelligenza artificiale, non una persona.</p>
+  </section>
+
+  <!-- Prima configurazione: scegli la tua compagnia -->
+  <section id="setup" class="screen" hidden>
+    <form id="setup-form" class="card wide" novalidate>
+      <h2>Crea la tua compagnia</h2>
+      <div class="seg" role="radiogroup" aria-label="Compagnia">
+        <label><input type="radio" name="g" value="f" checked /><span>Una donna</span></label>
+        <label><input type="radio" name="g" value="m" /><span>Un uomo</span></label>
+      </div>
+      <div class="builder">
+        <span class="av portrait" id="s-preview" data-g="f" data-live></span>
+        <div id="s-traits" class="traits"></div>
+      </div>
+      <p class="fine dark">Ritratti di persone create con l'intelligenza artificiale: non esistono davvero.</p>
+      <label>Il suo nome <input id="s-cname" maxlength="30" required /></label>
+      <label>Il tuo nome <input id="s-uname" maxlength="40" autocomplete="given-name" placeholder="Come vuoi essere chiamato/a" /></label>
+      <label>Cosa ti piace? <span class="hint">(facoltativo: libri, musica, viaggi, sport…)</span>
+        <textarea id="s-int" maxlength="400" rows="2"></textarea></label>
+      <label class="check"><input type="checkbox" id="s-adult" /> Ho almeno 18 anni e so che parlerò con un'intelligenza artificiale.</label>
+      <p id="setup-msg" class="msg" role="status"></p>
+      <button class="btn primary" type="submit">Iniziamo</button>
+    </form>
+  </section>
+
+  <!-- Conversazione -->
+  <section id="chat" class="screen chat" hidden>
+    <header class="bar">
+      <span class="av mini" id="c-av"></span>
+      <div class="who"><b id="c-name">…</b><small id="c-state">online</small></div>
+      <button class="chip" id="c-time" type="button" title="Tempo di oggi"></button>
+      <button class="icon" id="c-voice" type="button" aria-pressed="false" title="Leggi ad alta voce">🔈</button>
+      <button class="icon" id="c-menu" type="button" title="Impostazioni">⚙︎</button>
+    </header>
+    <div class="stage" id="stage"><button type="button" class="av hero" id="hero-av" data-live aria-label="Fai una carezza"></button></div>
+    <div class="log" id="log" aria-live="polite"></div>
+    <form id="send" class="composer">
+      <button class="icon mic" id="c-mic" type="button" title="Parla" hidden>🎙</button>
+      <textarea id="c-text" rows="1" maxlength="2000" placeholder="Scrivi un messaggio…" aria-label="Messaggio"></textarea>
+      <button class="btn send" id="c-go" type="submit" aria-label="Invia">➤</button>
+    </form>
+  </section>
+
+  <!-- Minuti finiti / Premium -->
+  <dialog id="paywall" class="sheet">
+    <span class="av mid" id="pw-av"></span>
+    <h2 id="pw-title">ELYOU Premium</h2>
+    <p id="pw-text">Parliamo quanto vuoi, quando vuoi.</p>
+    <ul class="perks">
+      <li>Conversazioni <b>senza limiti di tempo</b></li>
+      <li>Ricorda molto di più di quello che vi siete detti</li>
+      <li>Tutta la sua attenzione, giorno e notte</li>
+      <li>Disdici quando vuoi, in un tocco</li>
+    </ul>
+    <p class="price"><b>9,99 €</b> al mese</p>
+    <p id="pw-msg" class="msg" role="status"></p>
+    <button class="btn primary" id="pw-buy" type="button">Passa a Premium</button>
+    <button class="btn ghost" id="pw-close" type="button">Più tardi</button>
+    <p class="fine">Pagamento sicuro con Stripe. Rinnovo automatico mensile, disdetta in qualsiasi momento.</p>
+  </dialog>
+
+  <!-- Impostazioni -->
+  <dialog id="settings" class="sheet">
+    <h2>Impostazioni</h2>
+    <p id="st-plan" class="plan"></p>
+    <button class="btn primary" id="st-premium" type="button">Passa a Premium</button>
+    <button class="btn ghost" id="st-manage" type="button" hidden>Gestisci o disdici l'abbonamento</button>
+    <button class="btn ghost" id="st-change" type="button">Cambia aspetto, nome o interessi</button>
+    <button class="btn ghost" id="st-clear" type="button">Cancella la conversazione</button>
+    <button class="btn ghost" id="st-out" type="button">Esci</button>
+    <p class="fine">ELYOU è un'intelligenza artificiale: può sbagliare e non sostituisce le persone care né un professionista. Se sei in difficoltà chiama il 112 o Telefono Amico 02 2327 2327.</p>
+    <button class="btn ghost" id="st-close" type="button">Chiudi</button>
+  </dialog>
+
+  <script src="../js/config.js"></script>
+  <script src="avatar.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
