@@ -64,3 +64,6 @@ python3 -m http.server 8000
 poi apri http://localhost:8000. Per pubblicarla basta attivare GitHub Pages sul repository.
 
 > Il file `index` contiene il precedente prototipo di viewer 3D (richiede `human_muscles.glb`, non presente).
+
+## Anima (app di compagnia)
+In [`compagnia/`](compagnia/README.md): compagnia virtuale (donna o uomo) dolce, romantica, colta e aggiornata sulle notizie. 10 minuti gratis al giorno, Premium con abbonamento mensile Stripe. Funzione Edge `compagnia`, migrazione `20261211150000_compagnia.sql`.
