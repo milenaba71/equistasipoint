@@ -1,8 +1,8 @@
 // Equistasi Academy · accessi omaggio gestiti dall'ufficio (pagina admin/academy.html).
 // Può usarla solo un account dell'ufficio presente in news_editors (per email).
 // Azioni (POST JSON, token dell'ufficio in Authorization):
-//   {action:"list"}                                   → {rows:[…]}
-//   {action:"create", email, password?, note?, expires_at?, courses?} → {email, password?, existing}  crea l'account (email già confermata)
+//   {action:"list"}                                   → {rows:[…]}  con nome, avanzamento e attestato (academy_progress)
+//   {action:"create", email, full_name?, password?, note?, expires_at?, courses?} → {email, password?, existing}  crea l'account (email già confermata)
 //        e lo abilita ai corsi indicati: "easy" (Easy Start), "neuro" (Neuroriabilitazione); senza corsi = tutti e due
 //   {action:"password", user_id}                      → {email, password}  nuova password generata
 //   {action:"revoke", user_id, course?}               → {ok}  toglie l'accesso a quel corso, o a tutti (l'account resta)
@@ -66,22 +66,40 @@ Deno.serve(async (req) => {
     if (b.action === "list") {
       const { data, error } = await admin.from("academy_access").select("*").order("granted_at", { ascending: false });
       if (error) throw new Error(error.message);
-      return reply({ rows: data }, 200, origin);
+      // avanzamento e attestato (academy_progress) e nome: quello dell'attestato, altrimenti quello della registrazione
+      const { data: prog } = await admin.from("academy_progress").select("user_id, course, full_name, done, total, completed_at, certificate_at, updated_at");
+      const P = new Map((prog || []).map((r) => [r.user_id + "|" + r.course, r]));
+      const names = new Map<string, string>();
+      for (let page = 1; page <= 50; page++) {
+        const { data: us, error: ue } = await admin.auth.admin.listUsers({ page, perPage: 200 });
+        if (ue) break;
+        us.users.forEach((x) => { const n = String(x.user_metadata?.full_name || "").trim(); if (n) names.set(x.id, n); });
+        if (us.users.length < 200) break;
+      }
+      const rows = (data || []).map((r) => {
+        const p = P.get(r.user_id + "|" + r.course);
+        return { ...r, full_name: p?.full_name || names.get(r.user_id) || "", done: p?.done ?? null, total: p?.total ?? null,
+          completed_at: p?.completed_at || null, certificate_at: p?.certificate_at || null, progress_at: p?.updated_at || null };
+      });
+      return reply({ rows }, 200, origin);
     }
 
     if (b.action === "create") {
       const email = String(b.email || "").trim().toLowerCase();
       if (!isEmail(email)) return reply({ error: "Email non valida." }, 400, origin);
       const note = String(b.note || "").slice(0, 200);
+      const fullName = String(b.full_name || "").trim().replace(/\s+/g, " ").slice(0, 120);
       const expires = b.expires_at ? new Date(b.expires_at) : null;
       if (expires && isNaN(expires.getTime())) return reply({ error: "Scadenza non valida." }, 400, origin);
       let user = await findUser(email), password = "", existing = !!user;
       if (!user) {
         password = String(b.password || "").trim() || newPassword();
         if (password.length < 8) return reply({ error: "La password deve avere almeno 8 caratteri." }, 400, origin);
-        const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+        const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: fullName ? { full_name: fullName } : {} });
         if (error) throw new Error(error.message);
         user = data.user;
+      } else if (fullName && !String(user.user_metadata?.full_name || "").trim()) {
+        await admin.auth.admin.updateUserById(user.id, { user_metadata: { ...(user.user_metadata || {}), full_name: fullName } });
       }
       const want = Array.isArray(b.courses) ? b.courses.filter((c: string) => COURSES.includes(c)) : [];
       const courses = want.length ? want : COURSES;

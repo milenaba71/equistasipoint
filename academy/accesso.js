@@ -231,10 +231,12 @@
     const cb = el("input"); cb.type = "checkbox"; cb.id = "g-ok"; cb.required = true;
     consent.append(cb, el("span", L("Sono un professionista sanitario e accetto che l’email sia usata per l’accesso al corso e per la ricevuta del pagamento.", "I am a healthcare professional and I agree that my email is used for course access and for the payment receipt.")));
     screen(L("Crea il tuo account", "Create your account"), L("Registrati con email e password, poi completa l’acquisto per aprire il corso.", "Sign up with email and password, then complete the purchase to open the course."), [
-      form([field("Email", "email", "g-email", "email"), field(L("Password (almeno 8 caratteri)", "Password (at least 8 characters)"), "password", "g-pass", "new-password"), field(L("Ripeti la password", "Repeat the password"), "password", "g-pass2", "new-password"), consent], L("Registrati", "Sign up"), async (out) => {
+      form([field(L("Nome e cognome", "Full name"), "text", "g-name", "name"), field("Email", "email", "g-email", "email"), field(L("Password (almeno 8 caratteri)", "Password (at least 8 characters)"), "password", "g-pass", "new-password"), field(L("Ripeti la password", "Repeat the password"), "password", "g-pass2", "new-password"), consent], L("Registrati", "Sign up"), async (out) => {
         if ($("g-pass").value !== $("g-pass2").value) throw new Error(L("Le due password non coincidono.", "The two passwords do not match."));
         if (!cb.checked) throw new Error(L("Per continuare conferma la dichiarazione.", "To continue, confirm the statement."));
-        const d = await api("/auth/v1/signup?redirect_to=" + encodeURIComponent(HERE), { body: { email: v("g-email"), password: $("g-pass").value } });
+        const fullName = v("g-name").replace(/\s+/g, " ");
+        if (fullName.length < 3) throw new Error(L("Scrivi nome e cognome.", "Enter your full name."));
+        const d = await api("/auth/v1/signup?redirect_to=" + encodeURIComponent(HERE), { body: { email: v("g-email"), password: $("g-pass").value, data: { full_name: fullName } } });
         if (d && d.access_token) { keep(d); await check(); return; }
         if (d && d.user && Array.isArray(d.user.identities) && !d.user.identities.length) throw new Error("already registered");
         out.replaceChildren(msg(L("Account creato. Ti abbiamo inviato un’email: apri il link per confermarlo. Dopo il clic l’account è attivo anche se il browser mostra una pagina di errore: torna su app.equistasi.com/academy e accedi con email e password.", "Account created. We have sent you an email: open the link to confirm it. After clicking, your account is active even if the browser shows an error page: come back to app.equistasi.com/academy and sign in with your email and password."), "ok"));
@@ -358,6 +360,24 @@
     try { slot.replaceChildren(await coursesPanel(true)); } catch (e) { /* il pannello non è indispensabile */ }
   }
   let loaded = false;
+  // Avanzamento e attestato verso Supabase (academy_progress): li vede l'ufficio nella pagina admin.
+  // Il corso chiama window.academyProgress a ogni salvataggio e quando si scarica l'attestato.
+  let progTimer = 0, progLast = "";
+  function reportProgress(p) {
+    const body = { p_course: COURSE, p_done: p.done | 0, p_total: p.total | 0, p_completed: !!p.completed, p_name: p.name || null, p_cert: !!p.cert };
+    const send = () => { const k = JSON.stringify(body); if (k === progLast) return; progLast = k; api("/rest/v1/rpc/academy_progress_report", { auth: true, body }).catch(() => { progLast = ""; }); };
+    clearTimeout(progTimer);
+    if (p.cert || p.completed) send(); else progTimer = setTimeout(send, 1500);
+  }
+  window.academyProgress = reportProgress;
+  function reportSaved() {
+    const c = ALL.find((x) => x.id === COURSE); if (!c) return;
+    try {
+      const st = JSON.parse(localStorage.getItem(c.key) || "null");
+      const done = st && Array.isArray(st.done) ? st.done.filter((n) => Number.isInteger(n) && n >= 0 && n < c.n) : [];
+      reportProgress({ done: new Set(done).size, total: c.n, completed: new Set(done).size === c.n });
+    } catch (e) { /* niente da comunicare */ }
+  }
   async function openCourse() {
     if (loaded) return;
     screen(L("Caricamento del corso…", "Loading the course…"), "", []);
@@ -368,6 +388,7 @@
     s.src = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
     await new Promise((ok, ko) => { s.onload = ok; s.onerror = () => ko(new Error(L("Errore nel caricamento del corso.", "Error loading the course."))); document.body.append(s); });
     loaded = true; gate.hidden = true; $("course").hidden = false;
+    reportSaved();
     fillCourses();
     if ($("dl")) $("dl").hidden = false; // PDF del corso completo (bucket privato, link firmato al clic)
     // pagina chiesta prima dell'accesso o del pagamento (es. QR code di un PDF)
