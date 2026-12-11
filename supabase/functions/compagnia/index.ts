@@ -276,6 +276,7 @@ Deno.serve(async (req) => {
         if (!text) return reply({ error: "empty" }, 400, origin);
         const st = await status(user.id);
         if (!st.profile || !st.profile.adult) return reply({ error: "profile" }, 400, origin);
+        if (!env("ANTHROPIC_API_KEY")) return reply({ error: "nokey" }, 503, origin); // senza chiave non si consuma tempo
         if (!st.premium) {
           if ((st.remaining_seconds ?? 0) <= 0) return reply({ error: "limit", status: st }, 402, origin);
           await admin.rpc("compagnia_add_usage", { p_user: user.id, p_chat: true });

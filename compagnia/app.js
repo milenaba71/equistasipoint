@@ -238,6 +238,7 @@
   async function send(t) {
     if (busy || !t) return;
     if (outOfTime()) return limitReached();
+    unlockVoice(); // iPhone: la voce parte solo se "sbloccata" durante un tocco
     busy = true; $("c-go").disabled = true; lastActivity = Date.now();
     bubble("user", t);
     text.value = ""; grow();
@@ -252,6 +253,7 @@
       wait.remove();
       if (e.status === 402) { st = (e.data && e.data.status) || st; limitReached(); }
       else if (e.status === 401) { drop(); show("auth"); authMode("login"); }
+      else if (e.status === 503) note("Mi manca ancora la voce per risponderti: il servizio non è collegato. Riprova più tardi.");
       else if (e.status === 429) note("C'è tanta gente che chiacchiera in questo momento: riprova tra qualche secondo.");
       else note("Non è arrivato il messaggio. Controlla la connessione e riprova.");
     } finally {
@@ -263,11 +265,13 @@
   // la risposta compare un po' alla volta, mentre l'avatar "parla"
   async function reveal(t) {
     const b = bubble("assistant", "");
-    const speakOn = voiceOn && speak(t);
-    if (!speakOn) $("hero-av").classList.add("talking");
+    let speakOn = voiceOn && speak(t);
+    $("hero-av").classList.add("talking");
     const step = Math.max(1, Math.round(t.length / 60));
     for (let i = 0; i < t.length; i += step) { b.textContent = t.slice(0, i + step); log.scrollTop = log.scrollHeight; await new Promise((r) => setTimeout(r, 18)); }
     b.textContent = t;
+    // se la voce non è partita (browser senza voci), il volto parla comunque
+    if (speakOn && !speaking) { await new Promise((r) => setTimeout(r, 1200)); if (!speaking) { speakOn = false; stopVoice(); $("hero-av").classList.add("talking"); } }
     // senza voce, il volto "parla" per il tempo che servirebbe a dire la frase (fino a 9 s)
     if (!speakOn) { await new Promise((r) => setTimeout(r, Math.min(9000, Math.max(1200, t.length * 55 - 1100)))); $("hero-av").classList.remove("talking"); }
   }
@@ -392,12 +396,12 @@
 
   /* ---------- voce: lettura ad alta voce e dettatura ---------- */
   let voiceOn = false, speaking = false;
-  try { voiceOn = localStorage.getItem("elyou-voice") === "1"; } catch (e) { /* niente */ }
+  try { voiceOn = localStorage.getItem("elyou-voice") !== "0"; } catch (e) { /* niente */ }
   const canSpeak = "speechSynthesis" in window;
   if (!canSpeak) $("c-voice").hidden = true;
   function paintVoice() { $("c-voice").setAttribute("aria-pressed", String(voiceOn)); $("c-voice").textContent = voiceOn ? "🔊" : "🔈"; }
   paintVoice();
-  $("c-voice").onclick = () => { voiceOn = !voiceOn; try { localStorage.setItem("elyou-voice", voiceOn ? "1" : "0"); } catch (e) { /* niente */ } if (!voiceOn) stopVoice(); paintVoice(); };
+  $("c-voice").onclick = () => { voiceOn = !voiceOn; try { localStorage.setItem("elyou-voice", voiceOn ? "1" : "0"); } catch (e) { /* niente */ } if (!voiceOn) stopVoice(); else unlockVoice(true); paintVoice(); };
   const FEMALE = /alice|elsa|federica|paola|isabella|chiara|bianca|carla|emma|gianna|giulia|female|donna|google italiano/i;
   const MALE = /luca|diego|cosimo|giorgio|roberto|giuseppe|matteo|pietro|male|uomo/i;
   function voiceFor() {
@@ -412,9 +416,15 @@
     const v = voiceFor(); if (v) u.voice = v;
     u.lang = "it-IT"; u.rate = 1; u.pitch = fem() ? 1.08 : 0.92;
     u.onstart = () => { speaking = true; $("hero-av").classList.add("talking"); };
-    u.onend = u.onerror = () => { speaking = false; $("hero-av").classList.remove("talking"); };
+    u.onend = u.onerror = () => { if (!speaking) return; speaking = false; $("hero-av").classList.remove("talking"); };
     speechSynthesis.speak(u);
     return true;
+  }
+  let unlocked = false;
+  function unlockVoice(force) {
+    if (!canSpeak || !voiceOn || (unlocked && !force)) return;
+    const u = new SpeechSynthesisUtterance(" "); u.volume = 0; u.lang = "it-IT";
+    speechSynthesis.speak(u); unlocked = true;
   }
   function stopVoice() { if (canSpeak) speechSynthesis.cancel(); speaking = false; $("hero-av").classList.remove("talking"); }
   if (canSpeak) speechSynthesis.getVoices(); // alcuni browser caricano le voci solo dopo la prima richiesta
@@ -424,6 +434,7 @@
     const mic = $("c-mic"); mic.hidden = false;
     let rec = null;
     mic.onclick = () => {
+      unlockVoice();
       if (rec) { rec.stop(); return; }
       if (outOfTime()) return limitReached();
       stopVoice();
