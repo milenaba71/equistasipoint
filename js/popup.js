@@ -45,6 +45,7 @@
   function eligible(p) {
     const now = Date.now();
     if (new Date(p.starts_at).getTime() > now || (p.ends_at && new Date(p.ends_at).getTime() <= now)) return false;
+    if (p.kind === 'advent' && !paired()) return false; // il calendario è solo per chi ha un dispositivo abbinato
     if (p.audience === 'none' && paired()) return false;
     if (p.audience === 'device' && !paired()) return false;
     const last = shownLog()[p.id];

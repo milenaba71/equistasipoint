@@ -1373,3 +1373,13 @@ body.popup-open { overflow: hidden; }
 .tp3-txt em { font-style: normal; font-weight: 700; font-size: 14px; color: var(--navy-2); margin-top: auto; padding-top: 8px; }
 :root[data-theme="dark"] .tp3-txt em { color: #c9ceff; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tp3-txt em { color: #c9ceff; } }
+
+/* Novità scelte dall'ufficio nella schermata «Attiva l'app» */
+.gate-news { margin-top: 16px; text-align: left; border-top: 1px solid var(--border); padding-top: 12px; }
+.gate-news h3 { margin: 0 0 8px; font-size: 15px; }
+.gate-news-item { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; }
+.gate-news-item + .gate-news-item { border-top: 1px solid var(--border); }
+.gate-news-item img { width: 56px; height: 56px; object-fit: cover; border-radius: 10px; flex: none; }
+.gate-news-item b { display: block; font-size: 14.5px; line-height: 1.3; }
+.gate-news-item p { margin: 2px 0 0; font-size: 13px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line; }
+.gate-news-item a { display: inline-block; margin-top: 4px; font-size: 13.5px; font-weight: 700; color: var(--navy-2); text-decoration: none; }

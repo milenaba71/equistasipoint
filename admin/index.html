@@ -127,12 +127,13 @@
           </div>
           <label>Chi la vede</label>
           <div class="checks" id="f-aud">
-            <label><input type="checkbox" value="all" checked /> Tutti</label>
+            <label><input type="checkbox" value="all" checked /> Tutti i dispositivi</label>
             <label><input type="checkbox" value="silicon" /> Silicon</label>
             <label><input type="checkbox" value="gel" /> Gel</label>
             <label><input type="checkbox" value="prof" /> Noleggio prof</label>
             <label><input type="checkbox" value="rent" /> Noleggio privato</label>
           </div>
+          <label style="display:flex;gap:8px;align-items:flex-start;font-weight:400;margin-top:6px"><input type="checkbox" id="f-public" style="width:auto;margin-top:3px" /> <span><b>Anche chi non ha ancora abbinato un dispositivo</b><br><span class="muted">La novità compare anche nella schermata «Attiva l'app». Senza questa spunta la vedono solo le persone con un dispositivo abbinato.</span></span></label>
           <div class="row">
             <div><label for="f-from">Visibile dal</label><input type="datetime-local" id="f-from" /></div>
             <div><label for="f-to">Scade il (facoltativo)</label><input type="datetime-local" id="f-to" /></div>
@@ -243,7 +244,7 @@
   var KEY = 'sb_publishable_TYFg4ICPgE_FSTCCYPf4Zg_AyvuPXrO';
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-  var AUD = { all: 'Tutti', silicon: 'Silicon', gel: 'Gel', prof: 'Noleggio prof', rent: 'Noleggio privato' };
+  var AUD = { all: 'Tutti (con dispositivo)', silicon: 'Silicon', gel: 'Gel', prof: 'Noleggio prof', rent: 'Noleggio privato', public: 'anche senza dispositivo' };
   var sess = null, items = [], cur = null, newImg = null, imgUrl = '';
 
   // ── sessione (solo per questa scheda del browser) ──
@@ -324,8 +325,8 @@
 
   // ── modulo ──
   var local = function (t) { if (!t) return ''; var d = new Date(t); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
-  function audSet(list) { [].forEach.call($('f-aud').querySelectorAll('input'), function (c) { c.checked = list.indexOf(c.value) >= 0; }); }
-  function audGet() { var v = [].filter.call($('f-aud').querySelectorAll('input'), function (c) { return c.checked; }).map(function (c) { return c.value; }); return v.indexOf('all') >= 0 || !v.length ? ['all'] : v; }
+  function audSet(list) { [].forEach.call($('f-aud').querySelectorAll('input'), function (c) { c.checked = list.indexOf(c.value) >= 0; }); $('f-public').checked = list.indexOf('public') >= 0; }
+  function audGet() { var v = [].filter.call($('f-aud').querySelectorAll('input'), function (c) { return c.checked; }).map(function (c) { return c.value; }); v = v.indexOf('all') >= 0 || !v.length ? ['all'] : v; return $('f-public').checked ? v.concat('public') : v; }
   $('f-aud').addEventListener('change', function (e) {
     if (e.target.value === 'all' && e.target.checked) audSet(['all']);
     else if (e.target.value !== 'all' && e.target.checked) $('f-aud').querySelector('input[value=all]').checked = false;
@@ -595,7 +596,8 @@
     $('p-link').value = p ? p.link_url : ''; $('p-label').value = p ? p.link_label : ''; $('p-coupon').value = p ? p.coupon : '';
     $('p-single').hidden = kind === 'advent'; $('p-advent').hidden = kind !== 'advent';
     if (kind === 'advent') $('p-doors').innerHTML = doorsHtml(p ? (p.doors || []) : []);
-    radio('p-aud', p ? p.audience : 'all'); radio('p-freq', p ? p.frequency : 'always');
+    radio('p-aud', kind === 'advent' ? 'device' : (p ? p.audience : 'all')); radio('p-freq', p ? p.frequency : 'always');
+    [].forEach.call(document.querySelectorAll('input[name=p-aud]'), function (c) { c.disabled = kind === 'advent'; }); // il calendario è solo per chi ha un dispositivo abbinato
     var y = new Date().getFullYear();
     $('p-from').value = p ? local(p.starts_at) : (kind === 'advent' ? y + '-12-01T00:00' : local(new Date()));
     $('p-to').value = p ? local(p.ends_at) : (kind === 'advent' ? y + '-12-26T00:00' : '');
@@ -630,7 +632,7 @@
       // link: «www.sito.it» o «http://…» diventano «https://…»
       var https = function (u) { u = (u || '').trim(); if (!u) return ''; if (/^http:\/\//i.test(u)) u = 'https://' + u.slice(7); if (!/^https:\/\//i.test(u)) u = 'https://' + u.replace(/^\/+/, ''); if (/\s/.test(u) || !/^https:\/\/[^\/.]+\.[^\/]+/i.test(u)) throw new Error('il link «' + u + '» non sembra un indirizzo web valido'); return u; };
       if (!$('p-title').value.trim()) throw new Error('manca il titolo in alto');
-      var row = { kind: kind, title: $('p-title').value.trim(), body: $('p-body').value.trim(), audience: radio('p-aud'), frequency: radio('p-freq'),
+      var row = { kind: kind, title: $('p-title').value.trim(), body: $('p-body').value.trim(), audience: kind === 'advent' ? 'device' : radio('p-aud'), frequency: radio('p-freq'),
         active: $('p-active').checked, starts_at: $('p-from').value ? new Date($('p-from').value).toISOString() : new Date().toISOString(),
         ends_at: $('p-to').value ? new Date($('p-to').value).toISOString() : null };
       if (kind === 'advent') {
