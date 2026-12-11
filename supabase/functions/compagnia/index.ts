@@ -1,7 +1,8 @@
 // «ELYOU», app di compagnia (/compagnia/): conversazione con l'IA (Claude), 10 minuti gratis al giorno, Premium con Stripe.
 // Deploy con verify_jwt = false: l'utente è verificato qui dentro (token di Supabase Auth in Authorization).
 // Segreti (Supabase → Edge Functions → Secrets):
-//   ANTHROPIC_API_KEY                chiave di Claude (la stessa della funzione «interpreta»)
+//   ANTHROPIC_API_KEY                chiave di Claude. Se manca si usa quella del chatbot salvata nel Vault
+//                                    (chatbot_ANTHROPIC_API_KEY, letta con public.chatbot_keys_get, solo service_role)
 //   STRIPE_SECRET_KEY                chiave segreta Stripe (sk_live_… / sk_test_…), la stessa dell'Academy
 //   COMPAGNIA_STRIPE_PRICE_ID        (facoltativo) prezzo ricorrente mensile (price_…) o prodotto (prod_…).
 //                                    Se manca: 9,99 €/mese indicati qui sotto (PRICE_CENTS)
@@ -30,6 +31,19 @@ const MEMORY = { free: 12, premium: 60 }; // messaggi precedenti che il compagno
 
 const env = (k: string) => Deno.env.get(k) || "";
 const admin = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
+
+// Chiave di Claude: il secret della funzione, altrimenti quella del chatbot nel Vault (letta al massimo ogni 5 minuti)
+let keyCache = { v: "", t: 0 };
+async function aiKey() {
+  const e = env("ANTHROPIC_API_KEY");
+  if (e) return e;
+  if (Date.now() - keyCache.t < 300_000) return keyCache.v;
+  const { data } = await admin.rpc("chatbot_keys_get");
+  // deno-lint-ignore no-explicit-any
+  const v = ((data || []) as any[]).find((r) => r.name === "ANTHROPIC_API_KEY")?.value || "";
+  keyCache = { v, t: Date.now() };
+  return v;
+}
 
 function cors(origin: string | null) {
   return {
@@ -188,7 +202,7 @@ async function validSignature(body: string, header: string, secret: string) {
 
 /* ---------------- Conversazione ---------------- */
 async function talk(uid: string, profile: Profile, premium: boolean, text: string) {
-  const apiKey = env("ANTHROPIC_API_KEY");
+  const apiKey = await aiKey();
   if (!apiKey) throw Object.assign(new Error("nokey"), { code: 503 });
   const { data: past } = await admin.from("compagnia_messages").select("role, content")
     .eq("user_id", uid).order("id", { ascending: false }).limit(premium ? MEMORY.premium : MEMORY.free);
@@ -261,7 +275,7 @@ async function checkPhoto(uid: string, g: "f" | "m") {
     return { ok: false, reason };
   };
   if (file.size > 2_100_000) return await reject("la foto è troppo grande");
-  const apiKey = env("ANTHROPIC_API_KEY");
+  const apiKey = await aiKey();
   if (!apiKey) { // senza IA: si accetta con il consenso dato nell'app, senza descrizione
     await admin.from("compagnia_photos").upsert({ user_id: uid, description: "", checked: false, updated_at: new Date().toISOString() });
     return { ok: true };
@@ -332,7 +346,7 @@ Deno.serve(async (req) => {
 
       case "tick": {
         const st = await status(user.id);
-        if (!st.premium && env("ANTHROPIC_API_KEY")) await admin.rpc("compagnia_add_usage", { p_user: user.id, p_chat: false }); // senza IA il tempo non scorre
+        if (!st.premium && (await aiKey())) await admin.rpc("compagnia_add_usage", { p_user: user.id, p_chat: false }); // senza IA il tempo non scorre
         return reply(await status(user.id), 200, origin);
       }
 
@@ -347,7 +361,7 @@ Deno.serve(async (req) => {
         if (!text) return reply({ error: "empty" }, 400, origin);
         const st = await status(user.id);
         if (!st.profile || !st.profile.adult) return reply({ error: "profile" }, 400, origin);
-        if (!env("ANTHROPIC_API_KEY")) return reply({ error: "nokey" }, 503, origin); // senza chiave non si consuma tempo
+        if (!(await aiKey())) return reply({ error: "nokey" }, 503, origin); // senza chiave non si consuma tempo
         if (!st.premium) {
           if ((st.remaining_seconds ?? 0) <= 0) return reply({ error: "limit", status: st }, 402, origin);
           await admin.rpc("compagnia_add_usage", { p_user: user.id, p_chat: true });
