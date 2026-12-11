@@ -91,6 +91,14 @@ label.check input { margin-top: 3px; width: 18px; height: 18px; accent-color: va
 .av.portrait { width: 200px; height: 260px; box-shadow: 0 14px 34px #6a3cd444; transition: opacity .25s; }
 .av.portrait.loading { opacity: .55; }
 .traits { width: 100%; display: flex; flex-direction: column; gap: 10px; }
+.pcol { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.btn.small { padding: 9px 16px; font-size: 14px; }
+.upload { flex-direction: row; cursor: pointer; color: var(--plum); }
+.photo-box { width: 100%; display: flex; flex-direction: column; gap: 8px; background: #fff1f4; border-radius: 16px; padding: 14px; font-size: 14px; }
+.photo-box p { margin: 0; }
+/* foto dell'utente: niente video, il volto "parla" con un leggero movimento */
+.av.own.talking img { animation: talkp .5s ease-in-out infinite alternate; transform-origin: 50% 45%; }
+@keyframes talkp { from { transform: scale(1.03) translateY(0) rotate(-.3deg); } to { transform: scale(1.055) translateY(-1.2%) rotate(.3deg); } }
 .trait { border: 0; margin: 0; padding: 0; }
 .trait legend { font-weight: 700; font-size: 14px; color: var(--muted); margin-bottom: 4px; }
 .trait .opts { display: flex; flex-wrap: wrap; gap: 6px; }

@@ -132,6 +132,60 @@
     azzurri: "#5aa0d8", verdi: "#5f9a5c", marroni: "#5a3a22" };
   let look = { f: LOOK.parse(LOOK.DEFAULT.f), m: LOOK.parse(LOOK.DEFAULT.m) }; // l'ultima scelta per donna e per uomo
   const curG = () => document.querySelector("input[name=g]:checked").value;
+
+  /* Foto dell'utente come ritratto: privata, nello spazio «compagnia-foto/<id utente>/avatar.jpg» */
+  const PHOTO = () => "/storage/v1/object/compagnia-foto/" + sess.uid + "/avatar.jpg";
+  const PCACHE = "elyou-photo";
+  let photoMode = false, photoBlob = null;
+  const toData = (blob) => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(blob); });
+  function cachePhoto(lk, data) { try { localStorage.setItem(PCACHE, JSON.stringify({ uid: sess.uid, v: lk.split("-")[2] || "", data })); } catch (e) { /* spazio pieno: si riscarica */ } }
+  function forgetPhoto() { LOOK.photo = ""; try { localStorage.removeItem(PCACHE); } catch (e) { /* niente */ } }
+  async function loadPhoto(lk) {
+    if (!LOOK.isPhoto(lk)) return;
+    const v = lk.split("-")[2] || "";
+    try { const c = JSON.parse(localStorage.getItem(PCACHE) || "null"); if (c && c.uid === sess.uid && c.v === v && c.data) { LOOK.photo = c.data; return; } } catch (e) { /* niente */ }
+    try {
+      const res = await fetch(SB + "/storage/v1/object/authenticated/compagnia-foto/" + sess.uid + "/avatar.jpg?v=" + v, { headers: { apikey: KEY, Authorization: "Bearer " + (await token()) } });
+      if (!res.ok) return;
+      LOOK.photo = await toData(await res.blob());
+      cachePhoto(lk, LOOK.photo);
+    } catch (e) { /* resta il volto predefinito */ }
+  }
+  // ritaglio 3:4 (un po' verso l'alto, dove di solito c'è il viso), 600×800, JPEG
+  async function shrink(file) {
+    const src = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
+      const W = 600, H = 800, r = W / H;
+      let sw = img.naturalWidth, sh = img.naturalHeight, sx = 0, sy = 0;
+      if (sw / sh > r) { const w = sh * r; sx = (sw - w) / 2; sw = w; } else { const h = sw / r; sy = Math.max(0, Math.min(sh - h, (sh - h) * 0.3)); sh = h; }
+      const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+      cv.getContext("2d").drawImage(img, sx, sy, sw, sh, 0, 0, W, H);
+      return await new Promise((ok) => cv.toBlob(ok, "image/jpeg", 0.86));
+    } finally { URL.revokeObjectURL(src); }
+  }
+  function applyMode() {
+    $("s-traits").hidden = photoMode;
+    $("s-photo-box").hidden = !photoMode;
+    $("s-photo-off").hidden = !photoMode;
+    $("s-ai-note").hidden = photoMode;
+    $("s-photo-btn").firstChild.textContent = photoMode ? "📷 Cambia foto" : "📷 Usa una tua foto";
+    preview();
+  }
+  $("s-photo").addEventListener("change", async (e) => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    if (!/^image\//.test(f.type)) return msg("setup-msg", "Scegli un'immagine (JPG o PNG).");
+    try {
+      photoBlob = await shrink(f);
+      if (!photoBlob) throw new Error("vuota");
+      LOOK.photo = await toData(photoBlob);
+      photoMode = true; $("s-consent").checked = false; msg("setup-msg", "");
+      applyMode();
+    } catch (err) { msg("setup-msg", "Non riesco ad aprire questa foto: provane un'altra (JPG o PNG)."); }
+  });
+  $("s-photo-off").onclick = () => { photoMode = false; photoBlob = null; applyMode(); };
   function traits() {
     const g = curG(), box = $("s-traits");
     box.innerHTML = "";
@@ -150,7 +204,7 @@
   }
   function preview() {
     const g = curG(), n = $("s-preview");
-    n.dataset.g = g; n.dataset.look = LOOK.code(look[g]);
+    n.dataset.g = g; n.dataset.look = photoMode && LOOK.photo ? "foto-" + g + "-anteprima" : LOOK.code(look[g]);
     n.classList.add("loading");
     paintAvatars(n.parentElement);
     const img = n.querySelector("img");
@@ -166,7 +220,10 @@
     $("s-int").value = p.interests || "";
     $("s-adult").checked = !!p.adult;
     msg("setup-msg", "");
+    photoMode = LOOK.isPhoto(p.look); photoBlob = null;
+    $("s-consent").checked = photoMode;
     traits();
+    applyMode();
     show("setup");
   }
   document.querySelectorAll("input[name=g]").forEach((r) => r.addEventListener("change", () => {
@@ -180,13 +237,46 @@
     const name = $("s-cname").value.trim();
     if (!name) return msg("setup-msg", "Dagli un nome.");
     if (!$("s-adult").checked) return msg("setup-msg", "ELYOU è riservata ai maggiori di 18 anni.");
-    const row = { user_id: sess.uid, companion_gender: g, look: LOOK.code(look[g]), companion_name: name.slice(0, 30), user_name: $("s-uname").value.trim().slice(0, 40),
+    const before = (st && st.profile && st.profile.look) || "";
+    let lk = LOOK.code(look[g]);
+    if (photoMode) {
+      if (!photoBlob && !(LOOK.isPhoto(before) && LOOK.photo)) return msg("setup-msg", "Scegli una foto, oppure torna ai volti già pronti.");
+      if (!$("s-consent").checked) return msg("setup-msg", "Conferma che la foto è tua o di un adulto che ti ha dato il permesso.");
+      lk = "foto-" + g + "-" + (photoBlob ? Date.now().toString(36) : before.split("-")[2]);
+    }
+    const row = { user_id: sess.uid, companion_gender: g, look: lk, companion_name: name.slice(0, 30), user_name: $("s-uname").value.trim().slice(0, 40),
       interests: $("s-int").value.trim().slice(0, 400), adult: true, updated_at: new Date().toISOString() };
+    const go = $("setup-form").querySelector("button[type=submit]");
+    go.disabled = true;
     try {
+      if (photoMode && photoBlob) {
+        msg("setup-msg", "Carico la foto…", true);
+        const up = await fetch(SB + PHOTO(), { method: "POST", body: photoBlob,
+          headers: { apikey: KEY, Authorization: "Bearer " + (await token()), "Content-Type": "image/jpeg", "x-upsert": "true", "cache-control": "no-cache" } });
+        if (!up.ok) throw new Error("caricamento della foto");
+      }
       await api("/rest/v1/compagnia_profiles?on_conflict=user_id", { auth: true, body: row, headers: { Prefer: "resolution=merge-duplicates,return=minimal" } });
+      if (photoMode && photoBlob) {
+        msg("setup-msg", "Controllo la foto…", true);
+        try { await fn("photo"); }
+        catch (err) {
+          if (err.status === 422) {
+            forgetPhoto(); photoBlob = null; st = await fn("status"); applyMode();
+            return msg("setup-msg", "Questa foto non si può usare: " + ((err.data && err.data.reason) || "scegline un'altra") + ".");
+          }
+          throw err;
+        }
+        cachePhoto(lk, LOOK.photo); photoBlob = null;
+      }
+      if (!photoMode && LOOK.isPhoto(before)) { // tornato ai volti già pronti: la foto si cancella
+        forgetPhoto();
+        token().then((t) => fetch(SB + "/storage/v1/object/compagnia-foto/" + sess.uid + "/avatar.jpg", { method: "DELETE", headers: { apikey: KEY, Authorization: "Bearer " + t } })).catch(() => {});
+      }
+      msg("setup-msg", "");
       st = await fn("status");
       openChat();
     } catch (err) { msg("setup-msg", "Salvataggio non riuscito: " + err.message); }
+    finally { go.disabled = false; }
   };
 
   /* ---------- conversazione ---------- */
@@ -210,6 +300,7 @@
   async function openChat() {
     show("chat");
     const g = P().companion_gender;
+    if (LOOK.isPhoto(P().look) && !LOOK.photo) await loadPhoto(P().look);
     ["c-av", "hero-av", "pw-av"].forEach((id) => { $(id).dataset.g = g; $(id).dataset.look = P().look || ""; });
     paintAvatars();
     $("c-name").textContent = P().companion_name;
@@ -391,7 +482,7 @@
   };
   $("st-out").onclick = async () => {
     try { await api("/auth/v1/logout", { method: "POST", auth: true }); } catch (e) { /* già uscito */ }
-    drop(); stopVoice(); loaded = false; log.innerHTML = ""; st = null; $("settings").close(); show("auth"); authMode("login");
+    forgetPhoto(); drop(); stopVoice(); loaded = false; log.innerHTML = ""; st = null; $("settings").close(); show("auth"); authMode("login");
   };
 
   /* ---------- voce: lettura ad alta voce e dettatura ---------- */
