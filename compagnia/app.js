@@ -356,15 +356,14 @@
   // la risposta compare un po' alla volta, mentre l'avatar "parla"
   async function reveal(t) {
     const b = bubble("assistant", "");
-    let speakOn = voiceOn && speak(t);
     $("hero-av").classList.add("talking");
+    const voice = voiceOn ? say(t, false) : Promise.resolve(false); // la voce si prepara mentre compare il testo
     const step = Math.max(1, Math.round(t.length / 60));
     for (let i = 0; i < t.length; i += step) { b.textContent = t.slice(0, i + step); log.scrollTop = log.scrollHeight; await new Promise((r) => setTimeout(r, 18)); }
     b.textContent = t;
-    // se la voce non è partita (browser senza voci), il volto parla comunque
-    if (speakOn && !speaking) { await new Promise((r) => setTimeout(r, 1200)); if (!speaking) { speakOn = false; stopVoice(); $("hero-av").classList.add("talking"); } }
+    const started = await Promise.race([voice, new Promise((r) => setTimeout(() => r(false), 9000))]);
     // senza voce, il volto "parla" per il tempo che servirebbe a dire la frase (fino a 9 s)
-    if (!speakOn) { await new Promise((r) => setTimeout(r, Math.min(9000, Math.max(1200, t.length * 55 - 1100)))); $("hero-av").classList.remove("talking"); }
+    if (!started) { stopVoice(); $("hero-av").classList.add("talking"); await new Promise((r) => setTimeout(r, Math.min(9000, Math.max(1200, t.length * 55 - 1100)))); $("hero-av").classList.remove("talking"); }
   }
 
   /* Ritratto interattivo: segue il dito o il mouse, e una carezza fa nascere dei cuori */
@@ -490,10 +489,9 @@
   let voiceOn = false, speaking = false;
   try { voiceOn = localStorage.getItem("elyou-voice") !== "0"; } catch (e) { /* niente */ }
   const canSpeak = "speechSynthesis" in window;
-  if (!canSpeak) $("c-voice").hidden = true;
   function paintVoice() { $("c-voice").setAttribute("aria-pressed", String(voiceOn)); $("c-voice").textContent = voiceOn ? "🔊" : "🔈"; }
   paintVoice();
-  $("c-voice").onclick = () => { voiceOn = !voiceOn; try { localStorage.setItem("elyou-voice", voiceOn ? "1" : "0"); } catch (e) { /* niente */ } if (!voiceOn) stopVoice(); else { unlockVoice(true); speak("Eccomi, mi senti? Adesso ti leggo io le mie risposte."); } paintVoice(); };
+  $("c-voice").onclick = () => { voiceOn = !voiceOn; try { localStorage.setItem("elyou-voice", voiceOn ? "1" : "0"); } catch (e) { /* niente */ } if (!voiceOn) stopVoice(); else { unlockVoice(true); say("Eccomi, mi senti? Adesso ti leggo io le mie risposte.", true); } paintVoice(); };
   const FEMALE = /alice|elsa|federica|paola|isabella|chiara|bianca|carla|emma|gianna|giulia|female|donna|google italiano/i;
   const MALE = /luca|diego|cosimo|giorgio|roberto|giuseppe|matteo|pietro|male|uomo/i;
   function voiceFor() {
@@ -512,13 +510,48 @@
     speechSynthesis.speak(u);
     return true;
   }
+  // Voce naturale (ElevenLabs, dalla funzione «compagnia»): un solo elemento audio, "sbloccato" con un tocco (iPhone)
+  const SILENT = "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAAAAA//NwwAAAAAAAAAAAAEluZm8AAAAPAAAABgAAAykAWlpaWlpaWlpaWlpaWlpaWnt7e3t7e3t7e3t7e3t7e3t7nJycnJycnJycnJycnJycnL29vb29vb29vb29vb29vb293t7e3t7e3t7e3t7e3t7e3t7/////////////////////AAAAAExhdmM2MC4zMQAAAAAAAAAAAAAAACQCowAAAAAAAAMpso+sIAAAAAAAAAAAAAAAAAD/80DEAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsRbAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVU=";
+  const player = new Audio();
+  player.preload = "auto";
+  let natural = true, playURL = "";
+  player.addEventListener("playing", () => { if (player.src === SILENT) return; speaking = true; $("hero-av").classList.add("talking"); });
+  const quiet = () => { if (player.src === SILENT) return; speaking = false; $("hero-av").classList.remove("talking"); };
+  player.addEventListener("ended", quiet); player.addEventListener("pause", quiet); player.addEventListener("error", quiet);
+  // legge t: prima con la voce naturale, altrimenti con quella del telefono. true se la voce è partita
+  async function say(t, sample) {
+    if (natural) {
+      try {
+        const res = await fetch(FN, { method: "POST", headers: { apikey: KEY, Authorization: "Bearer " + (await token()), "Content-Type": "application/json" }, body: JSON.stringify({ action: "voice", sample: !!sample }) });
+        if (res.ok && /audio/.test(res.headers.get("content-type") || "")) {
+          const blob = await res.blob();
+          if (!voiceOn) return false;
+          stopVoice();
+          if (playURL) URL.revokeObjectURL(playURL);
+          playURL = URL.createObjectURL(blob);
+          player.src = playURL;
+          await player.play();
+          return true;
+        }
+        if (res.status === 503) natural = false; // voce naturale non ancora attiva: si usa quella del telefono
+      } catch (e) { /* riprova con la voce del telefono */ }
+    }
+    if (!voiceOn || !speak(t)) return false;
+    await new Promise((r) => setTimeout(r, 1200));
+    return speaking;
+  }
   let unlocked = false;
   function unlockVoice(force) {
-    if (!canSpeak || !voiceOn || (unlocked && !force)) return;
-    const u = new SpeechSynthesisUtterance(" "); u.volume = 0; u.lang = "it-IT";
-    speechSynthesis.speak(u); unlocked = true;
+    if (!voiceOn || (unlocked && !force)) return;
+    try { player.src = SILENT; const r = player.play(); if (r && r.catch) r.catch(() => {}); } catch (e) { /* niente */ }
+    if (canSpeak) { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; u.lang = "it-IT"; speechSynthesis.speak(u); }
+    unlocked = true;
   }
-  function stopVoice() { if (canSpeak) speechSynthesis.cancel(); speaking = false; $("hero-av").classList.remove("talking"); }
+  function stopVoice() {
+    if (canSpeak) speechSynthesis.cancel();
+    if (player.src && player.src !== SILENT && !player.paused) player.pause();
+    speaking = false; $("hero-av").classList.remove("talking");
+  }
   if (canSpeak) speechSynthesis.getVoices(); // alcuni browser caricano le voci solo dopo la prima richiesta
 
   const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
