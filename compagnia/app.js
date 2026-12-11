@@ -344,7 +344,7 @@
       wait.remove();
       if (e.status === 402) { st = (e.data && e.data.status) || st; limitReached(); }
       else if (e.status === 401) { drop(); show("auth"); authMode("login"); }
-      else if (e.status === 503) { noAI = true; note("Mi manca ancora la voce per risponderti: il servizio non è collegato. Riprova più tardi."); }
+      else if (e.status === 503) { noAI = true; note("Non posso ancora risponderti: il collegamento con l'intelligenza artificiale non è attivo. Il tuo tempo gratis non scorre. Riprova più tardi."); }
       else if (e.status === 429) note("C'è tanta gente che chiacchiera in questo momento: riprova tra qualche secondo.");
       else note("Non è arrivato il messaggio. Controlla la connessione e riprova.");
     } finally {
@@ -493,7 +493,7 @@
   if (!canSpeak) $("c-voice").hidden = true;
   function paintVoice() { $("c-voice").setAttribute("aria-pressed", String(voiceOn)); $("c-voice").textContent = voiceOn ? "🔊" : "🔈"; }
   paintVoice();
-  $("c-voice").onclick = () => { voiceOn = !voiceOn; try { localStorage.setItem("elyou-voice", voiceOn ? "1" : "0"); } catch (e) { /* niente */ } if (!voiceOn) stopVoice(); else unlockVoice(true); paintVoice(); };
+  $("c-voice").onclick = () => { voiceOn = !voiceOn; try { localStorage.setItem("elyou-voice", voiceOn ? "1" : "0"); } catch (e) { /* niente */ } if (!voiceOn) stopVoice(); else { unlockVoice(true); speak("Eccomi, mi senti? Adesso ti leggo io le mie risposte."); } paintVoice(); };
   const FEMALE = /alice|elsa|federica|paola|isabella|chiara|bianca|carla|emma|gianna|giulia|female|donna|google italiano/i;
   const MALE = /luca|diego|cosimo|giorgio|roberto|giuseppe|matteo|pietro|male|uomo/i;
   function voiceFor() {
