@@ -81,7 +81,7 @@ label.check input { margin-top: 3px; width: 18px; height: 18px; accent-color: va
 .btn.ghost { background: #f6eaee; color: var(--plum); }
 
 /* Costruzione del personaggio */
-.seg { display: grid; grid-template-columns: 1fr 1fr; background: #f6eaee; border-radius: 99px; padding: 4px; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: #f6eaee; border-radius: 99px; padding: 4px; }
 .seg label { display: block; color: var(--plum); font-size: 15px; }
 .seg input, .traits input { position: absolute; opacity: 0; pointer-events: none; }
 .seg span { display: block; text-align: center; padding: 9px; border-radius: 99px; cursor: pointer; transition: .2s; }
@@ -161,3 +161,14 @@ label.check input { margin-top: 3px; width: 18px; height: 18px; accent-color: va
   .log, .composer { justify-self: center; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Sorpresa di Natale */
+.xmas { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 18px; background: #160c38cc; backdrop-filter: blur(6px); animation: xin .4s ease; }
+.xmas-card { position: relative; width: min(380px, 100%); background: var(--card); border-radius: var(--radius); overflow: hidden; text-align: center; box-shadow: 0 24px 70px #000a; }
+.xmas-card video { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; background: #2a0d0d; }
+.xmas-card h2 { color: #b3122e; font-size: 28px; margin: 14px 16px 4px; }
+.xmas-card p { margin: 0 18px 12px; color: var(--muted); font-size: 15px; }
+.xmas-go { display: flex; gap: 10px; justify-content: center; padding: 0 16px 18px; flex-wrap: wrap; }
+.xmas-sound { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); border: 0; border-radius: 99px; padding: 9px 16px; background: #fff; color: #b3122e; font-weight: 800; box-shadow: 0 6px 20px #0005; animation: pulse 1.4s ease-in-out infinite; }
+@keyframes xin { from { opacity: 0; } }
+@keyframes pulse { 50% { transform: translateX(-50%) scale(1.07); } }
