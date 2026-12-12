@@ -127,7 +127,7 @@
   let welcomePremium = false;
 
   /* ---------- scelta della compagnia ---------- */
-  const NAMES = { f: "Sofia", m: "Leonardo" };
+  const NAMES = { f: "Sofia", m: "Leonardo", n: "Babbo Natale" };
   const SWATCH = { castani: "#6b4226", biondi: "#e3c27a", neri: "#1c1a1a", rossi: "#b4512a", brizzolati: "#a9a6a2",
     azzurri: "#5aa0d8", verdi: "#5f9a5c", marroni: "#5a3a22" };
   let look = { f: LOOK.parse(LOOK.DEFAULT.f), m: LOOK.parse(LOOK.DEFAULT.m) }; // l'ultima scelta per donna e per uomo
@@ -165,7 +165,11 @@
     } finally { URL.revokeObjectURL(src); }
   }
   function applyMode() {
-    $("s-traits").hidden = photoMode;
+    const santa = curG() === "n";
+    if (santa) photoMode = false;
+    $("s-traits").hidden = photoMode || santa;
+    $("s-santa-box").hidden = !santa;
+    $("s-photo-btn").hidden = santa;
     $("s-photo-box").hidden = !photoMode;
     $("s-photo-off").hidden = !photoMode;
     $("s-ai-note").hidden = photoMode;
@@ -189,6 +193,7 @@
   function traits() {
     const g = curG(), box = $("s-traits");
     box.innerHTML = "";
+    if (g === "n") return preview(); // Babbo Natale ha un volto solo
     Object.entries(LOOK.OPT[g]).forEach(([k, opts]) => {
       const fs = document.createElement("fieldset"); fs.className = "trait";
       fs.innerHTML = `<legend>${LOOK.LABELS[k]}</legend><div class="opts"></div>`;
@@ -204,7 +209,8 @@
   }
   function preview() {
     const g = curG(), n = $("s-preview");
-    n.dataset.g = g; n.dataset.look = photoMode && LOOK.photo ? "foto-" + g + "-anteprima" : LOOK.code(look[g]);
+    n.dataset.g = g === "n" ? "m" : g;
+    n.dataset.look = g === "n" ? LOOK.SANTA : photoMode && LOOK.photo ? "foto-" + g + "-anteprima" : LOOK.code(look[g]);
     n.classList.add("loading");
     paintAvatars(n.parentElement);
     const img = n.querySelector("img");
@@ -213,9 +219,11 @@
   function setup() {
     const p = (st && st.profile) || {};
     const g = p.companion_gender || "f";
-    document.querySelector(`input[name=g][value=${g}]`).checked = true;
-    if (p.look) look[g] = LOOK.parse(p.look, g);
-    $("s-cname").value = p.companion_name || NAMES[g];
+    const santa = LOOK.isSanta(p.look);
+    $("s-santa-opt").hidden = !(santa || LOOK.season());
+    document.querySelector(`input[name=g][value=${santa ? "n" : g}]`).checked = true;
+    if (p.look && !santa) look[g] = LOOK.parse(p.look, g);
+    $("s-cname").value = p.companion_name || NAMES[santa ? "n" : g];
     $("s-uname").value = p.user_name || "";
     $("s-int").value = p.interests || "";
     $("s-adult").checked = !!p.adult;
@@ -230,16 +238,18 @@
     const v = $("s-cname").value.trim();
     if (!v || Object.values(NAMES).includes(v)) $("s-cname").value = NAMES[r.value];
     traits();
+    applyMode();
   }));
   $("setup-form").onsubmit = async (e) => {
     e.preventDefault();
-    const g = document.querySelector("input[name=g]:checked").value;
+    const santa = curG() === "n";
+    const g = santa ? "m" : curG();
     const name = $("s-cname").value.trim();
     if (!name) return msg("setup-msg", "Dagli un nome.");
     if (!$("s-adult").checked) return msg("setup-msg", "ELYOU è riservata ai maggiori di 18 anni.");
     const before = (st && st.profile && st.profile.look) || "";
-    let lk = LOOK.code(look[g]);
-    if (photoMode) {
+    let lk = santa ? LOOK.SANTA : LOOK.code(look[g]);
+    if (photoMode && !santa) {
       if (!photoBlob && !(LOOK.isPhoto(before) && LOOK.photo)) return msg("setup-msg", "Scegli una foto, oppure torna ai volti già pronti.");
       if (!$("s-consent").checked) return msg("setup-msg", "Conferma che la foto è tua o di un adulto che ti ha dato il permesso.");
       lk = "foto-" + g + "-" + (photoBlob ? Date.now().toString(36) : before.split("-")[2]);
@@ -316,11 +326,35 @@
     }
     if (welcomePremium) { welcomePremium = false; bubble("assistant", fem() ? "Che bello, adesso sono tutta tua, senza orologio. ✨ Di cosa parliamo?" : "Che bello, adesso sono tutto tuo, senza orologio. ✨ Di cosa parliamo?"); }
     if (outOfTime()) limitReached();
+    xmas();
   }
+
+  /* ---------- sorpresa di Natale: Babbo Natale saluta, una volta al giorno durante le feste ---------- */
+  const XKEY = "elyou-natale";
+  function xmas(force) {
+    const day = new Date().toDateString();
+    try { if (!force && (!LOOK.season() || localStorage.getItem(XKEY) === day)) return; localStorage.setItem(XKEY, day); } catch (e) { if (!force) return; }
+    const box = $("xmas"), v = $("xmas-v"), snd = $("xmas-sound");
+    stopVoice();
+    if (!v.getAttribute("src")) v.src = "volti/v/natale-ciao.mp4";
+    box.hidden = false;
+    const go = (muted) => { v.muted = muted; v.currentTime = 0; return v.play(); };
+    go(false).then(() => { snd.hidden = true; }).catch(() => { // il telefono blocca l'audio senza un tocco: parte muto
+      go(true).catch(() => {});
+      snd.hidden = false;
+    });
+  }
+  function xmasSound() { $("xmas-sound").hidden = true; const v = $("xmas-v"); v.muted = false; v.currentTime = 0; v.play().catch(() => {}); }
+  $("xmas-sound").onclick = xmasSound;
+  $("xmas-v").onclick = xmasSound;
+  $("xmas-again").onclick = xmasSound;
+  $("xmas-close").onclick = () => { const v = $("xmas-v"); v.pause(); $("xmas").hidden = true; };
+  $("xmas").addEventListener("click", (e) => { if (e.target.id === "xmas") $("xmas-close").onclick(); });
   function greet() {
     const n = P().user_name ? " " + P().user_name : "";
     const h = new Date().getHours();
     const saluto = h < 6 ? "Ancora in piedi a quest'ora" : h < 13 ? "Buongiorno" : h < 18 ? "Buon pomeriggio" : "Buonasera";
+    if (LOOK.isSanta(P().look)) return bubble("assistant", `Oh oh oh! ${saluto}${n}! Sono proprio io, Babbo Natale. 🎅 Mi sono preso una pausa dal laboratorio degli elfi per fare due chiacchiere con te. Raccontami: come ti stai preparando alle feste?`);
     const t = h < 6 ? `${saluto}${n}? Allora teniamoci compagnia. Come stai, davvero?`
       : `${saluto}${n}! Sono ${P().companion_name}. Sono felice di conoscerti. Raccontami: com'è andata la tua giornata?`;
     bubble("assistant", t);

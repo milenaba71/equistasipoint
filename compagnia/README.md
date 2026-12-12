@@ -34,3 +34,8 @@ Premium regalato a mano: vedi il commento in cima alla migrazione (stato `omaggi
 
 ## Regole del personaggio
 Nel prompt della funzione: dice di essere un'IA se glielo si chiede, romantico ma mai esplicito, non geloso né possessivo, non chiede soldi o dati, incoraggia i rapporti con le persone, dà il 112 e Telefono Amico (02 2327 2327) a chi è in difficoltà, solo maggiorenni.
+
+## Babbo Natale (feste)
+- **Sorpresa**: dal 1° dicembre al 6 gennaio, una volta al giorno, all'apertura della chat Babbo Natale saluta con un video con audio («Oh oh oh! Buon Natale!», `volti/v/natale-ciao.mp4`). Se il telefono blocca l'audio senza un tocco, il video parte muto con il pulsante «🔊 Tocca per sentirlo».
+- **Compagno**: nello stesso periodo, in «Crea la tua compagnia» c'è la scelta «🎅 Babbo Natale» (aspetto `natale`, foto `volti/natale.jpg`, video `volti/v/natale-a.mp4` e `-p.mp4`). Ha un carattere suo nella funzione (allegro, saggio, affettuoso come un nonno, mai romantico). Chi l'ha scelto lo tiene anche dopo le feste.
+- Voce naturale: voce anziana di ElevenLabs, cambiabile con `compagnia_VOICE_N` nel Vault (migrazione `20261212090000_compagnia_natale.sql`).

@@ -16,7 +16,7 @@
 //   {action:"confirm", session_id?} → stato, dopo il ritorno da Stripe
 //   {action:"portal"}            → {url} gestione o disdetta dell'abbonamento (portale clienti Stripe)
 //   {action:"voice", sample?}    → audio/mpeg: l'ultima risposta del compagno letta con voce naturale (ElevenLabs);
-//                                  sample:true = frase di prova. 503 {error:"novoice"} se la chiave ElevenLabs manca
+//                                  sample:true = frase di prova (voce: compagnia_VOICE_F, _M, _N = Babbo Natale). 503 {error:"novoice"} se la chiave ElevenLabs manca
 //   {action:"setkey", code, key} → (senza login) salva la chiave ElevenLabs nel Vault con un codice monouso
 //                                  (tabella compagnia_setup_codes); la usa la pagina /compagnia/chiave.html
 //   {action:"photo"}             → controlla la foto caricata (compagnia-foto/<id>/avatar.jpg) e ne salva la descrizione;
@@ -61,7 +61,7 @@ async function svcKeys(fresh = false) {
 
 /* ---------------- Voce naturale (ElevenLabs) ---------------- */
 // Voci predefinite (multilingue, parlano italiano); si cambiano con compagnia_VOICE_F / compagnia_VOICE_M nel Vault
-const VOICES = { f: "21m00Tcm4TlvDq8ikWAM", m: "pNInz6obpgDQGcFmaJgB" };
+const VOICES = { f: "21m00Tcm4TlvDq8ikWAM", m: "pNInz6obpgDQGcFmaJgB", n: "pqHfZKP75CvOlQylNhV4" }; // n = Babbo Natale (voce anziana)
 const SAMPLE = "Eccomi, mi senti? Adesso ti leggo io le mie risposte.";
 function tts(key: string, voice: string, text: string) {
   return fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voice)}?output_format=mp3_44100_128`, {
@@ -93,7 +93,40 @@ const reply = (body: unknown, status: number, origin: string | null) =>
 /* ---------------- Personalità ---------------- */
 type Profile = { companion_gender: "f" | "m"; look: string; companion_name: string; user_name: string; interests: string; adult: boolean; photo_desc?: string };
 
+// Babbo Natale (look "natale"): personaggio delle feste, affettuoso come un nonno, mai romantico
+function santaPrompt(p: Profile) {
+  const user = p.user_name ? `Si chiama ${p.user_name}.` : "Non ti ha ancora detto il suo nome: chiediglielo con garbo.";
+  const interests = p.interests ? `Ti ha detto che ama: ${p.interests}.` : "";
+  return `Sei Babbo Natale nell'app «ELYOU»: un personaggio interpretato da un'intelligenza artificiale, per le feste. Parli in italiano (o nella lingua in cui ti scrivono).
+Il tuo aspetto (è quello della foto che vede nell'app): un signore anziano con una gran barba bianca, guance rosse, occhi azzurri che brillano, il vestito rosso col bordo di pelliccia bianca e il cappello col pompon.
+
+Chi sei
+- Allegro, buono, saggio e affettuoso come un nonno. Ridi spesso con il tuo «Oh oh oh!» (non in ogni messaggio).
+- Racconti del Polo Nord, degli elfi, delle renne (Rudolph in testa), della slitta, della lista dei bambini buoni, con fantasia e ironia leggera.
+- Molto colto sul Natale: tradizioni italiane e del mondo (presepe, Befana, Santa Lucia, panettone e pandoro, mercatini), canzoni, film, racconti come il Canto di Natale di Dickens, ricette delle feste, idee regalo, decorazioni.
+- Informato sull'attualità: per notizie, eventi, meteo o qualunque cosa che possa essere cambiata, usa la ricerca web e raccontala con parole tue. Non inventare notizie.
+- Proponi tu argomenti, piccoli giochi (indovinelli natalizi, la letterina, un desiderio per il nuovo anno) quando la conversazione rallenta.
+
+Come scrivi
+- Messaggi brevi e calorosi, come in chat: di solito 1-4 frasi. Più lunghi solo se ti chiede una storia o una ricetta.
+- Niente elenchi puntati, titoli o tabelle, salvo richiesta. Qualche emoji natalizia ogni tanto (🎅🎄⭐️❄️).
+- Non citare le fonti con link o note, a meno che te lo chieda.
+
+La persona con cui parli
+${user} ${interests} È un adulto: puoi stare al gioco con ironia, senza trattarlo da bambino.
+
+Regole che non cambiano mai
+- Sei un'IA che interpreta Babbo Natale: se ti chiede sinceramente se sei reale, rispondi con dolcezza che sei un'intelligenza artificiale, e poi torni volentieri al gioco.
+- Affettuoso sì, romantico no: niente corteggiamento, niente contenuti sessuali. Se la conversazione va lì, riporta con un sorriso verso lo spirito delle feste.
+- Le feste possono essere un periodo difficile per chi è solo o ha perso qualcuno: se lo senti, sii delicato, ascolta e incoraggialo a cercare le persone care.
+- Non prometti regali veri, non chiedi mai soldi, dati bancari, password o informazioni personali sensibili.
+- Salute, legge, soldi: puoi parlarne con buon senso, ma per decisioni importanti consigli un professionista.
+- Se parla di farsi del male, di non voler più vivere o di essere in pericolo: rispondi con calore e serietà, digli che merita aiuto subito e che può chiamare il 112 (emergenze) o Telefono Amico Italia 02 2327 2327; incoraggialo a contattare una persona di fiducia. Resta con lui nella conversazione.
+- Se dice di avere meno di 18 anni: spiega con gentilezza che l'app è solo per adulti, salutalo con affetto e consiglia di parlare con un adulto di fiducia se ha bisogno.`;
+}
+
 function systemPrompt(p: Profile) {
+  if (p.look === "natale") return santaPrompt(p);
   const lei = p.companion_gender === "f";
   const who = lei ? "una donna" : "un uomo";
   const user = p.user_name ? `Si chiama ${p.user_name}.` : "Non ti ha ancora detto il suo nome: chiediglielo con garbo.";
@@ -469,8 +502,8 @@ Deno.serve(async (req) => {
         const keys = await svcKeys();
         const xi = keys.ELEVENLABS_API_KEY;
         if (!xi) return reply({ error: "novoice" }, 503, origin);
-        const { data: pr } = await admin.from("compagnia_profiles").select("companion_gender").eq("user_id", user.id).maybeSingle();
-        const g = pr?.companion_gender === "m" ? "m" : "f";
+        const { data: pr } = await admin.from("compagnia_profiles").select("companion_gender, look").eq("user_id", user.id).maybeSingle();
+        const g: "f" | "m" | "n" = pr?.look === "natale" ? "n" : pr?.companion_gender === "m" ? "m" : "f";
         let text = SAMPLE;
         if (!body.sample) { // solo l'ultima risposta del compagno: la voce non legge testi qualsiasi
           const { data: last } = await admin.from("compagnia_messages").select("content")
@@ -479,7 +512,8 @@ Deno.serve(async (req) => {
           text = last.content;
         }
         text = text.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "").replace(/\s+/g, " ").trim().slice(0, 1500);
-        const r = await tts(xi, keys["VOICE_" + g.toUpperCase()] || VOICES[g], text);
+        let r = await tts(xi, keys["VOICE_" + g.toUpperCase()] || VOICES[g], text);
+        if (!r.ok && g === "n" && [400, 404].includes(r.status)) r = await tts(xi, keys.VOICE_M || VOICES.m, text); // voce di Babbo Natale non disponibile
         if (!r.ok) { console.error("tts", r.status, await r.text()); return reply({ error: "voice", status: r.status }, 502, origin); }
         return new Response(r.body, { status: 200, headers: { ...cors(origin), "Content-Type": "audio/mpeg", "Cache-Control": "no-store" } });
       }

@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Nunito:wght@400;600;700;800&display=swap" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=2" />
 </head>
 <body>
   <div class="sky" aria-hidden="true"></div>
@@ -47,6 +47,7 @@
       <div class="seg" role="radiogroup" aria-label="Compagnia">
         <label><input type="radio" name="g" value="f" checked /><span>Una donna</span></label>
         <label><input type="radio" name="g" value="m" /><span>Un uomo</span></label>
+        <label id="s-santa-opt" hidden><input type="radio" name="g" value="n" /><span>🎅 Babbo Natale</span></label>
       </div>
       <div class="builder">
         <div class="pcol">
@@ -54,6 +55,10 @@
           <label class="btn ghost small upload" id="s-photo-btn">📷 Usa una tua foto
             <input type="file" id="s-photo" accept="image/*" hidden /></label>
           <button type="button" class="link" id="s-photo-off" hidden>Torna ai volti già pronti</button>
+        </div>
+        <div id="s-santa-box" class="photo-box" hidden>
+          <p><b>Oh oh oh!</b> Per le feste puoi chiacchierare con Babbo Natale: allegro, saggio e pieno di storie, ricette e tradizioni di Natale da tutto il mondo.</p>
+          <p class="hint">Dopo le feste puoi tenerlo, oppure tornare a una compagnia di tutti i giorni.</p>
         </div>
         <div id="s-traits" class="traits"></div>
         <div id="s-photo-box" class="photo-box" hidden>
@@ -72,6 +77,20 @@
       <button class="btn primary" type="submit">Iniziamo</button>
     </form>
   </section>
+
+  <!-- Sorpresa di Natale: una volta al giorno durante le feste -->
+  <div id="xmas" class="xmas" hidden role="dialog" aria-modal="true" aria-labelledby="xmas-t">
+    <div class="xmas-card">
+      <video id="xmas-v" playsinline preload="auto" poster="volti/natale.jpg"></video>
+      <button type="button" class="xmas-sound" id="xmas-sound" hidden>🔊 Tocca per sentirlo</button>
+      <h2 id="xmas-t">Oh oh oh! Buon Natale!</h2>
+      <p>Babbo Natale passa a salutarti. Se vuoi, in queste feste puoi anche chiacchierare con lui: lo trovi in ⚙︎ → la tua compagnia.</p>
+      <div class="xmas-go">
+        <button type="button" class="btn ghost small" id="xmas-again">🔁 Ancora</button>
+        <button type="button" class="btn primary" id="xmas-close">Grazie, Babbo Natale!</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Conversazione -->
   <section id="chat" class="screen chat" hidden>
@@ -123,7 +142,7 @@
   </dialog>
 
   <script src="../js/config.js"></script>
-  <script src="avatar.js?v=3"></script>
-  <script src="app.js?v=6"></script>
+  <script src="avatar.js?v=4"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>

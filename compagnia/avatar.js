@@ -90,11 +90,26 @@
   const isPhoto = (c) => /^foto-/.test(String(c || ""));
   const photoG = (c, g) => (String(c).split("-")[1] === "m" ? "m" : (g === "m" ? "m" : "f"));
 
-  window.LOOK = { OPT, LABELS, DEFAULT, parse, code, url, describe, isPhoto, photo: "" };
+  // Babbo Natale: codice "natale", un volto suo (volti/natale.jpg, volti/v/natale-a.mp4 e -p.mp4).
+  // Si può scegliere solo nel periodo delle feste (dal 1° dicembre al 6 gennaio); chi l'ha già scelto lo tiene.
+  const SANTA = "natale";
+  const isSanta = (c) => c === SANTA;
+  const season = (d) => { d = d || new Date(); return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6); };
+
+  window.LOOK = { OPT, LABELS, DEFAULT, parse, code, url, describe, isPhoto, SANTA, isSanta, season, photo: "" };
   // riempie tutti gli elementi .av[data-g] con la foto (data-look facoltativo)
   window.paintAvatars = function (root) {
     (root || document).querySelectorAll(".av[data-g]").forEach((n) => {
       let c = n.dataset.look || DEFAULT[n.dataset.g];
+      if (isSanta(c)) {
+        n.classList.remove("own");
+        let im = n.querySelector("img");
+        if (!im) { im = document.createElement("img"); im.alt = ""; im.decoding = "async"; n.appendChild(im); }
+        if (im.getAttribute("src") !== "volti/natale.jpg") im.src = "volti/natale.jpg";
+        const bx = n.querySelector(".live"); if (bx) bx.hidden = false;
+        if ("live" in n.dataset) live(n, { a: "volti/v/natale-a.mp4", p: "volti/v/natale-p.mp4" });
+        return;
+      }
       const own = isPhoto(c) && !!window.LOOK.photo;
       if (isPhoto(c) && !own) c = DEFAULT[photoG(c, n.dataset.g)];
       n.classList.toggle("own", own);
