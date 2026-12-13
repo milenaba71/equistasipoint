@@ -106,7 +106,7 @@
       <div><b>📊 Utilizzo dell'app</b><div class="muted">Quante persone usano l'app ogni settimana, per tipo di dispositivo e sistema. Dati anonimi; serve il codice delle statistiche.</div></div>
       <a class="btn" href="../statistiche.html" style="background:var(--navy);border-color:var(--navy);color:#fff">Apri le statistiche ›</a>
     </div>
-    <div class="tabs" role="tablist"><button type="button" class="tab on" data-tab="news">📰 Novità</button><button type="button" class="tab" data-tab="pop">🎁 Pop-up e calendario dell'Avvento</button><button type="button" class="tab" data-tab="pts">📍 Foto dei punti di applicazione</button><button type="button" class="tab" data-tab="st">🏪 Negozi e farmacie</button><button type="button" class="tab" data-tab="or">🧾 Ordini del sito</button><button type="button" class="tab" data-tab="ct">📄 Contratti e consensi</button><button type="button" class="tab" data-tab="az">🏭 L’azienda</button></div>
+    <div class="tabs" role="tablist"><button type="button" class="tab on" data-tab="news">📰 Novità</button><button type="button" class="tab" data-tab="pop">🎁 Pop-up e calendario dell'Avvento</button><button type="button" class="tab" data-tab="pts">📍 Foto dei punti di applicazione</button><button type="button" class="tab" data-tab="st">🏪 Negozi e farmacie</button><button type="button" class="tab" data-tab="or">🧾 Ordini del sito</button><button type="button" class="tab" data-tab="ct">📄 Contratti e consensi</button><button type="button" class="tab" data-tab="az">🏭 L’azienda</button><button type="button" class="tab" data-tab="sp">💳 Prezzi Stripe</button></div>
     <div class="layout" id="tab-news">
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
@@ -375,6 +375,17 @@
         <p id="a-msg"></p>
       </form>
     </div>
+    <div class="layout" id="tab-sp" hidden style="grid-template-columns:1fr">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <h2 style="margin:0">Prezzi Stripe</h2>
+          <span><button type="button" id="sp-auto">Collega i suggeriti</button> <button type="button" id="sp-reload">↻ Leggi da Stripe</button></span>
+        </div>
+        <p class="muted" style="margin:6px 0 10px">Collega ogni prodotto del sito al prezzo che avete già creato su Stripe (acquisti e noleggi): così pagamenti, abbonamenti e report in Stripe usano i vostri prodotti. Un prezzo collegato si usa solo se importo e tipo (una tantum o ricorrente) coincidono con quelli del sito; altrimenti il sito crea il prezzo al momento, come ora. «Suggerito» = stesso importo e stesso tipo.</p>
+        <p class="muted" id="sp-msg"></p>
+        <div id="sp-list" style="overflow:auto"></div>
+      </div>
+    </div>
     <div class="layout" id="tab-or" hidden>
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
@@ -586,13 +597,14 @@
   document.querySelectorAll('.tab').forEach(function (b) {
     b.onclick = function () {
       document.querySelectorAll('.tab').forEach(function (x) { x.classList.toggle('on', x === b); });
-      $('tab-news').hidden = b.dataset.tab !== 'news'; $('tab-pop').hidden = b.dataset.tab !== 'pop'; $('tab-pts').hidden = b.dataset.tab !== 'pts'; $('tab-st').hidden = b.dataset.tab !== 'st'; $('tab-or').hidden = b.dataset.tab !== 'or'; $('tab-ct').hidden = b.dataset.tab !== 'ct'; $('tab-az').hidden = b.dataset.tab !== 'az';
+      $('tab-news').hidden = b.dataset.tab !== 'news'; $('tab-pop').hidden = b.dataset.tab !== 'pop'; $('tab-pts').hidden = b.dataset.tab !== 'pts'; $('tab-st').hidden = b.dataset.tab !== 'st'; $('tab-or').hidden = b.dataset.tab !== 'or'; $('tab-ct').hidden = b.dataset.tab !== 'ct'; $('tab-az').hidden = b.dataset.tab !== 'az'; $('tab-sp').hidden = b.dataset.tab !== 'sp';
       if (b.dataset.tab === 'pop' && window.EqPopAdmin) window.EqPopAdmin.load();
       if (b.dataset.tab === 'pts' && window.EqPtsAdmin) window.EqPtsAdmin.load();
       if (b.dataset.tab === 'st' && window.EqStoresAdmin) window.EqStoresAdmin.load();
       if (b.dataset.tab === 'or' && window.EqOrdersAdmin) window.EqOrdersAdmin.load();
       if (b.dataset.tab === 'ct' && window.EqContractsAdmin) window.EqContractsAdmin.load();
       if (b.dataset.tab === 'az' && window.EqAziendaAdmin) window.EqAziendaAdmin.load();
+      if (b.dataset.tab === 'sp' && window.EqPrezziAdmin) window.EqPrezziAdmin.load();
     };
   });
   // ── password dimenticata: email con link (Supabase), poi nuova password su questa pagina ──
@@ -1104,6 +1116,60 @@
   };
 
   window.EqStoresAdmin = { load: function () { if (!loaded) load(); } };
+})();
+</script>
+<script>
+/* Prezzi Stripe: collega i prodotti del sito ai prezzi già creati su Stripe (tabella sito_stripe_prices) */
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var A = function () { return window.EqAdmin; };
+  var D = null;
+  var eur = function (c) { return c == null ? '—' : new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(c / 100); };
+  var UN = { day: 'giorni', week: 'settimane', month: 'mesi', year: 'anni' };
+  var tipo = function (p) { return p.ricorrente ? 'ogni ' + p.ricorrente.ogni + ' ' + (UN[p.ricorrente.unita] || p.ricorrente.unita) : 'una tantum'; };
+  var ok = function (s, p) { return p.valuta === 'eur' && p.importo === s.importo && !!p.ricorrente === !!s.noleggio; };
+  var sugg = function (s) { var m = D.prezzi.filter(function (p) { return ok(s, p); }); if (s.noleggio && m.length > 1) { var g = m.filter(function (p) { return p.ricorrente && p.ricorrente.unita === 'day' && String(p.ricorrente.ogni) === s.variante; }); if (g.length) m = g; } return m.length === 1 ? m[0] : null; };
+  var linked = function (s) { var c = D.collegati.find(function (x) { return x.prodotto === s.prodotto && x.variante === s.variante; }); return c ? c.price_id : ''; };
+  async function load() {
+    $('sp-msg').textContent = 'Lettura dei prezzi da Stripe…'; $('sp-list').innerHTML = '';
+    try { D = await A().api('/functions/v1/sito-checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'stripe_catalogo' }) }); render(); }
+    catch (e) { $('sp-msg').textContent = 'Errore: ' + e.message + (/config/.test(e.message) ? ' (manca la chiave Stripe)' : ''); }
+  }
+  function render() {
+    var esc = A().esc;
+    var n = D.sito.filter(linked).length;
+    $('sp-msg').textContent = D.prezzi.length + ' prezzi attivi su Stripe · ' + n + ' di ' + D.sito.length + ' prodotti del sito collegati';
+    $('sp-list').innerHTML = '<table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr style="text-align:left"><th style="padding:6px">Prodotto del sito</th><th>Prezzo sito</th><th>Prezzo Stripe</th><th></th></tr></thead><tbody>' +
+      D.sito.map(function (s, i) {
+        var cur = linked(s); var sg = sugg(s);
+        var opts = D.prezzi.slice().sort(function (a, b) { return (ok(s, b) ? 1 : 0) - (ok(s, a) ? 1 : 0); }).map(function (p) {
+          return '<option value="' + p.id + '"' + (p.id === cur ? ' selected' : '') + '>' + (ok(s, p) ? '✓ ' : '⚠ ') + esc(p.prodotto) + (p.nickname ? ' · ' + esc(p.nickname) : '') + ' · ' + eur(p.importo) + ' · ' + tipo(p) + '</option>';
+        }).join('');
+        var cp = D.prezzi.find(function (p) { return p.id === cur; });
+        var st = cur ? (cp && ok(s, cp) ? '<span class="badge b-pub">Collegato</span>' : '<span class="badge b-exp">Non coerente: il sito usa il suo prezzo</span>') : (sg ? '<span class="badge b-wait">Suggerito: ' + esc(sg.prodotto) + '</span>' : '<span class="badge b-draft">Prezzo creato dal sito</span>');
+        return '<tr style="border-top:1px solid #e3e8ee"><td style="padding:8px 6px">' + esc(s.titolo) + '</td><td>' + eur(s.importo) + (s.noleggio ? ' / ' + s.variante + ' gg' : '') + '</td><td><select data-i="' + i + '" style="max-width:420px"><option value="">— nessuno: lo crea il sito —</option>' + opts + '</select></td><td>' + st + '</td></tr>';
+      }).join('') + '</tbody></table>';
+    document.querySelectorAll('#sp-list select').forEach(function (el) { el.onchange = function () { save(D.sito[+el.dataset.i], el.value); }; });
+  }
+  async function save(s, pid) {
+    var q = '?prodotto=eq.' + encodeURIComponent(s.prodotto) + '&variante=eq.' + encodeURIComponent(s.variante);
+    try {
+      if (!pid) await A().api('/rest/v1/sito_stripe_prices' + q, { method: 'DELETE' });
+      else await A().api('/rest/v1/sito_stripe_prices?on_conflict=prodotto,variante', { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ prodotto: s.prodotto, variante: s.variante, price_id: pid, updated_at: new Date().toISOString() }) });
+      D.collegati = D.collegati.filter(function (x) { return !(x.prodotto === s.prodotto && x.variante === s.variante); });
+      if (pid) D.collegati.push({ prodotto: s.prodotto, variante: s.variante, price_id: pid });
+      render();
+    } catch (e) { alert('Non salvato: ' + e.message); }
+  }
+  $('sp-reload').onclick = load;
+  $('sp-auto').onclick = async function () {
+    if (!D) return;
+    var todo = D.sito.filter(function (s) { return !linked(s) && sugg(s); });
+    if (!todo.length) { alert('Nessun suggerimento da collegare.'); return; }
+    if (!confirm('Collego ' + todo.length + ' prodotti ai prezzi Stripe con lo stesso importo e tipo?')) return;
+    for (var i = 0; i < todo.length; i++) await save(todo[i], sugg(todo[i]).id);
+  };
+  window.EqPrezziAdmin = { load: function () { if (!D) load(); } };
 })();
 </script>
 <script>

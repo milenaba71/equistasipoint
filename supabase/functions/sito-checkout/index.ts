@@ -64,6 +64,41 @@ async function stripe(path: string, params?: Record<string, string>) {
   return data;
 }
 
+// Prezzi Stripe collegati ai prodotti del sito: usati solo se importo, valuta e tipo (una tantum o ricorrente) coincidono
+async function prezziStripe(rs: Riga[]): Promise<Record<string, string>> {
+  const out: Record<string, string> = {};
+  const { data } = await admin.from("sito_stripe_prices").select("prodotto, variante, price_id");
+  for (const r of rs) {
+    const m = (data || []).find((x: { prodotto: string; variante: string }) => x.prodotto === r.id && x.variante === r.v);
+    if (!m) continue;
+    try {
+      const p = await stripe("prices/" + encodeURIComponent(m.price_id));
+      if (p.active && p.currency === "eur" && p.unit_amount === r.prezzo && !!p.recurring === r.noleggio) out[r.id + "|" + r.v] = p.id;
+      else console.warn("prezzo Stripe non coerente, uso il prezzo del sito", m.price_id);
+    } catch (e) { console.warn("prezzo Stripe non leggibile", m.price_id, String(e)); }
+  }
+  return out;
+}
+
+// Elenco per /admin/: prodotti del sito, prezzi attivi su Stripe e collegamenti salvati
+async function catalogoStripe() {
+  const prezzi: unknown[] = [];
+  let after = "";
+  for (let n = 0; n < 10; n++) {
+    const d = await stripe("prices?active=true&limit=100&expand[]=data.product" + (after ? "&starting_after=" + after : ""));
+    for (const p of d.data) {
+      if (p.product && typeof p.product === "object" && p.product.active === false) continue;
+      prezzi.push({ id: p.id, prodotto: p.product?.name || "", importo: p.unit_amount, valuta: p.currency, nickname: p.nickname || "",
+        ricorrente: p.recurring ? { ogni: p.recurring.interval_count, unita: p.recurring.interval } : null, lookup_key: p.lookup_key || "" });
+    }
+    if (!d.has_more || !d.data.length) break;
+    after = d.data[d.data.length - 1].id;
+  }
+  const sito = Object.values(CATALOGO).flatMap((p) => Object.entries(p.varianti).map(([v, x]) => ({ prodotto: p.id, variante: v, titolo: x.titolo, importo: x.cents, noleggio: p.noleggio })));
+  const { data: map } = await admin.from("sito_stripe_prices").select("prodotto, variante, price_id");
+  return { sito, prezzi, collegati: map || [] };
+}
+
 async function validSignature(body: string, header: string, secret: string) {
   const parts = Object.fromEntries(header.split(",").map((p) => p.split("=", 2)).filter((p) => p.length === 2)) as Record<string, string>;
   const sigs = header.split(",").filter((p) => p.startsWith("v1=")).map((p) => p.slice(3));
@@ -97,7 +132,7 @@ export function righe(items: unknown): Riga[] {
 }
 
 // Parametri della sessione Stripe Checkout
-export function sessione(rs: Riga[], back: string, orderId: string, consenso = ""): Record<string, string> {
+export function sessione(rs: Riga[], back: string, orderId: string, consenso = "", prezzi: Record<string, string> = {}): Record<string, string> {
   const rent = rs.find((r) => r.noleggio);
   const ship = rs.some((r) => r.spedire);
   const P: Record<string, string> = {
@@ -125,6 +160,9 @@ export function sessione(rs: Riga[], back: string, orderId: string, consenso = "
   for (const r of rs) {
     const k = `line_items[${i++}]`;
     P[k + "[quantity]"] = String(r.qty);
+    // prezzo già creato su Stripe (collegato in /admin/ → Prezzi Stripe e controllato prima del pagamento)
+    const pid = prezzi[r.id + "|" + r.v];
+    if (pid) { P[k + "[price]"] = pid; continue; }
     P[k + "[price_data][currency]"] = "eur";
     P[k + "[price_data][unit_amount]"] = String(r.prezzo);
     P[k + "[price_data][product_data][name]"] = r.titolo;
@@ -317,6 +355,16 @@ Deno.serve(async (req) => {
 
     if (!env("STRIPE_SECRET_KEY")) return reply({ error: "config" }, 503, origin);
 
+    if (body.action === "stripe_catalogo") {
+      const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      const { data: u } = await admin.auth.getUser(token);
+      const email = (u?.user?.email || "").toLowerCase();
+      if (!email) return reply({ error: "login" }, 401, origin);
+      const { data: ed } = await admin.from("news_editors").select("email").ilike("email", email).maybeSingle();
+      if (!ed && email !== "info@equistasi.com") return reply({ error: "non autorizzato" }, 403, origin);
+      return reply(await catalogoStripe(), 200, origin);
+    }
+
     if (body.action === "checkout") {
       let rs: Riga[];
       try { rs = righe(body.items); } catch (e) { return reply({ error: (e as Error).message }, 400, origin); }
@@ -361,7 +409,7 @@ Deno.serve(async (req) => {
         if (ce) throw new Error(ce.message);
         await admin.from("orders").update({ consent_code: code }).eq("id", ord.id);
       }
-      const s = await stripe("checkout/sessions", sessione(rs, back, ord.id, code));
+      const s = await stripe("checkout/sessions", sessione(rs, back, ord.id, code, await prezziStripe(rs)));
       await admin.from("orders").update({ stripe_session: s.id }).eq("id", ord.id);
       if (code) await admin.from("consents").update({ stripe_session: s.id }).eq("code", code);
       return reply({ url: s.url, consenso: code || null }, 200, origin);
