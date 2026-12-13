@@ -158,6 +158,11 @@
         neuro: 'Nell’app trovi protocolli e video dedicati alle patologie neurologiche, da seguire con il tuo medico o fisioterapista.',
         sport: 'Con l’app Elvy misuri equilibrio, salti e corsa prima e dopo, e vedi i progressi a 15 e 30 giorni.',
       }[ans.need];
+      const APP_TOOLS = {
+        progel: 'Nell’app, con Pro_Gel: guida all’applicazione, video, promemoria, test di equilibrio e salto.',
+        silicon: 'Nell’app, con Silicon: guida all’applicazione e tutti gli strumenti per te, da equilibrio e salto a sprint, postura e report PDF.',
+        noleggio: 'Nell’app, con il noleggio: guida all’applicazione e tutti gli strumenti per te, da equilibrio e salto a sprint, postura e report PDF.',
+      };
       const extra = id === 'progel' ? ['taschine', 'cerotti'] : id === 'noleggio' ? ['equicare', 'ritiro'] : ['cerotti', 'custodia-pelle'];
       box.innerHTML = `<div class="quiz-progress"><i style="width:100%"></i></div>
         <div class="reco" data-pid="${p.id}" data-key="${v.key}">
@@ -166,7 +171,7 @@
             <span class="eyebrow">Il nostro consiglio</span>
             <h3 style="font-size:26px">${esc(p.name)} · ${esc(v.label)}</h3>
             <p class="muted">${esc(p.short)}</p>
-            <ul>${p.bullets.map((b) => `<li>${esc(b)}</li>`).join('')}<li>${esc(why)}</li>
+            <ul>${p.bullets.map((b) => `<li>${esc(b)}</li>`).join('')}<li>${esc(why)}</li><li>${esc(APP_TOOLS[id])} <a href="index.html#app-strumenti">Cosa apre l’app</a></li>
               ${id !== 'noleggio' ? '<li>Si consiglia di usare almeno 3 dispositivi contemporaneamente, con un protocollo personalizzato.</li>' : ''}</ul>
             <div class="buy"><span class="price" data-price>${fmt(v.price)}</span>
               <button class="btn primary" data-add>Aggiungi al carrello</button>

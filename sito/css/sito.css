@@ -559,3 +559,7 @@ img { height: auto; }
 .az-gal:empty { display: none; }
 .brands .logo { height: 104px; }
 .brands .logo img { max-height: 96px; }
+.app-tiers .card { display: flex; flex-direction: column; }
+.app-tiers h3 { margin: 6px 0 14px; }
+.app-tiers ul { margin: 0 0 16px; font-size: 15.5px; }
+.go-link { margin-top: auto; align-self: flex-start; color: var(--txt); font-weight: 600; text-decoration: none; border-bottom: 1px solid var(--gold); padding-bottom: 2px; }
