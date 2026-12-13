@@ -130,8 +130,10 @@
     { k: 'per', q: 'Per chi cerchi Equistasi®?', o: [['me', '🙋', 'Per me'], ['fam', '🤝', 'Per un familiare'], ['pro', '🩺', 'Sono un professionista sanitario']] },
     { k: 'need', q: 'Qual è l’esigenza principale?', o: [['neuro', '🧠', 'Equilibrio e cammino (Parkinson, sclerosi multipla, atassie)'], ['dolore', '💢', 'Dolore muscolare o articolare'], ['sport', '🏃', 'Sport e performance']] },
     { k: 'cond', q: 'Di quale condizione si tratta?', when: (a) => a.need === 'neuro', o: [['parkinson', '🧠', 'Parkinson'], ['sm', '🧬', 'Sclerosi multipla'], ['equilibrio', '🧍', 'Altri problemi di equilibrio (per esempio atassie)']] },
-    { k: 'dur', q: 'Da quanto tempo hai dolore?', when: (a) => a.need === 'dolore', o: [['recente', '⏱️', 'Da poco tempo'], ['cronico', '📅', 'Da mesi o più']] },
-    { k: 'bal', q: 'Hai problemi di equilibrio?', when: (a) => a.need !== 'neuro', o: [['si', '🧍', 'Sì, ho problemi di equilibrio'], ['no', '👍', 'No']] },
+    { k: 'dur', q: 'Da quanto tempo hai dolore?', when: (a) => a.need === 'dolore', o: [['recente', '⏱️', 'Da poco tempo'], ['cronico', '📅', 'Da più tempo']] },
+    { k: 'frat', q: 'Hai avuto una frattura, o hai una frattura adesso?', when: (a) => a.need === 'dolore', o: [['no', '👍', 'No'], ['passata', '🩹', 'Sì, in passato'], ['ora', '🦴', 'Sì, ho una frattura adesso']] },
+    { k: 'diag', q: 'Sei stato da un medico? Hai una diagnosi?', when: (a) => a.need === 'dolore', o: [['si', '🩺', 'Sì, ho una diagnosi'], ['visita', '📋', 'Sono stato dal medico, ma non ho una diagnosi'], ['no', '⏳', 'Non ancora']] },
+    { k: 'bal', q: 'Hai problemi di equilibrio?', when: (a) => a.need === 'sport', o: [['si', '🧍', 'Sì, ho problemi di equilibrio'], ['no', '👍', 'No']] },
     { k: 'mode', q: 'Vuoi prima provarlo o acquistarlo?', o: [['rent', '🗓️', 'Provarlo: noleggio di 4 dispositivi'], ['buy', '🛍️', 'Acquistarlo']] },
     { k: 'model', q: 'Quale dispositivo preferisci?', when: (a) => a.mode === 'buy', o: [['silicon', '♾️', 'Silicon: dura nel tempo, resiste all’acqua'], ['progel', '🪶', 'Pro_Gel: più accessibile, morbido']] },
   ];
@@ -156,14 +158,18 @@
     const result = () => {
       /* Durata del noleggio secondo il protocollo di applicazione (indicata da Equistasi) */
       const neuro = ans.need === 'neuro';
-      const balance = neuro ? ans.cond === 'equilibrio' : ans.bal === 'si';
+      const balance = neuro ? ans.cond === 'equilibrio' : ans.need === 'sport' && ans.bal === 'si';
       let key = '30'; let note = '';
       if (balance) { key = '41'; note = 'Per i problemi di equilibrio consigliamo il noleggio da 41 giorni, in linea con il protocollo di applicazione.'; }
       else if (neuro && ans.cond === 'parkinson') note = 'Per il Parkinson consigliamo il noleggio da 30 giorni, in linea con il protocollo di applicazione.';
       else if (neuro && ans.cond === 'sm') note = 'Per la sclerosi multipla consigliamo il noleggio da 30 giorni: copre le 4 settimane del protocollo di applicazione.';
-      else if (ans.need === 'dolore' && ans.dur === 'recente') { key = '10'; note = 'Per un dolore recente può bastare il noleggio da 10 giorni; per un dolore che dura da mesi consigliamo 30 giorni.'; }
-      else if (ans.need === 'dolore') note = 'Per un dolore che dura da mesi consigliamo il noleggio da 30 giorni, in linea con il protocollo di applicazione.';
+      else if (ans.need === 'dolore' && ans.dur === 'recente') { key = '10'; note = 'Per un dolore recente bastano 10 giorni di noleggio.'; }
+      else if (ans.need === 'dolore') note = 'Per un dolore che dura da più tempo consigliamo almeno 30 giorni di noleggio.';
       else if (ans.need === 'sport') note = 'Per lo sport consigliamo il noleggio da 30 giorni, in linea con il protocollo di applicazione.';
+      const cautions = [];
+      if (ans.need === 'dolore' && ans.frat === 'ora') cautions.push('Hai una frattura in corso: prima di usare Equistasi® parlane con il tuo medico o con un nostro consulente.');
+      if (ans.need === 'dolore' && ans.frat === 'passata') cautions.push('Indica la frattura avuta al medico o al fisioterapista che ti segue.');
+      if (ans.need === 'dolore' && ans.diag && ans.diag !== 'si') cautions.push('Ti consigliamo di farti visitare da un medico per avere una diagnosi: con la diagnosi, il medico o il fisioterapista può indicarti il protocollo più adatto.');
       let id = 'noleggio';
       if (ans.mode === 'buy') { id = ans.model === 'progel' ? 'progel' : 'silicon'; key = '3'; }
       if (ans.mode === 'buy' && ans.need === 'sport' && ans.model !== 'progel') id = 'silicon';
@@ -186,7 +192,7 @@
             <span class="eyebrow">Il nostro consiglio</span>
             <h3 style="font-size:26px">${esc(p.name)} · ${esc(v.label)}</h3>
             <p class="muted">${esc(p.short)}</p>
-            <ul>${p.bullets.map((b) => `<li>${esc(b)}</li>`).join('')}<li>${esc(why)}</li>${note && id === 'noleggio' ? `<li>${esc(note)}</li>` : ''}${id === 'noleggio' ? `<li>${key === '30' ? 'Potrai estendere il noleggio anche dopo, contattando un nostro <a href="mailto:info@equistasi.com">consulente</a>.' : `Se preferisci, puoi iniziare con 30 giorni <button type="button" class="linkbtn" id="q-30">(scegli 30 giorni)</button>: potrai estendere il noleggio anche dopo, contattando un nostro <a href="mailto:info@equistasi.com">consulente</a>.`}</li>` : ''}<li>${esc(APP_TOOLS[id])} <a href="index.html#app-strumenti">Cosa apre l’app</a></li>
+            <ul>${p.bullets.map((b) => `<li>${esc(b)}</li>`).join('')}<li>${esc(why)}</li>${note && id === 'noleggio' ? `<li>${esc(note)}</li>` : ''}${cautions.map((c) => `<li><b>${esc(c)}</b></li>`).join('')}${id === 'noleggio' ? `<li>${key === '30' ? 'Potrai estendere il noleggio anche dopo, contattando un nostro <a href="mailto:info@equistasi.com">consulente</a>.' : `Se preferisci, puoi iniziare con 30 giorni <button type="button" class="linkbtn" id="q-30">(scegli 30 giorni)</button>: potrai estendere il noleggio anche dopo, contattando un nostro <a href="mailto:info@equistasi.com">consulente</a>.`}</li>` : ''}<li>${esc(APP_TOOLS[id])} <a href="index.html#app-strumenti">Cosa apre l’app</a></li>
               ${id !== 'noleggio' ? '<li>Si consiglia di usare almeno 3 dispositivi contemporaneamente, con un protocollo personalizzato.</li>' : ''}</ul>
             <div class="buy"><span class="price" data-price>${fmt(v.price)}</span>
               <button class="btn primary" data-add>Aggiungi al carrello</button>
