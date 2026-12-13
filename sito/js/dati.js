@@ -53,7 +53,22 @@
     const box = $('#stores'); if (!box) return;
     let all = []; let kind = ''; let me = null; let map = null; let layer = null; const marks = {};
     try { all = await rest('stores?select=id,name,kind,address,cap,city,province,region,phone,email,website,products,notes,lat,lng,featured&order=featured.desc,city.asc,name.asc'); }
-    catch (e) { box.innerHTML = '<p class="muted">L’elenco dei punti vendita non è disponibile in questo momento. Puoi acquistare online o chiamare il +39 02 95138354.</p>'; return; }
+    catch (e) { all = null; }
+    // nessuna farmacia nell'elenco (o elenco non raggiungibile): niente mappa vuota, si rimanda all'acquisto online
+    if (!all || !all.length) {
+      ['.filters', '#st-kinds', '#st-map'].forEach((sel) => { const el = $(sel); if (el) el.hidden = true; });
+      const n = $('#st-n'); if (n) n.closest('p').hidden = true;
+      const band = $('.band-online'); if (band) band.closest('section').hidden = true;
+      box.closest('.st-grid').classList.add('st-empty');
+      box.innerHTML = `<div class="st-online">
+        <span class="eyebrow">Acquista online</span>
+        <h2>Le farmacie che hanno Equistasi® <span class="hl">arrivano presto.</span></h2>
+        <p class="muted">Stiamo completando l’elenco di farmacie, parafarmacie e sanitarie. Intanto puoi acquistare o noleggiare Equistasi® online: spedizione in tutta Italia e un nostro consulente a disposizione.</p>
+        <div class="hero-cta"><a class="btn primary" href="prodotti.html">Acquista online</a><a class="btn" href="prodotti.html#dispositivi">Noleggia per provarlo</a><a class="btn ghost" href="tel:+390295138354">📞 +39 02 95138354</a></div>
+        <p class="small muted" style="margin-top:18px">Vuoi sapere se una farmacia vicino a te lo ha già? Scrivi a <a href="mailto:info@equistasi.com">info@equistasi.com</a>.</p>
+      </div>`;
+      return;
+    }
     $('#st-kinds').innerHTML = ['', ...Object.keys(KINDS).filter((k) => all.some((s) => s.kind === k))].map((k) => `<button type="button" data-k="${k}" aria-pressed="${k === kind}">${k ? KINDS[k] : 'Tutti'}</button>`).join('');
     if (window.L && $('#st-map')) {
       map = L.map('st-map', { scrollWheelZoom: false }).setView([42.5, 12.5], 5);
