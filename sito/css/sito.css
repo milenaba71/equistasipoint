@@ -541,3 +541,19 @@ img { height: auto; }
 .pillars ul { margin: 0; display: flex; flex-wrap: wrap; gap: 10px 48px; font-size: 17px; color: var(--muted); }
 .pillars li { margin: 0; }
 @media (max-width: 640px) { .pillars ul { flex-direction: column; } }
+
+/* Azienda: i nostri marchi (fondo blu notte) */
+.az-brands { background: var(--night); color: rgba(255, 255, 255, .78); }
+.az-brands h2 { color: #fff; }
+.az-brands h2 em { color: var(--yellow); }
+.az-brands .eyebrow { color: #8FA3B8; }
+.az-brands .az-lead p { color: rgba(255, 255, 255, .78); }
+.brands { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0; border-top: 1px solid rgba(255, 255, 255, .14); }
+.brands li { padding: 36px 28px 8px 0; }
+.brands li + li { border-left: 1px solid rgba(255, 255, 255, .14); padding-left: 28px; }
+.brands .logo { height: 72px; display: flex; align-items: center; margin-bottom: 18px; }
+.brands .logo img { max-height: 64px; max-width: 220px; width: auto; height: auto; object-fit: contain; }
+.brands .name { color: #fff; font-size: 34px; font-weight: 600; letter-spacing: .04em; }
+.brands p { margin: 0; font-size: 15.5px; color: rgba(255, 255, 255, .7); max-width: 320px; }
+@media (max-width: 760px) { .brands li, .brands li + li { border-left: 0; padding: 28px 0 24px; border-bottom: 1px solid rgba(255, 255, 255, .14); } }
+.az-gal:empty { display: none; }

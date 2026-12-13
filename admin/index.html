@@ -361,7 +361,7 @@
       <form class="card" id="a-ed" novalidate>
         <h2 style="margin:0" id="a-ed-title">Nuova sezione</h2>
         <label for="a-kind">Tipo di sezione</label>
-        <select id="a-kind"><option value="intro">Apertura (titolo grande in alto, una foto)</option><option value="testo">Testo con foto a fianco</option><option value="galleria">Galleria di foto (es. produzione)</option><option value="numeri">Numeri</option></select>
+        <select id="a-kind"><option value="intro">Apertura (titolo grande in alto, una foto)</option><option value="testo">Testo con foto a fianco</option><option value="galleria">Galleria di foto (es. produzione)</option><option value="numeri">Numeri</option><option value="marchi">I nostri marchi (loghi su fondo blu notte)</option></select>
         <label for="a-eye">Etichetta sopra il titolo</label><input type="text" id="a-eye" maxlength="60" placeholder="Il laboratorio" />
         <label for="a-title">Titolo</label><input type="text" id="a-title" maxlength="160" />
         <label for="a-body">Testo</label><textarea id="a-body" maxlength="6000" style="min-height:160px"></textarea>
@@ -1277,8 +1277,10 @@
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var A = function () { return window.EqAdmin; };
-  var KINDS = { intro: 'Apertura', testo: 'Testo con foto', galleria: 'Galleria', numeri: 'Numeri' };
-  var HELP = { numeri: 'Una riga per numero, nel formato «17 | studi pubblicati».', galleria: 'Testo facoltativo sotto il titolo. Le foto vanno in griglia, con la didascalia.' };
+  var KINDS = { intro: 'Apertura', testo: 'Testo con foto', galleria: 'Galleria', numeri: 'Numeri', marchi: 'Marchi' };
+  var HELP = { numeri: 'Una riga per numero, nel formato «17 | studi pubblicati».', galleria: 'Testo facoltativo sotto il titolo. Le foto vanno in griglia, con la didascalia.',
+    marchi: 'Un logo per marchio, in PNG trasparente e nella versione per fondo scuro (resta trasparente). «Descrizione» = nome del marchio, «didascalia» = una riga su cosa fa. Testo sotto il titolo facoltativo.' };
+  var TIP = ' Nel titolo, *parola* = parola in corsivo.';
   var list = [], cur = null, imgs = [];
   async function load() {
     try { list = await A().api('/rest/v1/azienda_sections?select=*&order=position.asc') || []; } catch (e) { $('a-list').innerHTML = '<p class="err">' + A().esc(e.message) + '</p>'; return; }
@@ -1311,7 +1313,7 @@
     $('a-pub').checked = s ? s.published : true; imgs = s ? JSON.parse(JSON.stringify(s.images || [])) : [];
     $('a-del').hidden = !s; $('a-msg').textContent = ''; help(); drawImgs();
   }
-  function help() { $('a-help').textContent = HELP[$('a-kind').value] || 'Riga vuota = nuovo paragrafo. Riga che inizia con «- » = elenco puntato.'; }
+  function help() { $('a-help').textContent = (HELP[$('a-kind').value] || 'Riga vuota = nuovo paragrafo. Riga che inizia con «- » = elenco puntato.') + TIP; }
   $('a-kind').addEventListener('change', help);
   $('a-imgs').addEventListener('input', function (e) { var t = e.target; if (t.dataset.alt) imgs[t.dataset.alt].alt = t.value; if (t.dataset.cap) imgs[t.dataset.cap].caption = t.value; });
   $('a-imgs').addEventListener('click', function (e) {
@@ -1320,14 +1322,15 @@
     if (b.dataset.rm) { imgs.splice(+b.dataset.rm, 1); drawImgs(); }
     if (b.dataset.im) { var j = i + +b.dataset.im; var t = imgs[i]; imgs[i] = imgs[j]; imgs[j] = t; drawImgs(); }
   });
-  function shrink(file) {
+  // I loghi (sezione «marchi») restano PNG trasparenti; le foto diventano JPEG
+  function shrink(file, logo) {
     return new Promise(function (ok, ko) {
       var im = new Image(); var u = URL.createObjectURL(file);
       im.onload = function () {
-        var k = Math.min(1, 2000 / Math.max(im.width, im.height)); var c = document.createElement('canvas');
-        c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
-        var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
-        c.toBlob(function (b) { URL.revokeObjectURL(u); ok(b); }, 'image/jpeg', 0.86);
+        var k = Math.min(1, (logo ? 1000 : 2000) / Math.max(im.width || 1000, im.height || 1000)); var c = document.createElement('canvas');
+        c.width = Math.round((im.width || 1000) * k); c.height = Math.round((im.height || 400) * k);
+        var g = c.getContext('2d'); if (!logo) { g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); } g.drawImage(im, 0, 0, c.width, c.height);
+        c.toBlob(function (b) { URL.revokeObjectURL(u); ok(b); }, logo ? 'image/png' : 'image/jpeg', 0.86);
       };
       im.onerror = function () { ko(new Error('Immagine non leggibile: ' + file.name)); }; im.src = u;
     });
@@ -1336,10 +1339,11 @@
     var files = Array.from($('a-file').files); if (!files.length) return;
     $('a-msg').className = 'muted'; $('a-msg').textContent = 'Caricamento di ' + files.length + ' foto…';
     try {
+      var logo = $('a-kind').value === 'marchi';
       for (var f of files) {
-        var blob = await shrink(f);
-        var name = 'azienda/' + (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)) + '.jpg';
-        await A().api('/storage/v1/object/sito/' + name, { method: 'POST', headers: { 'Content-Type': 'image/jpeg', 'x-upsert': 'false' }, body: blob });
+        var blob = await shrink(f, logo);
+        var name = 'azienda/' + (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)) + (logo ? '.png' : '.jpg');
+        await A().api('/storage/v1/object/sito/' + name, { method: 'POST', headers: { 'Content-Type': logo ? 'image/png' : 'image/jpeg', 'x-upsert': 'false' }, body: blob });
         imgs.push({ url: A().SB + '/storage/v1/object/public/sito/' + name, alt: f.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '), caption: '' });
         drawImgs();
       }
