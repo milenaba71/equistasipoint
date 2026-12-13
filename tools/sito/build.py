@@ -207,7 +207,7 @@ def build():
         for k in (1, 2, 3, 4, 5, 6):
             h = h.replace('{{N%d}}' % k, ' aria-current="page"' if nav == k else '')
         if name in ('carrello', 'grazie'):
-            h = h.replace('content="index,follow,max-image-preview:large"', 'content="noindex,follow"')
+            pass  # tutto il sito è già noindex (vedi head.html)
         if name == 'professionisti':
             h = h.replace('<a href="index.html" class="brand"', '<a href="professionisti.html" class="brand"')
         LEAFLET = 'https://unpkg.com/leaflet@1.9.4/dist/'

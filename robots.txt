@@ -3,4 +3,6 @@ Allow: /
 Disallow: /admin/
 Disallow: /backup/
 
-Sitemap: https://app.equistasi.com/sito/sitemap.xml
+# Il sito /sito/ è escluso da Google con <meta name="robots" content="noindex,nofollow"> in ogni pagina.
+# Quando sarà pronto per il pubblico: rimettere index,follow in tools/sito/head.html e la riga sotto.
+# Sitemap: https://app.equistasi.com/sito/sitemap.xml
