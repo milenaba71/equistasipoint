@@ -134,7 +134,8 @@
     { k: 'dur', q: 'Da quanto tempo hai dolore?', when: (a) => a.need === 'dolore', o: [['recente', '⏱️', 'Da poco tempo'], ['cronico', '📅', 'Da più tempo']] },
     { k: 'frat', q: 'Hai avuto una frattura, o hai una frattura adesso?', when: (a) => a.need === 'dolore', o: [['no', '👍', 'No'], ['passata', '🩹', 'Sì, in passato'], ['ora', '🦴', 'Sì, ho una frattura adesso']] },
     { k: 'diag', q: 'Sei stato da un medico? Hai una diagnosi?', when: (a) => a.need === 'dolore', o: [['si', '🩺', 'Sì, ho una diagnosi'], ['visita', '📋', 'Sono stato dal medico, ma non ho una diagnosi'], ['no', '⏳', 'Non ancora']] },
-    { k: 'bal', q: 'Hai problemi di equilibrio?', when: (a) => a.need === 'sport', o: [['si', '🧍', 'Sì, ho problemi di equilibrio'], ['no', '👍', 'No']] },
+    { k: 'sport', q: 'Che sport pratichi?', when: (a) => a.need === 'sport', text: 'Per esempio calcio, ciclismo, corsa, tennis…' },
+    { k: 'lev', q: 'Sei un professionista?', when: (a) => a.need === 'sport', o: [['pro', '🏅', 'Sì, sono un atleta professionista'], ['amat', '🏃', 'No, pratico sport a livello amatoriale']] },
     { k: 'mode', q: 'Vuoi prima provarlo o acquistarlo?', o: [['rent', '🗓️', 'Provarlo: noleggio di 4 dispositivi'], ['buy', '🛍️', 'Acquistarlo']] },
     { k: 'model', q: 'Quale dispositivo preferisci?', when: (a) => a.mode === 'buy', o: [['silicon', '♾️', 'Silicon: dura nel tempo, resiste all’acqua'], ['progel', '🪶', 'Pro_Gel: più accessibile, morbido']] },
   ];
@@ -147,26 +148,29 @@
       const st = steps(); if (i >= st.length) return result();
       const s = st[i];
       box.innerHTML = `<div class="quiz-progress" aria-hidden="true"><i style="width:${((i + 1) / (st.length + 1)) * 100}%"></i></div>
-        ${i ? `<div class="q-recap" aria-label="Risposte già date">${st.slice(0, i).map((q, j) => { const o = q.o.find((x) => x[0] === ans[q.k]); return o ? `<button type="button" class="q-chip" data-go="${j}" title="Cambia la risposta"><span>${j + 1}.</span> ${o[2]} <u>Modifica</u></button>` : ''; }).join('')}</div>` : ''}
+        ${i ? `<div class="q-recap" aria-label="Risposte già date">${st.slice(0, i).map((q, j) => { const o = q.text ? [0, 0, esc(ans[q.k] || 'Non indicato')] : q.o.find((x) => x[0] === ans[q.k]); return o ? `<button type="button" class="q-chip" data-go="${j}" title="Cambia la risposta"><span>${j + 1}.</span> ${o[2]} <u>Modifica</u></button>` : ''; }).join('')}</div>` : ''}
         <p class="small muted" style="margin:0 0 6px">Domanda ${i + 1}</p>
         <div class="quiz-q" id="qq">${s.q}</div>
-        <div class="opts" role="group" aria-labelledby="qq">${s.o.map(([v, e, t]) => `<button class="opt" data-v="${v}" aria-pressed="${ans[s.k] === v}"><span class="e">${e}</span>${t}</button>`).join('')}</div>
+        ${s.text ? `<form class="q-text" id="q-form"><input id="q-in" type="text" maxlength="60" autocomplete="off" aria-labelledby="qq" placeholder="${esc(s.text)}" value="${esc(ans[s.k] || '')}" /><button class="btn primary" type="submit">Avanti →</button></form>`
+          : `<div class="opts" role="group" aria-labelledby="qq">${s.o.map(([v, e, t]) => `<button class="opt" data-v="${v}" aria-pressed="${ans[s.k] === v}"><span class="e">${e}</span>${t}</button>`).join('')}</div>`}
         <div class="quiz-nav">${i ? '<button class="btn" id="q-back">← Indietro</button>' : '<span></span>'}<span class="small muted" style="align-self:center">Bastano 20 secondi</span></div>`;
       $$('.opt', box).forEach((b) => b.addEventListener('click', () => { ans[s.k] = b.dataset.v; i++; draw(); }));
+      const qf = $('#q-form', box);
+      if (qf) { const inp = $('#q-in', box); inp.focus(); qf.addEventListener('submit', (e) => { e.preventDefault(); ans[s.k] = inp.value.trim().slice(0, 60); i++; draw(); }); }
       const bk = $('#q-back', box); if (bk) bk.addEventListener('click', () => { i--; draw(); });
       $$('.q-chip', box).forEach((c) => c.addEventListener('click', () => { i = +c.dataset.go; draw(); }));
     };
     const result = () => {
       /* Durata del noleggio secondo il protocollo di applicazione (indicata da Equistasi) */
       const neuro = ans.need === 'neuro';
-      const balance = neuro ? ans.cond === 'equilibrio' : ans.need === 'sport' && ans.bal === 'si';
+      const balance = neuro && ans.cond === 'equilibrio';
       let key = '30'; let note = '';
       if (balance) { key = '41'; note = 'Per i problemi di equilibrio consigliamo il noleggio da 41 giorni, in linea con il protocollo di applicazione.'; }
       else if (neuro && ans.cond === 'parkinson') note = 'Per il Parkinson consigliamo il noleggio da 30 giorni, in linea con il protocollo di applicazione.';
       else if (neuro && ans.cond === 'sm') note = 'Per la sclerosi multipla consigliamo il noleggio da 30 giorni: copre le 4 settimane del protocollo di applicazione.';
       else if (ans.need === 'dolore' && ans.dur === 'recente') { key = '10'; note = 'Per un dolore recente bastano 10 giorni di noleggio.'; }
       else if (ans.need === 'dolore') note = 'Per un dolore che dura da più tempo consigliamo almeno 30 giorni di noleggio.';
-      else if (ans.need === 'sport') note = 'Per lo sport consigliamo il noleggio da 30 giorni, in linea con il protocollo di applicazione.';
+      else if (ans.need === 'sport') note = `Per lo sport${ans.sport ? ` (${ans.sport})` : ''} consigliamo il noleggio da 30 giorni, in linea con il protocollo di applicazione.`;
       const cautions = [];
       if (ans.need === 'dolore' && ans.frat === 'ora') cautions.push('Hai una frattura in corso: prima di usare Equistasi® parlane con il tuo medico o con un nostro consulente.');
       if (ans.need === 'dolore' && ans.frat === 'passata') cautions.push('Indica la frattura avuta al medico o al fisioterapista che ti segue.');

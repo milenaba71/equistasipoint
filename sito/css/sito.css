@@ -629,3 +629,8 @@ footer::before { content: ""; position: absolute; left: 0; right: 0; top: -17px;
 .acad-p { margin: 0; font-size: 15px; } .acad-p b { font-size: 30px; letter-spacing: -.02em; color: var(--txt); margin-right: 6px; }
 .acad-c ul { margin: 6px 0 12px; }
 .acad-c > .btn, .acad-c > span[data-pid] { margin-top: auto; align-self: flex-start; }
+
+/* Quiz: domanda a risposta aperta (sport) */
+.q-text { display: flex; gap: 10px; flex-wrap: wrap; }
+.q-text input { flex: 1 1 260px; border: 2px solid var(--border); border-radius: 18px; padding: 16px; font: inherit; font-weight: 600; color: var(--indigo); background: #fff; }
+.q-text input:focus { outline: none; border-color: var(--sky); }
