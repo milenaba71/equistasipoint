@@ -106,7 +106,7 @@
       <div><b>📊 Utilizzo dell'app</b><div class="muted">Quante persone usano l'app ogni settimana, per tipo di dispositivo e sistema. Dati anonimi; serve il codice delle statistiche.</div></div>
       <a class="btn" href="../statistiche.html" style="background:var(--navy);border-color:var(--navy);color:#fff">Apri le statistiche ›</a>
     </div>
-    <div class="tabs" role="tablist"><button type="button" class="tab on" data-tab="news">📰 Novità</button><button type="button" class="tab" data-tab="pop">🎁 Pop-up e calendario dell'Avvento</button><button type="button" class="tab" data-tab="pts">📍 Foto dei punti di applicazione</button><button type="button" class="tab" data-tab="st">🏪 Negozi e farmacie</button></div>
+    <div class="tabs" role="tablist"><button type="button" class="tab on" data-tab="news">📰 Novità</button><button type="button" class="tab" data-tab="pop">🎁 Pop-up e calendario dell'Avvento</button><button type="button" class="tab" data-tab="pts">📍 Foto dei punti di applicazione</button><button type="button" class="tab" data-tab="st">🏪 Negozi e farmacie</button><button type="button" class="tab" data-tab="or">🧾 Ordini del sito</button></div>
     <div class="layout" id="tab-news">
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
@@ -313,6 +313,27 @@
         <p id="s-msg"></p>
       </form>
     </div>
+    <div class="layout" id="tab-or" hidden>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <h2 style="margin:0">Ordini del sito</h2>
+          <button type="button" id="o-reload">↻ Aggiorna</button>
+        </div>
+        <p class="muted" style="margin:6px 0 10px">Pagamenti fatti sul sito con Stripe (acquisto e noleggio). I dati di pagamento e le ricevute sono anche nella dashboard di Stripe.</p>
+        <div class="row">
+          <input type="text" id="o-q" placeholder="Cerca nome, email, città…" aria-label="Cerca" />
+          <select id="o-f" aria-label="Stato">
+            <option value="da">Da spedire</option><option value="pagato">Tutti i pagati</option><option value="noleggio">Noleggi attivi</option>
+            <option value="">Tutti (anche non completati)</option>
+          </select>
+        </div>
+        <p class="muted" id="o-count" style="margin:10px 0 0"></p>
+        <div id="o-list" style="margin-top:4px;max-height:70vh;overflow:auto"></div>
+      </div>
+      <div class="card" id="o-ed">
+        <p class="muted">Seleziona un ordine.</p>
+      </div>
+    </div>
   </div>
 </main>
 <script>
@@ -503,10 +524,11 @@
   document.querySelectorAll('.tab').forEach(function (b) {
     b.onclick = function () {
       document.querySelectorAll('.tab').forEach(function (x) { x.classList.toggle('on', x === b); });
-      $('tab-news').hidden = b.dataset.tab !== 'news'; $('tab-pop').hidden = b.dataset.tab !== 'pop'; $('tab-pts').hidden = b.dataset.tab !== 'pts'; $('tab-st').hidden = b.dataset.tab !== 'st';
+      $('tab-news').hidden = b.dataset.tab !== 'news'; $('tab-pop').hidden = b.dataset.tab !== 'pop'; $('tab-pts').hidden = b.dataset.tab !== 'pts'; $('tab-st').hidden = b.dataset.tab !== 'st'; $('tab-or').hidden = b.dataset.tab !== 'or';
       if (b.dataset.tab === 'pop' && window.EqPopAdmin) window.EqPopAdmin.load();
       if (b.dataset.tab === 'pts' && window.EqPtsAdmin) window.EqPtsAdmin.load();
       if (b.dataset.tab === 'st' && window.EqStoresAdmin) window.EqStoresAdmin.load();
+      if (b.dataset.tab === 'or' && window.EqOrdersAdmin) window.EqOrdersAdmin.load();
     };
   });
   // ── password dimenticata: email con link (Supabase), poi nuova password su questa pagina ──
@@ -1018,6 +1040,71 @@
   };
 
   window.EqStoresAdmin = { load: function () { if (!loaded) load(); } };
+})();
+</script>
+<script>
+/* Ordini del sito (tabella orders, scritta dalla funzione sito-checkout dopo il pagamento Stripe) */
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var A = function () { return window.EqAdmin; };
+  var list = [], cur = null;
+  var ST = { aperto: 'Pagamento non concluso', in_attesa: 'Pagamento in corso', pagato: 'Pagato', fallito: 'Pagamento fallito', abbandonato: 'Abbandonato', annullato: 'Annullato' };
+  var eur = function (c) { return c == null ? '' : new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(c / 100); };
+  var dt = function (d) { return d ? new Date(d).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }) : ''; };
+  var addr = function (a) { a = a && (a.address || a); return a ? [a.line1, a.line2, [a.postal_code, a.city, a.state && '(' + a.state + ')'].filter(Boolean).join(' '), a.country !== 'IT' ? a.country : ''].filter(Boolean).join(', ') : ''; };
+  async function load() {
+    $('o-count').textContent = 'Caricamento…';
+    try { list = await A().api('/rest/v1/orders?select=*&order=created_at.desc&limit=500') || []; render(); }
+    catch (e) { $('o-count').textContent = 'Errore: ' + e.message; }
+  }
+  function badge(o) {
+    if (o.status !== 'pagato') return '<span class="badge ' + (o.status === 'fallito' ? 'b-exp' : 'b-draft') + '">' + (ST[o.status] || o.status) + '</span>';
+    return (o.shipped_at ? '<span class="badge b-pub">Spedito</span>' : '<span class="badge b-wait">Da spedire</span>') +
+      (o.rent_status ? '<span class="badge ' + (o.rent_status === 'attivo' ? 'b-wait' : 'b-draft') + '">Noleggio ' + o.rent_status + '</span>' : '');
+  }
+  function render() {
+    var esc = A().esc; var q = $('o-q').value.trim().toLowerCase(); var f = $('o-f').value;
+    var rows = list.filter(function (o) {
+      if (f === 'da' && !(o.status === 'pagato' && !o.shipped_at)) return false;
+      if (f === 'pagato' && o.status !== 'pagato') return false;
+      if (f === 'noleggio' && o.rent_status !== 'attivo') return false;
+      return !q || [o.name, o.email, o.phone, addr(o.shipping), o.codice_fiscale].join(' ').toLowerCase().indexOf(q) >= 0;
+    });
+    $('o-count').textContent = rows.length + ' ordini';
+    $('o-list').innerHTML = rows.map(function (o) {
+      return '<div class="list-item' + (cur && cur.id === o.id ? ' sel' : '') + '" data-id="' + o.id + '"><div class="ph" style="display:grid;place-items:center;font-size:24px">' + (o.tipo === 'acquisto' ? '🛍️' : '🗓️') + '</div><div><b>' + esc(o.name || o.email || 'Cliente non ancora indicato') + (o.amount_total != null ? ' · ' + eur(o.amount_total) : '') + '</b>' +
+        '<span class="muted">' + badge(o) + esc(dt(o.created_at)) + ' · ' + esc((o.items || []).map(function (i) { return i.qty + '× ' + i.nome + (i.variante && i.variante.length < 20 ? ' (' + i.variante + ')' : ''); }).join(', ')) + '</span></div></div>';
+    }).join('') || '<p class="muted">Nessun ordine.</p>';
+  }
+  function show(o) {
+    var esc = A().esc; cur = o;
+    var it = (o.items || []).map(function (i) { return '<li>' + i.qty + '× ' + esc(i.nome) + ' · ' + esc(i.variante) + ' — ' + eur(i.prezzo * i.qty) + '</li>'; }).join('');
+    var sh = o.shipping ? esc((o.shipping.name ? o.shipping.name + ' — ' : '') + addr(o.shipping)) : '—';
+    var tax = (o.tax_ids || []).map(function (t) { return esc(t.value); }).join(', ');
+    var dash = o.stripe_payment_intent ? 'payments/' + o.stripe_payment_intent : o.stripe_subscription ? 'subscriptions/' + o.stripe_subscription : '';
+    $('o-ed').innerHTML = '<h2 style="margin:0">Ordine del ' + esc(dt(o.created_at)) + '</h2><p>' + badge(o) + '<span class="muted">' + esc(o.tipo) + '</span></p>' +
+      '<ul>' + it + '</ul><p><b>Totale pagato: ' + eur(o.amount_total) + '</b></p>' +
+      '<p><b>Cliente</b><br>' + esc(o.name || '') + '<br>' + (o.email ? '<a href="mailto:' + esc(o.email) + '">' + esc(o.email) + '</a>' : '') + (o.phone ? ' · <a href="tel:' + esc(o.phone) + '">' + esc(o.phone) + '</a>' : '') + '</p>' +
+      '<p><b>Spedizione</b><br>' + sh + '</p>' +
+      '<p><b>Fatturazione</b><br>' + esc(addr(o.billing)) + (o.codice_fiscale ? '<br>Codice fiscale: ' + esc(o.codice_fiscale) : '') + (tax ? '<br>P. IVA: ' + tax : '') + '</p>' +
+      (o.stripe_subscription ? '<p class="note">Noleggio con rinnovo automatico. Al rientro dei dispositivi chiudi l’abbonamento nella dashboard di Stripe (Annulla abbonamento) e poi segna qui «Noleggio chiuso».</p>' : '') +
+      (dash ? '<p><a href="https://dashboard.stripe.com/' + dash + '" target="_blank" rel="noopener">Apri in Stripe ↗</a></p>' : '') +
+      '<label for="o-notes">Note dell’ufficio</label><textarea id="o-notes" maxlength="2000">' + esc(o.office_notes || '') + '</textarea>' +
+      '<div class="checks" style="margin-top:10px"><label><input type="checkbox" id="o-shipped"' + (o.shipped_at ? ' checked' : '') + (o.status !== 'pagato' ? ' disabled' : '') + ' /> Spedito</label>' +
+      (o.rent_status ? '<label><input type="checkbox" id="o-closed"' + (o.rent_status === 'chiuso' ? ' checked' : '') + ' /> Noleggio chiuso (dispositivi rientrati)</label>' : '') + '</div>' +
+      '<div class="actions"><button class="primary" id="o-save">Salva</button></div><p id="o-msg"></p>';
+    $('o-save').onclick = async function () {
+      var b = { office_notes: $('o-notes').value, shipped_at: $('o-shipped').checked ? (o.shipped_at || new Date().toISOString()) : null };
+      if ($('o-closed')) b.rent_status = $('o-closed').checked ? 'chiuso' : 'attivo';
+      try {
+        var d = await A().api('/rest/v1/orders?id=eq.' + o.id, { method: 'PATCH', headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: JSON.stringify(b) });
+        Object.assign(o, d && d[0] || b); show(o); render(); $('o-msg').className = 'okmsg'; $('o-msg').textContent = 'Salvato.';
+      } catch (e) { $('o-msg').className = 'err'; $('o-msg').textContent = 'Errore: ' + e.message; }
+    };
+  }
+  $('o-q').addEventListener('input', render); $('o-f').addEventListener('change', render); $('o-reload').onclick = load;
+  $('o-list').addEventListener('click', function (e) { var el = e.target.closest('[data-id]'); if (!el) return; show(list.find(function (o) { return o.id === el.dataset.id; })); render(); });
+  window.EqOrdersAdmin = { load: load };
 })();
 </script>
 </body>

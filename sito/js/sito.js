@@ -10,7 +10,12 @@
   const Cart = {
     read() { try { return JSON.parse(localStorage.getItem(KEY)) || Cart.mem || []; } catch (e) { return Cart.mem || []; } },
     write(c) { try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) { Cart.mem = c; } paint(); },
-    add(id, v, qty = 1) { const c = Cart.read(); const l = c.find((x) => x.id === id && x.v === v); if (l) l.qty += qty; else c.push({ id, v, qty }); Cart.write(c); },
+    add(id, v, qty = 1) {
+      let c = Cart.read();
+      // un solo periodo di noleggio per ordine (Stripe: un solo abbonamento): il nuovo sostituisce il precedente
+      const rent = PRODUCT(id) && PRODUCT(id).rent;
+      if (rent) { const old = c.find((x) => x.id === id && x.v !== v); if (old) { c = c.filter((x) => x.id !== id); Cart.replaced = true; } } const l = c.find((x) => x.id === id && x.v === v); if (l) l.qty += qty; else c.push({ id, v, qty }); Cart.write(c);
+    },
     set(id, v, qty) { let c = Cart.read(); c = qty > 0 ? c.map((x) => (x.id === id && x.v === v ? { id, v, qty } : x)) : c.filter((x) => !(x.id === id && x.v === v)); Cart.write(c); },
     items() { return Cart.read().map((l) => { const product = PRODUCT(l.id); return product ? { ...l, product, variant: VARIANT(product, l.v) } : null; }).filter(Boolean); },
     count() { return Cart.read().reduce((a, l) => a + l.qty, 0); },
@@ -62,10 +67,16 @@
       bindLines(body);
       foot.innerHTML = items.length ? `<div class="total"><span>Totale prodotti</span><span>${fmt(Cart.total())}</span></div>
         <a class="btn primary block" href="carrello.html">Vai al riepilogo e paga</a>
-        <p class="small muted" style="text-align:center;margin:10px 0 0">Spedizione calcolata nello shop ufficiale Equistasi.</p>` : '';
+        <p class="small muted" style="text-align:center;margin:10px 0 0">${shipNote(items)}</p>` : '';
     }
     renderCheckout();
   }
+
+  function shipNote(items) {
+    if (!items.some((l) => l.product.ship !== false)) return 'Prodotti digitali: nessuna spedizione.';
+    return SITE.shipping.price > 0 ? `${esc(SITE.shipping.label)}: ${fmt(SITE.shipping.price)}` : `${esc(SITE.shipping.label)} gratuita`;
+  }
+  function shipCost(items) { return items.some((l) => l.product.ship !== false) ? SITE.shipping.price : 0; }
 
   function toast(msg) { const t = $('#toast'); t.innerHTML = msg; t.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), 2600); }
 
@@ -82,7 +93,6 @@
         ${p.bullets.length ? `<ul>${p.bullets.map((b) => `<li>${esc(b)}</li>`).join('')}</ul>` : ''}
         ${sel}
         <div class="buy"><span class="price" data-price>${fmt(v.price)}</span><button class="btn primary" data-add style="margin-left:auto">Aggiungi al carrello</button></div>
-        <a class="small" data-shoplink href="${esc(SHOP_URL(v))}" target="_blank" rel="noopener" style="margin-top:10px">Scheda nello shop ↗</a>
       </div>
     </article>`;
   }
@@ -105,13 +115,13 @@
       card.dataset.key = v.key;
       $$('[data-pv]', card).forEach((b) => b.setAttribute('aria-pressed', String(b === pv)));
       $('[data-price]', card).textContent = fmt(v.price);
-      $('[data-shoplink]', card).href = SHOP_URL(v);
       return;
     }
     const b = e.target.closest('[data-add]'); if (!b) return;
     const card = b.closest('[data-pid]'); const p = PRODUCT(card.dataset.pid); const v = VARIANT(p, card.dataset.key);
+    Cart.replaced = false;
     Cart.add(p.id, v.key, 1);
-    toast(`<b>✓</b> ${esc(p.name)}${p.variants.length > 1 ? ' · ' + esc(v.label) : ''} aggiunto · <u style="cursor:pointer" id="toast-open">Vedi carrello</u>`);
+    toast(`<b>✓</b> ${esc(p.name)}${p.variants.length > 1 ? ' · ' + esc(v.label) : ''} ${Cart.replaced ? 'al posto del periodo scelto prima (un noleggio per ordine)' : 'aggiunto'} · <u style="cursor:pointer" id="toast-open">Vedi carrello</u>`);
     const o = $('#toast-open'); if (o) o.addEventListener('click', openDrawer);
   });
 
@@ -157,7 +167,7 @@
             <h3 style="font-size:26px">${esc(p.name)} · ${esc(v.label)}</h3>
             <p class="muted">${esc(p.short)}</p>
             <ul>${p.bullets.map((b) => `<li>${esc(b)}</li>`).join('')}<li>${esc(why)}</li>
-              ${id !== 'noleggio' ? '<li>Lo shop consiglia di usare almeno 3 dispositivi contemporaneamente, con un protocollo personalizzato.</li>' : ''}</ul>
+              ${id !== 'noleggio' ? '<li>Si consiglia di usare almeno 3 dispositivi contemporaneamente, con un protocollo personalizzato.</li>' : ''}</ul>
             <div class="buy"><span class="price" data-price>${fmt(v.price)}</span>
               <button class="btn primary" data-add>Aggiungi al carrello</button>
               <a class="btn" href="prodotti.html?consigliato=${p.id}&v=${v.key}">Confronta</a>
@@ -171,6 +181,26 @@
     };
     $$('[data-pick]').forEach((a) => a.addEventListener('click', () => { ans.per = 'me'; ans.need = a.dataset.pick; i = 2; draw(); }));
     draw();
+  }
+
+  /* ───── Pagamento: la funzione sito-checkout crea la sessione Stripe e restituisce l'indirizzo ───── */
+  async function pagaConStripe(btn) {
+    const err = $('#co-err'); err.hidden = true;
+    const label = btn.textContent; btn.disabled = true; btn.textContent = 'Apertura del pagamento…';
+    const MSG = { un_noleggio: 'Puoi noleggiare un solo periodo per ordine: tieni una sola durata.', prodotto: 'Un prodotto nel carrello non è più disponibile: rimuovilo e riprova.' };
+    try {
+      const r = await fetch(SITE.checkoutApi, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: SITE.supabaseKey },
+        body: JSON.stringify({ action: 'checkout', items: Cart.read().map(({ id, v, qty }) => ({ id, v, qty })), back: location.href.split(/[?#]/)[0] }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && d.url && /^https:\/\/checkout\.stripe\.com\//.test(d.url)) { location.href = d.url; return; }
+      throw new Error(MSG[d.error] || '');
+    } catch (e) {
+      err.textContent = (e && e.message) || `Non riusciamo ad aprire il pagamento. Riprova tra poco o chiamaci al ${SITE.phone}.`;
+      err.hidden = false; btn.disabled = false; btn.textContent = label;
+    }
   }
 
   /* ───── Riepilogo e pagamento (carrello.html) ───── */
@@ -197,18 +227,50 @@
       </div>
       <aside class="card summary">
         <h2 class="h3">3 · Paga in modo sicuro</h2>
-        <div class="total"><span>Totale prodotti</span><span>${fmt(Cart.total())}</span></div>
-        <p class="small muted">IVA e spese di spedizione sono indicate nello shop prima del pagamento.</p>
+        <div class="total" style="font-size:16px;font-weight:600"><span>Prodotti</span><span>${fmt(Cart.total())}</span></div>
+        <div class="total" style="font-size:16px;font-weight:600"><span>Spedizione</span><span>${shipCost(items) ? fmt(shipCost(items)) : items.some((l) => l.product.ship !== false) ? 'gratuita' : '—'}</span></div>
+        <div class="total"><span>Totale</span><span>${fmt(Cart.total() + shipCost(items))}</span></div>
+        <p class="small muted">Prezzi IVA inclusa. Indirizzo e dati per la fattura (anche codice fiscale o partita IVA) si inseriscono nella pagina di pagamento.</p>
+        ${rent ? `<p class="note small" style="margin:0 0 12px">Il noleggio (${esc(items.find((l) => l.product.rent).variant.label)}) <b>si rinnova automaticamente</b> allo stesso prezzo alla fine del periodo, finché non restituisci i dispositivi: per chiuderlo contatta Equistasi prima della data di rinnovo.</p>` : ''}
         <label class="check"><input type="checkbox" id="co-ok" /> <span>Ho letto che Equistasi® è un dispositivo medico da usare secondo le istruzioni d’uso e che in caso di dubbi mi rivolgo al medico o al farmacista.</span></label>
-        <a class="btn primary block" id="co-pay" href="${esc(SITE.checkoutUrl(items))}" rel="noopener">Paga in modo sicuro →</a>
-        <ul class="trust"><li>Checkout protetto dello shop ufficiale Equistasi</li><li>Il carrello si apre già pieno: inserisci solo i dati di spedizione</li><li>Assistenza: ${SITE.phone} · ${SITE.contactEmail}</li></ul>
+        <button class="btn primary block" id="co-pay" type="button">Paga in modo sicuro →</button>
+        <p class="small" id="co-err" role="alert" style="color:#b42318;margin:10px 0 0" hidden></p>
+        <ul class="trust"><li>Pagamento protetto da Stripe: carta, Apple Pay, Google Pay</li><li>I dati della carta non passano dal sito Equistasi</li><li>Assistenza: ${SITE.phone} · ${SITE.contactEmail}</li></ul>
       </aside>
     </div>`;
     bindLines(box);
     const ok = $('#co-ok'); const pay = $('#co-pay');
     const sync = () => { pay.style.opacity = ok.checked ? 1 : 0.5; pay.setAttribute('aria-disabled', String(!ok.checked)); };
     ok.addEventListener('change', sync); sync();
-    pay.addEventListener('click', (e) => { if (!ok.checked) { e.preventDefault(); ok.focus(); toast('Conferma la casella prima di procedere'); } });
+    pay.addEventListener('click', () => { if (!ok.checked) { ok.focus(); toast('Conferma la casella prima di procedere'); return; } pagaConStripe(pay); });
+    if (new URLSearchParams(location.search).get('pagamento') === 'annullato') toast('Pagamento annullato: il carrello è ancora qui.');
+  }
+
+  /* ───── Conferma dopo il pagamento (grazie.html?session_id=…) ───── */
+  async function grazie() {
+    const box = $('#grazie'); if (!box) return;
+    const id = new URLSearchParams(location.search).get('session_id') || '';
+    const show = (ico, t, html) => { box.innerHTML = `<div style="font-size:48px">${ico}</div><h1 class="h2">${t}</h1>${html}`; };
+    const help = `<p class="muted">Per qualsiasi domanda: ${SITE.phone} · <a href="mailto:${SITE.contactEmail}">${SITE.contactEmail}</a></p>`;
+    let d = null;
+    for (let i = 0; i < 3 && !d; i++) {
+      try {
+        const r = await fetch(SITE.checkoutApi, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SITE.supabaseKey }, body: JSON.stringify({ action: 'status', session_id: id }) });
+        if (r.ok) d = await r.json(); else if (r.status < 500) break;
+      } catch (e) { /* riprova */ }
+      if (!d) await new Promise((ok) => setTimeout(ok, 1500));
+    }
+    if (d && d.complete) {
+      Cart.write([]);
+      show('✅', 'Grazie, ordine ricevuto!', `<p>${d.paid ? 'Il pagamento è andato a buon fine' : 'Il pagamento è in lavorazione'}${d.totale ? ' (' + fmt(d.totale / 100) + ')' : ''}: riceverai la ricevuta via email da Stripe e ti contatteremo per la spedizione.</p>
+        ${d.noleggio ? '<p class="note small">Noleggio: si rinnova automaticamente alla fine del periodo finché non restituisci i dispositivi. Per chiuderlo contattaci prima della data di rinnovo.</p>' : ''}
+        <p>Nel frattempo scarica <a href="${SITE.appUrl}" target="_blank" rel="noopener">l’app Equistasi Point</a>: quando arrivano i dispositivi inserisci il numero di serie e l’app ti guida nell’applicazione.</p>
+        ${help}<a class="btn primary" href="index.html">Torna al sito</a>`);
+    } else if (d) {
+      show('🛒', 'Il pagamento non è stato completato', `<p class="muted">Il carrello è ancora disponibile: puoi riprovare quando vuoi.</p>${help}<a class="btn primary" href="carrello.html">Torna al carrello</a>`);
+    } else {
+      show('ℹ️', 'Non riusciamo a verificare il pagamento', `<p class="muted">Se hai completato il pagamento riceverai comunque la ricevuta via email da Stripe.</p>${help}<a class="btn" href="index.html">Torna al sito</a>`);
+    }
   }
 
   function menu() {
@@ -217,7 +279,7 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
-    mountDrawer(); menu(); renderProducts(); quiz(); paint();
+    mountDrawer(); menu(); renderProducts(); quiz(); paint(); grazie();
     $$('[data-cart-open]').forEach((b) => b.addEventListener('click', openDrawer));
     $$('[data-year]').forEach((el) => { el.textContent = new Date().getFullYear(); });
   });

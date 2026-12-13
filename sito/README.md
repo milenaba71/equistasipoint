@@ -8,7 +8,8 @@ Online su `https://app.equistasi.com/sito/` (usa le immagini di `../img` e `../e
 |---|---|
 | `index.html` | Utenti: cos'è, per chi (dolore / neurologia / sport), come funziona, test «Trova il tuo Equistasi», prodotti, app, FAQ |
 | `prodotti.html` | Catalogo con confronto Silicone / Gel / Kit, aggiunta al carrello |
-| `carrello.html` | Riepilogo ordine → pagamento sullo shop ufficiale |
+| `carrello.html` | Riepilogo ordine → pagamento con Stripe Checkout |
+| `grazie.html` | Conferma dopo il pagamento (svuota il carrello) |
 | `negozi.html` | «Dove acquistare»: farmacie, sanitarie e centri su mappa (OpenStreetMap), ricerca per città/CAP, «Vicino a me» |
 | `novita.html` | Novità del sito (anche le ultime 3 in home) |
 | `professionisti.html` | Area professionisti sanitari: meccanismo d'azione, evidenze cliniche, pubblicazioni filtrabili, protocolli (FPF, MSD, MTP, neuro), Academy, Noleggio Prof. Avviso d'ingresso «Sei un professionista sanitario?» |
@@ -21,16 +22,32 @@ python3 tools/sito/build.py && node tools/sito/prerender.mjs
 ```
 `prerender.mjs` scrive nell'HTML le schede prodotto e le pubblicazioni, così i motori di ricerca le leggono anche senza JavaScript.
 
-## Catalogo e acquisto
-`js/catalogo.js`: prodotti, prezzi e ID delle varianti dello shop Shopify (shop.equistasi.com, letto il 13.12.2026).
-«Paga in modo sicuro» apre `https://shop.equistasi.com/cart/VARIANTE:QTÀ,…`: il checkout dello shop con il carrello già pieno.
-Se nello shop cambia un prezzo o un prodotto va aggiornato anche qui e rilanciato il build.
+## Catalogo e pagamento (Stripe)
+`js/catalogo.js`: prodotti e prezzi (ripresi dallo shop Shopify il 13.12.2026; lo shop verrà rifatto), costo di spedizione (`SITE.shipping`).
+Il build genera da qui `supabase/functions/sito-checkout/catalogo.ts`: **dopo ogni cambio di prezzo rilanciare il build e ripubblicare la funzione**.
+
+Flusso: carrello → «Paga in modo sicuro» → funzione Supabase `sito-checkout` (ricalcola i prezzi dal suo catalogo, non si fida del browser)
+→ pagina di pagamento Stripe (indirizzo, telefono, codice fiscale / P. IVA, carta, Apple Pay, Google Pay) → `grazie.html`.
+- **Acquisto**: Checkout in modalità *payment* con fattura Stripe.
+- **Noleggio**: modalità *subscription*, rinnovo automatico ogni 10/30/41/60/90 giorni allo stesso prezzo; un solo periodo per ordine.
+  Al rientro dei dispositivi l'ufficio annulla l'abbonamento in Stripe e lo segna in admin.
+- Ogni pagamento crea una riga nella tabella `orders` (migrazione `20261213150000_sito_ordini.sql`), visibile in `/admin/` → 🧾 Ordini del sito
+  (da spedire, spedito, noleggi attivi, note dell'ufficio).
+
+Da configurare (una volta):
+1. Chiave Stripe: la stessa dell'Academy (`STRIPE_SECRET_KEY`, già nella Vault o nei Secrets).
+2. In Stripe → Sviluppatori → Webhook: endpoint `https://lxnntieqcumhjnvfbbgu.supabase.co/functions/v1/sito-checkout` con gli eventi
+   `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`,
+   `checkout.session.expired`, `customer.subscription.deleted`. Il segreto `whsec_…` va in `STRIPE_WEBHOOK_SECRET_SITO`
+   (pagina `academy/chiavi.html` oppure Secrets delle Edge Functions).
+3. Se il sito va su un altro dominio: aggiungerlo al secret `SITO_ORIGINS` (es. `https://www.equistasi.com`).
+4. Funzione da pubblicare con `verify_jwt = false`.
 
 ## Pubblicazioni
 `js/pubblicazioni.js`, allineato all'elenco ufficiale di equistasi.com/studi.
 
 ## SEO
-- `<title>`, description, canonical, Open Graph e Twitter card per pagina; carrello in `noindex`.
+- `<title>`, description, canonical, Open Graph e Twitter card per pagina; carrello e grazie in `noindex`.
 - Dati strutturati JSON-LD: Organization (indirizzo, telefono, social), WebSite, BreadcrumbList, FAQPage (home),
   Product con Offer e prezzi (home, prodotti), MedicalWebPage + ScholarlyArticle (professionisti).
 - `sito/sitemap.xml` e `/robots.txt` (alla radice del sito app.equistasi.com).

@@ -4,6 +4,9 @@
 Uso (dalla cartella principale del repository):
     python3 tools/sito/build.py
 
+Scrive anche supabase/functions/sito-checkout/catalogo.ts (prezzi usati da Stripe): dopo una modifica
+a sito/js/catalogo.js va ripubblicata la funzione sito-checkout.
+
 Poi `node tools/sito/prerender.mjs` scrive nell'HTML le schede prodotto e le pubblicazioni
 (già visibili ai motori di ricerca senza JavaScript).
 
@@ -27,7 +30,7 @@ ORG = {
     'address': {'@type': 'PostalAddress', 'streetAddress': 'Via C. Porta, 16', 'postalCode': '20064',
                 'addressLocality': 'Gorgonzola', 'addressRegion': 'MI', 'addressCountry': 'IT'},
     'sameAs': ['https://www.facebook.com/equistasi', 'https://www.instagram.com/equistasi_srl/',
-               'https://www.linkedin.com/company/equistasi/', 'https://shop.equistasi.com/'],
+               'https://www.linkedin.com/company/equistasi/'],
 }
 SITE = {'@type': 'WebSite', '@id': BASE + '#site', 'url': BASE, 'name': 'Equistasi', 'inLanguage': 'it-IT', 'publisher': {'@id': ORG['@id']}}
 
@@ -38,8 +41,9 @@ FAQ = [
     ('Per quanto tempo si tiene?', '2 ore al mattino e 2 ore al pomeriggio, per 5 giorni di seguito, poi 2 giorni di riposo. Toglilo prima se avverti fastidio; se il fastidio non passa, rivolgiti al medico o al farmacista.'),
     ('Che differenza c’è tra Silicon e Pro_Gel?', 'Silicon ha durata illimitata, è resistente all’acqua e agli urti e la prima calibrazione è gratuita entro un anno. Pro_Gel è più accessibile e morbido, è soggetto a usura, non è resistente all’acqua e si usa con le apposite taschine di protezione.'),
     ('Posso provarlo prima di acquistarlo?', 'Sì: il noleggio comprende 4 dispositivi modello Silicon e 10 cerotti impermeabili in omaggio, per 10, 30, 41, 60 o 90 giorni. Al termine basta restituire i dispositivi prima della data di rinnovo.'),
-    ('Quanti dispositivi servono?', 'Lo shop consiglia di usare almeno 3 dispositivi contemporaneamente, seguendo un protocollo personalizzato in base alla condizione o agli obiettivi.'),
-    ('Come avviene il pagamento?', 'Scegli i prodotti, controlli il riepilogo e premi «Paga in modo sicuro»: il carrello si apre già pieno nel checkout dello shop ufficiale shop.equistasi.com, dove trovi spedizione e totale definitivo.'),
+    ('Quanti dispositivi servono?', 'Si consiglia di usare almeno 3 dispositivi contemporaneamente, seguendo un protocollo personalizzato in base alla condizione o agli obiettivi.'),
+    ('Come avviene il pagamento?', 'Scegli i prodotti, controlli il riepilogo e premi «Paga in modo sicuro»: si apre la pagina di pagamento protetta di Stripe, dove inserisci indirizzo di spedizione e dati per la fattura e paghi con carta, Apple Pay o Google Pay. I dati della carta non passano dal sito Equistasi.'),
+    ('Come funziona il pagamento del noleggio?', 'Il noleggio si paga in anticipo per il periodo scelto e si rinnova automaticamente allo stesso prezzo alla fine di ogni periodo, finché non restituisci i dispositivi. Per chiuderlo contatta Equistasi prima della data di rinnovo.'),
 ]
 
 
@@ -55,6 +59,25 @@ def pubs():
     return json.loads(subprocess.run(['node', '-e', code], capture_output=True, text=True, check=True).stdout)
 
 
+def server_catalog(prods):
+    """Catalogo della funzione sito-checkout: prezzi in centesimi, dal catalogo del sito."""
+    js = (OUT / 'js' / 'catalogo.js').read_text()
+    ship = json.loads(subprocess.run(['node', '-e', 'const window={};' + js + ';console.log(JSON.stringify(window.SITE.shipping))'],
+                                     capture_output=True, text=True, check=True).stdout)
+    cat = {}
+    for p in prods:
+        multi = len(p['variants']) > 1
+        cat[p['id']] = {'id': p['id'], 'nome': p['name'], 'noleggio': bool(p.get('rent')), 'spedire': p.get('ship', True) is not False,
+                        'varianti': {v['key']: {'label': v['label'], 'cents': round(v['price'] * 100),
+                                                'titolo': f"{p['name']} · {v['label']}" if multi else p['name']} for v in p['variants']}}
+    out = ROOT / 'supabase' / 'functions' / 'sito-checkout' / 'catalogo.ts'
+    out.write_text('// GENERATO da tools/sito/build.py a partire da sito/js/catalogo.js: non modificare a mano.\n'
+                   'type V = { label: string; cents: number; titolo: string };\n'
+                   'type P = { id: string; nome: string; noleggio: boolean; spedire: boolean; varianti: Record<string, V> };\n'
+                   'export const CATALOGO: Record<string, P> = ' + json.dumps(cat, ensure_ascii=False, indent=1) + ';\n'
+                   'export const SPEDIZIONE = ' + json.dumps({'label': ship['label'], 'cents': round(ship['price'] * 100)}, ensure_ascii=False) + ';\n')
+
+
 def crumbs(name, url):
     return {'@type': 'BreadcrumbList', 'itemListElement': [
         {'@type': 'ListItem', 'position': 1, 'name': 'Home', 'item': BASE},
@@ -68,9 +91,9 @@ def absimg(src):
 def product_ld(p):
     offers = [{'@type': 'Offer', 'name': v['label'], 'price': f"{v['price']:.2f}", 'priceCurrency': 'EUR',
                'availability': 'https://schema.org/InStock',
-               'url': 'https://shop.equistasi.com/products/' + v['handle'], 'seller': {'@id': ORG['@id']}} for v in p['variants']]
+               'url': BASE + 'prodotti.html#' + p['id'], 'seller': {'@id': ORG['@id']}} for v in p['variants']]
     return {'@type': 'Product', 'name': p['name'], 'description': p['short'], 'image': absimg(p['img']),
-            'brand': {'@type': 'Brand', 'name': 'Equistasi'}, 'sku': str(p['variants'][0]['vid']),
+            'brand': {'@type': 'Brand', 'name': 'Equistasi'}, 'sku': p['id'],
             'offers': offers[0] if len(offers) == 1 else {'@type': 'AggregateOffer', 'priceCurrency': 'EUR',
                      'lowPrice': min(o['price'] for o in offers), 'highPrice': max(o['price'] for o in offers),
                      'offerCount': len(offers), 'offers': offers}}
@@ -98,6 +121,7 @@ def faq_html():
 
 def build():
     prods = products()
+    server_catalog(prods)
     pp = pubs()
     head = (SRC / 'head.html').read_text()
     foot = (SRC / 'foot.html').read_text()
@@ -108,7 +132,9 @@ def build():
         ('prodotti', 'Prodotti Equistasi®: noleggio, Silicon, Pro_Gel e accessori',
          'Noleggia 4 dispositivi Equistasi® da 134 € o acquista Silicon e Pro_Gel, singoli o in kit da 3. Cerotti, taschine, custodie e servizi. Pagamento sicuro.',
          'Shop', 2, '../img/dispositivo.jpg', 0.9),
-        ('carrello', 'Il tuo ordine – Equistasi®', 'Riepilogo dell’ordine Equistasi® e pagamento sicuro sullo shop ufficiale.',
+        ('carrello', 'Il tuo ordine – Equistasi®', 'Riepilogo dell’ordine Equistasi® e pagamento sicuro con Stripe.',
+         'Shop', 0, '../img/logo.png', None),
+        ('grazie', 'Grazie per il tuo ordine – Equistasi®', 'Conferma dell’ordine Equistasi®.',
          'Shop', 0, '../img/logo.png', None),
         ('negozi', 'Dove acquistare Equistasi®: farmacie e negozi sulla mappa',
          'Trova la farmacia, la sanitaria o il centro più vicino dove acquistare Equistasi®. Cerca per città o CAP, oppure usa la tua posizione.',
@@ -150,7 +176,7 @@ def build():
                 .replace('{{URL}}', url).replace('{{LD}}', ld).replace('{{HEROIMG}}', hero)
         for k in (1, 2, 3, 4, 5):
             h = h.replace('{{N%d}}' % k, ' aria-current="page"' if nav == k else '')
-        if name == 'carrello':
+        if name in ('carrello', 'grazie'):
             h = h.replace('content="index,follow,max-image-preview:large"', 'content="noindex,follow"')
         if name == 'professionisti':
             h = h.replace('<a href="index.html" class="brand"', '<a href="professionisti.html" class="brand"')

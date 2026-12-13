@@ -1,14 +1,13 @@
 /* Sito Equistasi — configurazione e catalogo.
    ─────────────────────────────────────────────────────────────
-   Prodotti, prezzi e ID delle varianti presi dallo shop ufficiale (Shopify) shop.equistasi.com
-   (https://shop.equistasi.com/products.json, letto il 13.12.2026). Se cambia un prezzo nello shop
-   va aggiornato anche qui: al pagamento fa comunque fede il prezzo dello shop.
+   Prodotti e prezzi ripresi dallo shop shop.equistasi.com (letto il 13.12.2026); lo shop verrà rifatto.
 
-   ACQUISTO: «Paga in modo sicuro» apre il carrello Shopify già pieno con il link
-   https://shop.equistasi.com/cart/VARIANTE:QUANTITÀ,VARIANTE:QUANTITÀ  (cart permalink di Shopify),
-   che porta direttamente al checkout dello shop. */
+   PAGAMENTO: Stripe Checkout. «Paga in modo sicuro» manda il carrello ({id, v, qty}) alla funzione
+   Supabase «sito-checkout», che ricalcola i prezzi dal SUO catalogo (supabase/functions/sito-checkout/catalogo.ts,
+   generato da questo file con tools/sito/build.py) e apre la pagina di pagamento Stripe.
+   Il prezzo mostrato qui è quello che Stripe chiede: dopo una modifica rilanciare il build e ripubblicare la funzione.
+   Noleggio: abbonamento Stripe che si rinnova a fine periodo (si disdice restituendo i dispositivi). */
 window.SITE = {
-  shopUrl: 'https://shop.equistasi.com',
   appUrl: 'https://app.equistasi.com/',
   academyUrl: 'https://app.equistasi.com/academy/',
   academyNeuroUrl: 'https://app.equistasi.com/academy/neuro/',
@@ -19,19 +18,18 @@ window.SITE = {
   // Novità e negozi: letti da Supabase (tabelle news e stores, gestite su /admin/). Chiave «publishable» pubblica, come nell'app.
   supabaseUrl: 'https://lxnntieqcumhjnvfbbgu.supabase.co',
   supabaseKey: 'sb_publishable_TYFg4ICPgE_FSTCCYPf4Zg_AyvuPXrO',
-  checkoutUrl(items) {
-    const parts = items.filter((i) => i.variant && i.variant.vid).map((i) => i.variant.vid + ':' + i.qty);
-    return parts.length ? this.shopUrl + '/cart/' + parts.join(',') : this.shopUrl;
-  },
+  // Pagamento: funzione Supabase che crea la sessione Stripe Checkout
+  checkoutApi: 'https://lxnntieqcumhjnvfbbgu.supabase.co/functions/v1/sito-checkout',
+  // Spedizione aggiunta da Stripe agli ordini con prodotti fisici (in euro; 0 = gratuita). DA CONFERMARE con l'ufficio.
+  shipping: { label: 'Spedizione in Italia', price: 0 },
 };
 
-const CDN = 'https://cdn.shopify.com/s/files/1/0583/8975/8113/';
-
-/* Ogni prodotto ha una o più varianti (vid = ID variante Shopify). */
+/* Ogni prodotto ha una o più varianti (key = codice della variante, usato anche dal pagamento Stripe).
+   ship: false = prodotto digitale, non serve la spedizione.  rent: true = noleggio (abbonamento Stripe). */
 window.PRODUCTS = [
   /* ───── Dispositivi ───── */
   {
-    id: 'noleggio', group: 'dispositivi', badge: 'Per iniziare',
+    id: 'noleggio', group: 'dispositivi', rent: true, badge: 'Per iniziare',
     name: 'Noleggio Equistasi® · 4 dispositivi Silicon',
     short: 'Il modo più semplice per iniziare: 4 dispositivi modello Silicon a noleggio, da restituire al termine del periodo scelto.',
     img: '../img/kit.jpg',
@@ -42,11 +40,11 @@ window.PRODUCTS = [
     ],
     pick: 'Durata del noleggio',
     variants: [
-      { key: '10', label: '10 giorni', vid: 54494417748302, price: 134.00, handle: 'dispositivi-equistasi-a-noleggio-10-giorni' },
-      { key: '30', label: '30 giorni', vid: 54494434885966, price: 285.00, handle: 'dispositivi-equistasi-a-noleggio-30-giorni' },
-      { key: '41', label: '41 giorni', vid: 54494435279182, price: 389.50, handle: 'dispositivi-equistasi-a-noleggio-41-giorni' },
-      { key: '60', label: '60 giorni', vid: 54494435672398, price: 525.00, handle: 'dispositivi-equistasi-a-noleggio-60giorni' },
-      { key: '90', label: '90 giorni', vid: 54494439244110, price: 666.00, handle: 'dispositivi-equistasi-a-noleggio-_-90-giorni' },
+      { key: '10', label: '10 giorni', price: 134.00 },
+      { key: '30', label: '30 giorni', price: 285.00 },
+      { key: '41', label: '41 giorni', price: 389.50 },
+      { key: '60', label: '60 giorni', price: 525.00 },
+      { key: '90', label: '90 giorni', price: 666.00 },
     ],
     def: '30',
   },
@@ -62,8 +60,8 @@ window.PRODUCTS = [
     ],
     pick: 'Confezione',
     variants: [
-      { key: '1', label: '1 dispositivo', vid: 46850547417422, price: 598.00, handle: 'dispositivo-equistasi' },
-      { key: '3', label: 'Kit da 3', vid: 54397415457102, price: 1794.00, handle: 'singolo-dispositivo-riabilitativo-equistasi-tipologia-silicon-copia' },
+      { key: '1', label: '1 dispositivo', price: 598.00 },
+      { key: '3', label: 'Kit da 3', price: 1794.00 },
     ],
     def: '3',
   },
@@ -79,8 +77,8 @@ window.PRODUCTS = [
     ],
     pick: 'Confezione',
     variants: [
-      { key: '1', label: '1 dispositivo', vid: 47201600799054, price: 235.00, handle: 'dispositivo-equistasi-pro-gel-kit-da-1' },
-      { key: '3', label: 'Kit da 3', vid: 54397077684558, price: 705.00, handle: 'singolo-dispositivo-riabilitativo-equistasi-tipologia-pro_gel-copia' },
+      { key: '1', label: '1 dispositivo', price: 235.00 },
+      { key: '3', label: 'Kit da 3', price: 705.00 },
     ],
     def: '3',
   },
@@ -90,13 +88,13 @@ window.PRODUCTS = [
     id: 'cerotti', group: 'accessori',
     name: 'Cerotti impermeabili',
     short: 'Trasparenti, anallergici e resistenti all’acqua, con linguette per applicare il dispositivo con precisione.',
-    img: CDN + 'products/CopyofDSC_0294.jpg?v=1627302025&width=600',
+    img: '../img/cerotto.jpg',
     bullets: [],
     pick: 'Confezione',
     variants: [
-      { key: '25', label: '25 pezzi', vid: 41729278050465, price: 9.00, handle: 'cerotti-sterili-per-applicazione-del-dispositivo-medico-equistasi-confezione-da-25-cerotti' },
-      { key: '50', label: '50 pezzi', vid: 40407936139425, price: 15.00, handle: 'cerotti-sterili-per-applicazione-dispositivo-medico-equistasi' },
-      { key: '300', label: '6 × 50 pezzi', vid: 48357481578830, price: 90.00, handle: 'b_pack-scatola-da-6-confezioni-cerotti-sterili-per-applicazione-del-dispositivo-medico-equistasi®-confezione-da-50-cerotti' },
+      { key: '25', label: '25 pezzi', price: 9.00 },
+      { key: '50', label: '50 pezzi', price: 15.00 },
+      { key: '300', label: '6 × 50 pezzi', price: 90.00 },
     ],
     def: '50',
   },
@@ -104,13 +102,13 @@ window.PRODUCTS = [
     id: 'tnt', group: 'accessori',
     name: 'Cerotti in TNT',
     short: 'In tessuto non tessuto con garza antiaderente, anallergici: per le applicazioni prolungate.',
-    img: CDN + 'products/CopyofDSC_0265.jpg?v=1627302038&width=600',
+    img: '../img/cerotto-dispositivo.jpg',
     bullets: [],
     pick: 'Confezione',
     variants: [
-      { key: '25', label: '25 pezzi', vid: 40408128913569, price: 9.00, handle: 'cerotti-tnt-per-applicazione-dispositivo-medico-equistasi' },
-      { key: '150', label: '6 × 25 pezzi', vid: 54842601308494, price: 54.00, handle: 'b_pack-bianco-scatola-da-6-confezioni-da-25-cerotti-in-tessuto-non-tessuto-tnt' },
-      { key: 'roll', label: '3 rocchetti da 5 m', vid: 50806129230158, price: 12.99, handle: 'cerotti-in-rocchetto-tnt-per-applicazione-del-dispositivo-medico-equistasi®-_confezione-da-3-rocchetti' },
+      { key: '25', label: '25 pezzi', price: 9.00 },
+      { key: '150', label: '6 × 25 pezzi', price: 54.00 },
+      { key: 'roll', label: '3 rocchetti da 5 m', price: 12.99 },
     ],
     def: '25',
   },
@@ -118,17 +116,17 @@ window.PRODUCTS = [
     id: 'taschine', group: 'accessori',
     name: 'Taschine di protezione Pro_Gel',
     short: '120 taschine in TNT: evitano che l’adesivo del cerotto aderisca al dispositivo Pro_Gel e lo preservano nel tempo.',
-    img: CDN + 'files/120_1_0a757bed-3a6a-4deb-9154-514dc1a1c6be.png?v=1770131158&width=600',
+    img: '../img/gel-busta.jpg',
     bullets: [],
-    variants: [{ key: '1', label: '120 taschine', vid: 47537075355982, price: 11.60, handle: 'taschine-di-protezione-per-il-dispositivo' }],
+    variants: [{ key: '1', label: '120 taschine', price: 11.60 }],
   },
   {
     id: 'custodia-pelle', group: 'accessori',
     name: 'Custodia in pelle',
     short: 'In pelle naturale, compatta: per portare Equistasi® sempre con te.',
-    img: CDN + 'files/photo_2023-06-1516.03.59.jpg?v=1686837865&width=600',
+    img: '../img/valigetta.jpg',
     bullets: [],
-    variants: [{ key: '1', label: 'Custodia', vid: 46797253837134, price: 24.60, handle: 'custodia-in-pelle-per-dispositivo-medico-equistasi' }],
+    variants: [{ key: '1', label: 'Custodia', price: 24.60 }],
   },
   {
     id: 'custodia-plastica', group: 'accessori',
@@ -136,7 +134,7 @@ window.PRODUCTS = [
     short: 'Trasparente, con vani dedicati per riporre i dispositivi in ordine.',
     img: '../img/gel-custodie.jpg',
     bullets: [],
-    variants: [{ key: '1', label: 'Custodia', vid: 40408166400161, price: 12.49, handle: 'custodia-in-plastica-per-dispositivo-medico-equistasi' }],
+    variants: [{ key: '1', label: 'Custodia', price: 12.49 }],
   },
   {
     id: 'equicare', group: 'servizi',
@@ -144,7 +142,7 @@ window.PRODUCTS = [
     short: 'Esonero dall’addebito dei danni accidentali ai dispositivi (dispositivo aperto, tagliato, danneggiato). Non copre dolo, smarrimento o furto.',
     img: '../img/valigetta.jpg',
     bullets: [],
-    variants: [{ key: '1', label: 'Opzione', vid: 52846025933134, price: 70.00, handle: 'equicare' }],
+    variants: [{ key: '1', label: 'Opzione', price: 70.00 }],
   },
   {
     id: 'ritiro', group: 'servizi',
@@ -152,7 +150,7 @@ window.PRODUCTS = [
     short: 'A fine noleggio un corriere ritira il kit al tuo indirizzo, con spedizione assicurata.',
     img: '../img/valigetta.jpg',
     bullets: [],
-    variants: [{ key: '1', label: 'Ritiro', vid: 52850331124046, price: 26.99, handle: 'ritiro-a-domicilio-_-ritiro-con-spedizione-assicurata' }],
+    variants: [{ key: '1', label: 'Ritiro', price: 26.99 }],
   },
   {
     id: 'calibrazione', group: 'servizi',
@@ -160,25 +158,25 @@ window.PRODUCTS = [
     short: 'Verifica tecnica e controllo delle funzionalità di tutti i tuoi dispositivi nel laboratorio Equistasi. Silicon: prima calibrazione gratuita entro un anno.',
     img: '../img/laboratorio.jpg',
     bullets: [],
-    variants: [{ key: '1', label: 'Per cliente', vid: 55331464413518, price: 97.60, handle: 'servizio-di-calibrazione-dispositivi-equistasi®' }],
+    variants: [{ key: '1', label: 'Per cliente', price: 97.60 }],
   },
 
   /* ───── Professionisti ───── */
   {
-    id: 'corso-primary', group: 'pro',
+    id: 'corso-primary', group: 'pro', ship: false,
     name: 'Corso Primary Equistasi®',
     short: '15 moduli su tecnologia, meccanismi neurofisiologici, evidenze e protocolli per malattie neurologiche e dolore.',
     img: '../img/video-mrs.jpg',
     bullets: [],
-    variants: [{ key: '1', label: 'Corso', vid: 51055867625806, price: 110.00, handle: 'corso-equistasi-online-a-moduli' }],
+    variants: [{ key: '1', label: 'Corso', price: 110.00 }],
   },
   {
-    id: 'tutor', group: 'pro',
+    id: 'tutor', group: 'pro', ship: false,
     name: 'Tutor Virtuale Equistasi®',
     short: 'Assistente AI per fisioterapisti e professionisti della riabilitazione nell’uso del dispositivo.',
     img: '../img/app-telefono.jpg',
     bullets: [],
-    variants: [{ key: '1', label: 'Accesso', vid: 51083425907022, price: 15.00, handle: 'equistasi-ai' }],
+    variants: [{ key: '1', label: 'Accesso', price: 15.00 }],
   },
   {
     id: 'reset', group: 'pro',
@@ -186,10 +184,9 @@ window.PRODUCTS = [
     short: 'Reset termico e controllo di funzionalità per rendere il dispositivo pronto per un nuovo paziente (per dispositivo).',
     img: '../img/laboratorio.jpg',
     bullets: [],
-    variants: [{ key: '1', label: 'Per dispositivo', vid: 49562962821454, price: 97.60, handle: 'resettermico' }],
+    variants: [{ key: '1', label: 'Per dispositivo', price: 97.60 }],
   },
 ];
 
 window.PRODUCT = (id) => window.PRODUCTS.find((p) => p.id === id);
 window.VARIANT = (p, key) => (p.variants.find((v) => v.key === key) || p.variants.find((v) => v.key === p.def) || p.variants[0]);
-window.SHOP_URL = (v) => window.SITE.shopUrl + '/products/' + encodeURI(v.handle);
