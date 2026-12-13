@@ -530,3 +530,14 @@ img { height: auto; }
 .wm b { font-weight: inherit; white-space: nowrap; }
 .wm sup { position: static; margin: 0 0 0 3px; font-size: 9px; vertical-align: 14px; }
 .wm svg { width: 100%; }
+
+/* Copertina della home (concept) */
+.hero-home h1 { font-size: clamp(48px, 7.4vw, 96px); }
+.hero-home p.lead { font-size: clamp(18px, 2vw, 21px); }
+.hero-fig { margin: 0; position: relative; }
+.hero-fig figcaption { position: absolute; left: 0; bottom: 18px; font-size: 14px; color: rgba(255, 255, 255, .7); }
+@media (max-width: 860px) { .hero-fig figcaption { left: 0; bottom: 14px; } .hero-home { padding-bottom: 72px; } }
+.pillars { background: var(--grey); border-bottom: 1px solid var(--border); padding: 30px 0; }
+.pillars ul { margin: 0; display: flex; flex-wrap: wrap; gap: 10px 48px; font-size: 17px; color: var(--muted); }
+.pillars li { margin: 0; }
+@media (max-width: 640px) { .pillars ul { flex-direction: column; } }
