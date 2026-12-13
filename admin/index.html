@@ -60,6 +60,17 @@
     .door textarea { min-height: 70px; }
     .checks.col, #p-aud, #p-freq { flex-direction: column; align-items: flex-start; }
     @media (max-width: 800px) { .layout, .row { grid-template-columns: 1fr; } }
+    .where { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .where label { margin: 0; font-weight: 400; display: flex; gap: 8px; align-items: flex-start; border: 1.5px solid var(--border); border-radius: 12px; padding: 10px; cursor: pointer; }
+    .where label:has(input:checked) { border-color: var(--navy); background: #eef1fb; }
+    .where input { margin-top: 3px; }
+    .where b { display: block; } .where small { color: var(--muted); font-size: .8rem; }
+    @media (max-width: 600px) { .where { grid-template-columns: 1fr; } }
+    .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .seg button { border: 0; border-radius: 0; padding: 6px 12px; font-size: .88rem; }
+    .seg button + button { border-left: 1px solid var(--border); }
+    .seg button.on { background: var(--navy); color: #fff; }
+    .b-app { background: #e8f0ff; color: #1e4fb8; } .b-site { background: #e6f6ee; color: var(--ok); }
     /* ── struttura: menu laterale + contenuto ── */
     main.wide { max-width: 1320px; }
     .shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 24px; align-items: start; }
@@ -89,7 +100,8 @@
     .seo-score { font-size: 2.4rem; font-weight: 800; color: var(--navy); }
     .seo-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
     .seo-table td, .seo-table th { padding: 8px 6px; border-top: 1px solid var(--border); vertical-align: top; text-align: left; }
-    @media (max-width: 900px) {
+    #seo-box, #sc-list, #sp-list { overflow-x: auto; }
+    @media (max-width: 1100px) {
       .shell { grid-template-columns: 1fr; gap: 12px; }
       .side { position: static; }
       .side-toggle { display: flex; width: 100%; justify-content: space-between; align-items: center; font-weight: 600; }
@@ -141,7 +153,7 @@
         <button type="button" class="tab on" data-tab="home" data-title="Panoramica" data-desc="Quello che c’è da fare oggi e lo stato del sito e dello shop."><span class="ico">🏠</span>Panoramica</button>
         <div class="grp">Gestione del sito</div>
         <button type="button" class="tab" data-tab="az" data-group="Gestione del sito" data-title="L’azienda" data-desc="Testi e foto della pagina «L’azienda» del sito: sezioni, ordine, marchi."><span class="ico">🏭</span>L’azienda</button>
-        <button type="button" class="tab" data-tab="news" data-group="Gestione del sito" data-title="Novità" data-desc="Novità mostrate sul sito e nell’app: scegli dove pubblicarle, quando e per quanto tempo."><span class="ico">📰</span>Novità</button>
+        <button type="button" class="tab" data-tab="news" data-group="Gestione del sito" data-title="Novità · app e sito" data-desc="Per ogni novità scegli dove pubblicarla: solo nell’app Equistasi Point, solo sul sito, oppure in tutti e due. Poi da quando e fino a quando."><span class="ico">📰</span>Novità app e sito</button>
         <button type="button" class="tab" data-tab="st" data-group="Gestione del sito" data-title="Negozi e farmacie" data-desc="Punti vendita mostrati sulla mappa «Dove acquistare» del sito e nell’app."><span class="ico">🏪</span>Negozi e farmacie</button>
         <button type="button" class="tab" data-tab="seo" data-group="Gestione del sito" data-title="SEO del sito" data-desc="Come il sito si presenta a Google: controllo automatico di ogni pagina, aggiornato a ogni pubblicazione."><span class="ico">🔎</span>SEO del sito</button>
         <a class="ext" href="../sito/" target="_blank" rel="noopener"><span class="ico">🌐</span>Apri il sito</a>
@@ -188,6 +200,9 @@
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
           <h2 style="margin:0">Novità</h2><button class="primary" id="new">+ Nuova</button>
         </div>
+        <div class="seg" id="list-f" role="group" aria-label="Mostra" style="margin-top:10px">
+          <button type="button" data-lf="" class="on">Tutte</button><button type="button" data-lf="app">📱 Nell’app</button><button type="button" data-lf="sito">🌐 Sul sito</button>
+        </div>
         <div id="list" style="margin-top:8px"></div>
       </div>
       <div>
@@ -201,11 +216,13 @@
             <div><label for="f-link">Link (https://…)</label><input type="text" inputmode="url" id="f-link" placeholder="https://www.instagram.com/p/…" /></div>
             <div><label for="f-label">Testo del pulsante</label><input type="text" id="f-label" maxlength="40" placeholder="Guarda il post" /></div>
           </div>
-          <label>Dove si vede</label>
-          <div class="checks">
-            <label><input type="checkbox" id="f-inapp" checked /> Nell'app Equistasi Point</label>
-            <label><input type="checkbox" id="f-site" /> Sul sito web (pagina «Novità» e home del sito)</label>
+          <label>Dove pubblicarla *</label>
+          <div class="where" id="f-where" role="radiogroup" aria-label="Dove pubblicarla">
+            <label><input type="radio" name="f-where" value="app" /><span><b>📱 Solo app</b><small>Equistasi Point, schermata Novità</small></span></label>
+            <label><input type="radio" name="f-where" value="sito" /><span><b>🌐 Solo sito</b><small>Pagina «Novità» e home del sito</small></span></label>
+            <label><input type="radio" name="f-where" value="entrambi" /><span><b>📱 + 🌐 App e sito</b><small>La stessa novità in tutti e due</small></span></label>
           </div>
+          <div hidden><input type="checkbox" id="f-inapp" checked /><input type="checkbox" id="f-site" /></div>
           <div id="f-appopts">
           <label>Chi la vede nell'app</label>
           <div class="checks" id="f-aud">
@@ -218,10 +235,10 @@
           <label style="display:flex;gap:8px;align-items:flex-start;font-weight:400;margin-top:6px"><input type="checkbox" id="f-public" style="width:auto;margin-top:3px" /> <span><b>Anche chi non ha ancora abbinato un dispositivo</b><br><span class="muted">La novità compare anche nella schermata «Attiva l'app». Senza questa spunta la vedono solo le persone con un dispositivo abbinato.</span></span></label>
           </div>
           <div class="row">
-            <div><label for="f-from">Visibile dal</label><input type="datetime-local" id="f-from" /></div>
+            <div><label for="f-from">Visibile dal (la data di pubblicazione)</label><input type="datetime-local" id="f-from" /></div>
             <div><label for="f-to">Scade il (facoltativo)</label><input type="datetime-local" id="f-to" /></div>
           </div>
-          <label class="checks" style="margin-top:14px"><input type="checkbox" id="f-pub" /> <b>Pubblicata</b> (se non spuntata resta una bozza, nell'app non si vede)</label>
+          <label class="checks" style="margin-top:14px"><input type="checkbox" id="f-pub" /> <b>Pubblicata</b> (se non spuntata resta una bozza: non si vede né nell’app né sul sito)</label>
           <div class="note">Ricorda: nell'app vanno solo contenuti adatti ai pazienti. Niente promesse di guarigione o risultati medici.</div>
           <div class="actions">
             <button class="primary" id="save">Salva</button>
@@ -586,14 +603,27 @@
     return '<span class="stat">👁 Letta da <b>' + st.reads + '</b> ' + (st.reads == 1 ? 'persona' : 'persone') + (n.link_url ? ' · 👆 <b>' + st.clicks + '</b> clic sul pulsante' : '') +
       ' <span class="muted">(iPhone ' + st.ios + ' · Android ' + st.android + ' · sito ' + st.web + ')</span></span>';
   };
+  var LF = '';
+  var inApp = function (n) { return (n.audience || []).some(function (a) { return a !== 'sito'; }); };
+  function where(n) {
+    var a = inApp(n), w = (n.audience || []).indexOf('sito') >= 0;
+    return (a ? '<span class="badge b-app">📱 App</span>' : '') + (w ? '<span class="badge b-site">🌐 Sito</span>' : '');
+  }
+  $('list-f').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-lf]'); if (!b) return; LF = b.dataset.lf;
+    [].forEach.call(this.querySelectorAll('button'), function (x) { x.classList.toggle('on', x === b); }); loadList();
+  });
   async function loadList() {
     items = await api('/rest/v1/news?select=*&order=publish_at.desc&limit=200') || [];
     stats = {};
     try { (await api('/rest/v1/rpc/news_stats', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }) || []).forEach(function (r) { stats[r.news_id] = r; }); } catch (e) { /* statistiche non disponibili */ }
     $('list').innerHTML = items.length ? items.map(function (n) {
       return '<div class="list-item' + (cur && cur.id === n.id ? ' sel' : '') + '" data-id="' + n.id + '">' + (n.image_url ? '<img src="' + esc(n.image_url) + '" alt="" />' : '<div class="ph"></div>') +
-        '<div><b>' + esc(n.title) + '</b><span class="muted">' + status(n) + dt(n.publish_at) + ' · ' + (n.audience || []).map(function (a) { return AUD[a] || a; }).join(', ') + '</span>' + statLine(n) + '</div></div>';
+        '<div><b>' + esc(n.title) + '</b><span class="muted">' + where(n) + status(n) + dt(n.publish_at) + (inApp(n) ? ' · ' + (n.audience || []).filter(function (a) { return a !== 'sito'; }).map(function (a) { return AUD[a] || a; }).join(', ') : '') + '</span>' + statLine(n) + '</div></div>';
     }).join('') : '<p class="muted">Nessuna novità. Crea la prima con «+ Nuova».</p>';
+    var shown = items.filter(function (n) { return !LF || (LF === 'app' ? inApp(n) : (n.audience || []).indexOf('sito') >= 0); });
+    if (LF) $('list').innerHTML = shown.length ? $('list').innerHTML : '<p class="muted">Nessuna novità ' + (LF === 'app' ? 'nell’app' : 'sul sito') + '.</p>';
+    [].forEach.call($('list').querySelectorAll('.list-item'), function (el) { el.hidden = !shown.some(function (n) { return String(n.id) === el.dataset.id; }); });
   }
   $('list').addEventListener('click', function (e) {
     var el = e.target.closest('.list-item'); if (!el) return;
@@ -610,7 +640,14 @@
     $('f-inapp').checked = inApp; $('f-site').checked = list.indexOf('sito') >= 0; $('f-appopts').hidden = !inApp;
     [].forEach.call($('f-aud').querySelectorAll('input'), function (c) { c.checked = inApp ? list.indexOf(c.value) >= 0 : c.value === 'all'; });
     $('f-public').checked = list.indexOf('public') >= 0;
+    var w = inApp && list.indexOf('sito') >= 0 ? 'entrambi' : list.indexOf('sito') >= 0 ? 'sito' : 'app';
+    [].forEach.call(document.querySelectorAll('input[name=f-where]'), function (r) { r.checked = r.value === w; });
   }
+  $('f-where').addEventListener('change', function (e) {
+    var w = e.target.value;
+    $('f-inapp').checked = w !== 'sito'; $('f-site').checked = w !== 'app';
+    $('f-appopts').hidden = !$('f-inapp').checked; preview();
+  });
   function audGet() {
     var out = [];
     if ($('f-inapp').checked) {
