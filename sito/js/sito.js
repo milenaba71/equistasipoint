@@ -256,6 +256,10 @@
   /* Contratto e informativa da accettare (caricati dall'ufficio in /admin/), letti dalla funzione sito-checkout */
   const TERMS = { rent: null, data: null, err: false, loading: false };
   const CONS = {}; // caselle spuntate, conservate se cambia il carrello
+  const EXTRA = { sconto: null, rif: '', file: null, path: '', ricettaOk: false }; // codice sconto valido, codice di riferimento, prescrizione
+  const RICETTA_TIPI = ['application/pdf', 'image/jpeg', 'image/png', 'image/heic', 'image/heif', 'image/webp'];
+  const api = (body) => fetch(SITE.checkoutApi, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SITE.supabaseKey }, body: JSON.stringify(body) });
+  function scontoDi(base) { const d = EXTRA.sconto; if (!d) return 0; return Math.min(base, d.percentuale ? Math.round(base * d.percentuale) / 100 : (d.importo || 0) / 100); }
   async function loadTerms(rent) {
     if (TERMS.loading || TERMS.rent === rent) return;
     Object.assign(TERMS, { rent, data: null, err: false, loading: true });
@@ -281,17 +285,33 @@
     const label = btn.textContent; btn.disabled = true; btn.textContent = 'Apertura del pagamento…';
     const MSG = { un_noleggio: 'Puoi noleggiare un solo periodo per ordine: tieni una sola durata.', prodotto: 'Un prodotto nel carrello non è più disponibile: rimuovilo e riprova.',
       contratto_mancante: `Il noleggio online sarà disponibile a breve: chiamaci al ${SITE.phone}.`, consenso: 'Spunta tutte le caselle delle condizioni.',
-      contratto_cambiato: 'Le condizioni sono state aggiornate: rileggile e spunta di nuovo le caselle.' };
+      contratto_cambiato: 'Le condizioni sono state aggiornate: rileggile e spunta di nuovo le caselle.',
+      sconto: 'Il codice sconto non è più valido: toglilo e riprova.', ricetta: 'La prescrizione non è stata caricata: scegli di nuovo il file e riprova.',
+      ricetta_consenso: 'Spunta il consenso al trattamento dei dati della prescrizione.', ricetta_tipo: 'La prescrizione deve essere un PDF o una foto (JPG, PNG, HEIC).', ricetta_size: 'Il file della prescrizione supera 10 MB.' };
     const d0 = TERMS.data || {};
     try {
+      // prescrizione: si carica prima del pagamento nell'archivio riservato (una volta sola anche se si riprova)
+      if (EXTRA.file && !EXTRA.path) {
+        btn.textContent = 'Caricamento della prescrizione…';
+        const u = await api({ action: 'ricetta_upload', nome: EXTRA.file.name, tipo: EXTRA.file.type, size: EXTRA.file.size });
+        const ud = await u.json().catch(() => ({}));
+        if (!u.ok || !ud.url) throw new Error(MSG[ud.error] || MSG.ricetta);
+        const up = await fetch(ud.url, { method: 'PUT', headers: { 'Content-Type': EXTRA.file.type, 'x-upsert': 'false', apikey: SITE.supabaseKey }, body: EXTRA.file });
+        if (!up.ok) throw new Error(MSG.ricetta);
+        EXTRA.path = ud.path; btn.textContent = 'Apertura del pagamento…';
+      }
       const r = await fetch(SITE.checkoutApi, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', apikey: SITE.supabaseKey },
         body: JSON.stringify({ action: 'checkout', items: Cart.read().map(({ id, v, qty }) => ({ id, v, qty })), back: location.href.split(/[?#]/)[0], promemoria: !!($('#co-promemoria') || {}).checked,
+          sconto: EXTRA.sconto ? EXTRA.sconto.codice : undefined, rif: EXTRA.rif || undefined,
+          ricetta: EXTRA.path ? { path: EXTRA.path, nome: EXTRA.file && EXTRA.file.name } : undefined, ricetta_ok: EXTRA.path ? EXTRA.ricettaOk : undefined,
           consenso: { contratto_id: d0.contratto && d0.contratto.id, privacy_id: d0.privacy && d0.privacy.id, caselle: Object.fromEntries((d0.caselle || []).map((c) => [c.key, !!CONS[c.key]])) } }),
       });
       const d = await r.json().catch(() => ({}));
       if (r.ok && d.url && /^https:\/\/checkout\.stripe\.com\//.test(d.url)) { location.href = d.url; return; }
+      if (d.error === 'sconto') { EXTRA.sconto = null; renderCheckout(); }
+      if (d.error === 'ricetta') EXTRA.path = '';
       if (d.error === 'contratto_cambiato') { (d0.caselle || []).forEach((c) => { delete CONS[c.key]; }); TERMS.rent = null; loadTerms(Cart.items().some((l) => l.product.rent)); }
       throw new Error(MSG[d.error] || '');
     } catch (e) {
@@ -327,9 +347,22 @@
         <h2 class="h3">3 · Paga in modo sicuro</h2>
         <div class="total" style="font-size:16px;font-weight:600"><span>Prodotti</span><span>${fmt(Cart.total())}</span></div>
         ${shipLines(items).length ? shipLines(items).map((t) => `<div class="total" style="font-size:15px;font-weight:600"><span>${esc(t.label)}</span><span>${fmt(t.price)}</span></div>`).join('') : '<div class="total" style="font-size:16px;font-weight:600"><span>Spedizione</span><span>—</span></div>'}
-        <div class="total"><span>Totale</span><span>${fmt(Cart.total() + shipCost(items))}</span></div>
+        ${EXTRA.sconto ? `<div class="total" style="font-size:15px;font-weight:600;color:#067647"><span>${esc(EXTRA.sconto.descrizione)} (${esc(EXTRA.sconto.codice)})</span><span>−${fmt(scontoDi(Cart.total() + shipCost(items)))}</span></div>` : ''}
+        <div class="total"><span>Totale</span><span>${fmt(Cart.total() + shipCost(items) - scontoDi(Cart.total() + shipCost(items)))}</span></div>
         <p class="small muted">Prezzi IVA inclusa. Indirizzo e dati per la fattura (anche codice fiscale o partita IVA) si inseriscono nella pagina di pagamento.</p>
         ${rent ? `<p class="note small" style="margin:0 0 12px">Il noleggio (${esc(items.find((l) => l.product.rent).variant.label)}) <b>si rinnova automaticamente</b> allo stesso prezzo alla fine del periodo, finché non restituisci i dispositivi: per chiuderlo contatta Equistasi prima della data di rinnovo.</p>` : ''}
+        <div class="co-extra">
+          <label for="co-sconto">Codice sconto</label>
+          ${EXTRA.sconto ? `<p class="co-ok">✓ <b>${esc(EXTRA.sconto.codice)}</b> · ${esc(EXTRA.sconto.descrizione)}${rent ? ' sul primo pagamento' : ''} <button type="button" class="linkbtn" id="co-sconto-x">Togli</button></p>`
+            : `<form class="co-row" id="co-sconto-f"><input id="co-sconto" autocomplete="off" autocapitalize="characters" maxlength="40" placeholder="Es. BENVENUTO10" /><button class="btn" type="submit">Applica</button></form>`}
+          <p class="small" id="co-sconto-msg" role="status" hidden></p>
+          <label for="co-rif">Codice di riferimento <span class="muted">(facoltativo)</span></label>
+          <input id="co-rif" class="co-in" maxlength="60" autocomplete="off" value="${esc(EXTRA.rif)}" placeholder="Es. il codice del tuo medico, fisioterapista o product specialist" />
+          <label for="co-ricetta">Hai una prescrizione? Caricala <span class="muted">(facoltativo)</span></label>
+          ${EXTRA.file ? `<p class="co-ok">📎 ${esc(EXTRA.file.name)} <button type="button" class="linkbtn" id="co-ricetta-x">Rimuovi</button></p>
+            <label class="check"><input type="checkbox" id="co-ricetta-ok"${EXTRA.ricettaOk ? ' checked' : ''} /> <span>Acconsento al trattamento dei dati sulla salute contenuti nella prescrizione, solo per la gestione di questo ordine.</span></label>`
+            : `<input type="file" id="co-ricetta" class="co-in" accept="application/pdf,image/jpeg,image/png,image/heic,image/heif,image/webp" /><p class="small muted" style="margin:4px 0 0">PDF o foto, massimo 10 MB. La vede solo l’ufficio Equistasi.</p>`}
+        </div>
         <div id="co-terms">${termsHtml(rent)}</div>
         <label class="check"><input type="checkbox" id="co-promemoria" /> <span>Facoltativo: se non completo il pagamento, mandatemi una email per ricordarmelo.</span></label>
         <label class="check"><input type="checkbox" id="co-ok" /> <span>Ho letto che Equistasi® è un dispositivo medico da usare secondo le istruzioni d’uso e che in caso di dubbi mi rivolgo al medico o al farmacista.</span></label>
@@ -342,7 +375,30 @@
     loadTerms(rent);
     const ok = $('#co-ok'); const pay = $('#co-pay');
     const blocked = () => TERMS.rent !== rent || TERMS.loading || (rent && TERMS.data && !TERMS.data.noleggio_possibile);
-    const missing = () => [ok].concat($$('[data-cons]', box)).find((c) => !c.checked);
+    const missing = () => [ok].concat($$('[data-cons]', box), $$('#co-ricetta-ok', box)).find((c) => !c.checked);
+    const scF = $('#co-sconto-f'), scMsg = $('#co-sconto-msg');
+    if (scF) scF.addEventListener('submit', async (e) => {
+      e.preventDefault(); const code = $('#co-sconto').value.trim(); if (!code) return;
+      const b = scF.querySelector('button'); b.disabled = true; scMsg.hidden = true;
+      try {
+        const r = await api({ action: 'sconto', codice: code }); const d = await r.json().catch(() => ({}));
+        if (r.ok && d.codice) {
+          if (d.minimo && (Cart.total() + shipCost(items)) * 100 < d.minimo) { scMsg.textContent = `Questo codice vale per ordini da almeno ${fmt(d.minimo / 100)}.`; scMsg.hidden = false; }
+          else { EXTRA.sconto = d; renderCheckout(); return; }
+        } else { scMsg.textContent = 'Codice non valido o scaduto.'; scMsg.hidden = false; }
+      } catch (err) { scMsg.textContent = 'Non riusciamo a controllare il codice: riprova.'; scMsg.hidden = false; }
+      b.disabled = false;
+    });
+    if ($('#co-sconto-x')) $('#co-sconto-x').onclick = () => { EXTRA.sconto = null; renderCheckout(); };
+    $('#co-rif').addEventListener('input', (e) => { EXTRA.rif = e.target.value.trim(); });
+    if ($('#co-ricetta')) $('#co-ricetta').addEventListener('change', (e) => {
+      const f = e.target.files && e.target.files[0]; if (!f) return;
+      if (!RICETTA_TIPI.includes(f.type)) { toast('La prescrizione deve essere un PDF o una foto'); e.target.value = ''; return; }
+      if (f.size > 10 * 1024 * 1024) { toast('Il file supera 10 MB'); e.target.value = ''; return; }
+      EXTRA.file = f; EXTRA.path = ''; EXTRA.ricettaOk = false; renderCheckout();
+    });
+    if ($('#co-ricetta-x')) $('#co-ricetta-x').onclick = () => { EXTRA.file = null; EXTRA.path = ''; EXTRA.ricettaOk = false; renderCheckout(); };
+    if ($('#co-ricetta-ok')) $('#co-ricetta-ok').addEventListener('change', (e) => { EXTRA.ricettaOk = e.target.checked; sync(); });
     const sync = () => { const off = !!missing() || blocked(); pay.style.opacity = off ? 0.5 : 1; pay.setAttribute('aria-disabled', String(off)); };
     $$('[data-cons]', box).forEach((c) => c.addEventListener('change', () => { CONS[c.dataset.cons] = c.checked; sync(); }));
     ok.checked = !!CONS._ok; ok.addEventListener('change', () => { CONS._ok = ok.checked; sync(); }); sync();
