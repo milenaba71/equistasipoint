@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /backup/
+
+Sitemap: https://app.equistasi.com/sito/sitemap.xml

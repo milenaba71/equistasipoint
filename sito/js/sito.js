@@ -1,21 +1,20 @@
-/* Sito Equistasi — carrello, schede prodotto, quiz «Trova il tuo Equistasi», checkout. */
+/* Sito Equistasi — carrello, schede prodotto, test «Trova il tuo Equistasi», riepilogo e pagamento. */
 (function () {
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const KEY = 'eq-cart';
-  const fmt = (n) => new Intl.NumberFormat('it-IT', { style: 'currency', currency: SITE.currency }).format(n);
-  const priceHtml = (p) => (p.price == null ? '<span class="price"><small>Prezzo nello shop</small></span>' : `<span class="price">${fmt(p.price)}</span>`);
+  const KEY = 'eq-cart-v2';
+  const fmt = (n) => new Intl.NumberFormat('it-IT', { style: 'currency', currency: SITE.currency, useGrouping: 'always' }).format(n);
 
-  /* ───── Carrello (memoria del browser) ───── */
+  /* ───── Carrello (memoria del browser): righe { id, v, qty } ───── */
   const Cart = {
-    read() { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } },
-    write(c) { localStorage.setItem(KEY, JSON.stringify(c)); paint(); },
-    add(id, qty = 1) { const c = Cart.read(); const l = c.find((x) => x.id === id); if (l) l.qty += qty; else c.push({ id, qty }); Cart.write(c); },
-    set(id, qty) { let c = Cart.read(); c = qty > 0 ? c.map((x) => (x.id === id ? { id, qty } : x)) : c.filter((x) => x.id !== id); Cart.write(c); },
-    items() { return Cart.read().map((l) => ({ ...l, product: PRODUCT(l.id) })).filter((l) => l.product); },
+    read() { try { return JSON.parse(localStorage.getItem(KEY)) || Cart.mem || []; } catch (e) { return Cart.mem || []; } },
+    write(c) { try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) { Cart.mem = c; } paint(); },
+    add(id, v, qty = 1) { const c = Cart.read(); const l = c.find((x) => x.id === id && x.v === v); if (l) l.qty += qty; else c.push({ id, v, qty }); Cart.write(c); },
+    set(id, v, qty) { let c = Cart.read(); c = qty > 0 ? c.map((x) => (x.id === id && x.v === v ? { id, v, qty } : x)) : c.filter((x) => !(x.id === id && x.v === v)); Cart.write(c); },
+    items() { return Cart.read().map((l) => { const product = PRODUCT(l.id); return product ? { ...l, product, variant: VARIANT(product, l.v) } : null; }).filter(Boolean); },
     count() { return Cart.read().reduce((a, l) => a + l.qty, 0); },
-    total() { const it = Cart.items(); if (it.some((l) => l.product.price == null)) return null; return it.reduce((a, l) => a + l.qty * l.product.price, 0); },
+    total() { return Cart.items().reduce((a, l) => a + l.qty * l.variant.price, 0); },
   };
   window.EqCart = Cart;
 
@@ -23,7 +22,7 @@
   function mountDrawer() {
     document.body.insertAdjacentHTML('beforeend', `
       <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-t" aria-hidden="true">
-        <div class="drawer-head"><h3 id="drawer-t">Il tuo carrello</h3><button class="x-btn" data-close aria-label="Chiudi">×</button></div>
+        <div class="drawer-head"><h2 class="h3" id="drawer-t">Il tuo carrello</h2><button class="x-btn" data-close aria-label="Chiudi">×</button></div>
         <div class="drawer-body" id="drawer-body"></div>
         <div class="drawer-foot" id="drawer-foot"></div>
       </aside>
@@ -35,22 +34,22 @@
   function openDrawer() { const d = $('#drawer'); d.classList.add('open'); d.setAttribute('aria-hidden', 'false'); $('.drawer-bg').classList.add('open'); $('[data-close]', d).focus(); }
   function closeDrawer() { const d = $('#drawer'); if (!d) return; d.classList.remove('open'); d.setAttribute('aria-hidden', 'true'); $('.drawer-bg').classList.remove('open'); }
 
-  function lineHtml(l, small) {
-    const p = l.product;
+  function lineHtml(l) {
+    const p = l.product; const v = l.variant; const one = p.variants.length === 1;
     return `<div class="line">
-      <img src="${esc(p.img)}" alt="" />
-      <div><b>${esc(p.name)}</b>${p.price != null ? `<span class="small muted">${fmt(p.price)} cad.</span>` : ''}
+      <img src="${esc(p.img)}" alt="" width="64" height="64" />
+      <div><b>${esc(p.name)}</b><span class="small muted">${one ? '' : esc(v.label) + ' · '}${fmt(v.price)}</span>
         <div style="display:flex;align-items:center;gap:10px;margin-top:6px">
-          <span class="qty"><button data-q="${p.id}" data-d="-1" aria-label="Diminuisci">−</button><span>${l.qty}</span><button data-q="${p.id}" data-d="1" aria-label="Aumenta">+</button></span>
-          <button class="rm" data-rm="${p.id}">Rimuovi</button>
+          <span class="qty"><button data-q="${p.id}" data-v="${v.key}" data-d="-1" aria-label="Diminuisci">−</button><span>${l.qty}</span><button data-q="${p.id}" data-v="${v.key}" data-d="1" aria-label="Aumenta">+</button></span>
+          <button class="rm" data-rm="${p.id}" data-v="${v.key}">Rimuovi</button>
         </div>
       </div>
-      <b>${p.price != null ? fmt(p.price * l.qty) : ''}</b>
+      <b>${fmt(v.price * l.qty)}</b>
     </div>`;
   }
   function bindLines(root) {
-    $$('[data-q]', root).forEach((b) => b.addEventListener('click', () => { const l = Cart.read().find((x) => x.id === b.dataset.q); Cart.set(b.dataset.q, (l ? l.qty : 0) + Number(b.dataset.d)); }));
-    $$('[data-rm]', root).forEach((b) => b.addEventListener('click', () => Cart.set(b.dataset.rm, 0)));
+    $$('[data-q]', root).forEach((b) => b.addEventListener('click', () => { const l = Cart.read().find((x) => x.id === b.dataset.q && x.v === b.dataset.v); Cart.set(b.dataset.q, b.dataset.v, (l ? l.qty : 0) + Number(b.dataset.d)); }));
+    $$('[data-rm]', root).forEach((b) => b.addEventListener('click', () => Cart.set(b.dataset.rm, b.dataset.v, 0)));
   }
 
   function paint() {
@@ -59,63 +58,80 @@
     const body = $('#drawer-body'); const foot = $('#drawer-foot');
     if (body) {
       const items = Cart.items();
-      body.innerHTML = items.length ? items.map((l) => lineHtml(l)).join('') : `<div class="empty"><div style="font-size:40px">🛒</div><p>Il carrello è vuoto.</p><a class="btn dark" href="prodotti.html">Scopri i prodotti</a></div>`;
+      body.innerHTML = items.length ? items.map(lineHtml).join('') : `<div class="empty"><div style="font-size:40px">🛒</div><p>Il carrello è vuoto.</p><a class="btn dark" href="prodotti.html">Scopri i prodotti</a></div>`;
       bindLines(body);
-      const t = Cart.total();
-      foot.innerHTML = items.length ? `${t != null ? `<div class="total"><span>Totale</span><span>${fmt(t)}</span></div>` : ''}
+      foot.innerHTML = items.length ? `<div class="total"><span>Totale prodotti</span><span>${fmt(Cart.total())}</span></div>
         <a class="btn primary block" href="carrello.html">Vai al riepilogo e paga</a>
-        <p class="small muted" style="text-align:center;margin:10px 0 0">Spedizione e pagamento sicuro sullo shop ufficiale Equistasi.</p>` : '';
+        <p class="small muted" style="text-align:center;margin:10px 0 0">Spedizione calcolata nello shop ufficiale Equistasi.</p>` : '';
     }
     renderCheckout();
   }
 
-  function toast(msg) { const t = $('#toast'); t.innerHTML = msg; t.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), 2400); }
+  function toast(msg) { const t = $('#toast'); t.innerHTML = msg; t.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), 2600); }
 
-  /* ───── Schede prodotto ───── */
-  function productCard(p, reco) {
-    return `<article class="card product" id="p-${p.id}">
-      ${reco ? '<span class="badge-reco">Consigliato per te</span>' : ''}
-      <div class="pic"><img src="${esc(p.img)}" alt="${esc(p.name)}" loading="lazy" /></div>
+  /* ───── Schede prodotto (con scelta della variante) ───── */
+  function productCard(p, reco, recoKey) {
+    const v = VARIANT(p, recoKey);
+    const sel = p.variants.length > 1 ? `<div class="variant" role="group" aria-label="${esc(p.pick || 'Variante')}">${p.variants.map((x) => `<button type="button" data-pv="${x.key}" aria-pressed="${x.key === v.key}">${esc(x.label)}</button>`).join('')}</div>` : '';
+    return `<article class="card product" id="p-${p.id}" data-pid="${p.id}" data-key="${v.key}">
+      ${reco ? '<span class="badge-reco">Consigliato per te</span>' : p.badge ? `<span class="badge-reco">${esc(p.badge)}</span>` : ''}
+      <div class="pic"><img src="${esc(p.img)}" alt="${esc(p.name)}" loading="lazy" width="600" height="450" /></div>
       <div class="body">
         <h3>${esc(p.name)}</h3>
         <p class="muted">${esc(p.short)}</p>
-        <ul>${p.bullets.map((b) => `<li>${esc(b)}</li>`).join('')}</ul>
-        <div class="buy">${priceHtml(p)}<button class="btn primary" data-add="${p.id}" style="margin-left:auto">Aggiungi al carrello</button></div>
+        ${p.bullets.length ? `<ul>${p.bullets.map((b) => `<li>${esc(b)}</li>`).join('')}</ul>` : ''}
+        ${sel}
+        <div class="buy"><span class="price" data-price>${fmt(v.price)}</span><button class="btn primary" data-add style="margin-left:auto">Aggiungi al carrello</button></div>
+        <a class="small" data-shoplink href="${esc(SHOP_URL(v))}" target="_blank" rel="noopener" style="margin-top:10px">Scheda nello shop ↗</a>
       </div>
     </article>`;
   }
   function renderProducts() {
-    $$('[data-products]').forEach((box) => {
+    const qs = new URLSearchParams(location.search);
+    const reco = qs.get('consigliato'); const recoKey = qs.get('v');
+    $$('[data-products], [data-group]').forEach((box) => {
       const only = box.dataset.products ? box.dataset.products.split(',') : null;
-      const reco = new URLSearchParams(location.search).get('consigliato');
-      let list = PRODUCTS.filter((p) => !only || only.includes(p.id));
+      const group = box.dataset.group;
+      let list = PRODUCTS.filter((p) => (!only || only.includes(p.id)) && (!group || p.group === group));
+      if (only) list.sort((a, b) => only.indexOf(a.id) - only.indexOf(b.id));
       if (reco) list = list.slice().sort((a, b) => (b.id === reco) - (a.id === reco));
-      box.innerHTML = list.map((p) => productCard(p, p.id === reco)).join('');
+      box.innerHTML = list.map((p) => productCard(p, p.id === reco, p.id === reco ? recoKey : null)).join('');
     });
   }
   document.addEventListener('click', (e) => {
+    const pv = e.target.closest('[data-pv]');
+    if (pv) {
+      const card = pv.closest('[data-pid]'); const p = PRODUCT(card.dataset.pid); const v = VARIANT(p, pv.dataset.pv);
+      card.dataset.key = v.key;
+      $$('[data-pv]', card).forEach((b) => b.setAttribute('aria-pressed', String(b === pv)));
+      $('[data-price]', card).textContent = fmt(v.price);
+      $('[data-shoplink]', card).href = SHOP_URL(v);
+      return;
+    }
     const b = e.target.closest('[data-add]'); if (!b) return;
-    Cart.add(b.dataset.add, 1);
-    toast(`<b>✓</b> ${esc(PRODUCT(b.dataset.add).name)} aggiunto · <u style="cursor:pointer" id="toast-open">Vedi carrello</u>`);
+    const card = b.closest('[data-pid]'); const p = PRODUCT(card.dataset.pid); const v = VARIANT(p, card.dataset.key);
+    Cart.add(p.id, v.key, 1);
+    toast(`<b>✓</b> ${esc(p.name)}${p.variants.length > 1 ? ' · ' + esc(v.label) : ''} aggiunto · <u style="cursor:pointer" id="toast-open">Vedi carrello</u>`);
     const o = $('#toast-open'); if (o) o.addEventListener('click', openDrawer);
   });
 
-  /* ───── Quiz «Trova il tuo Equistasi» ───── */
+  /* ───── Test «Trova il tuo Equistasi» ───── */
   const QUIZ = [
-    { k: 'per', q: 'Per chi cerchi Equistasi?', o: [['me', '🙋', 'Per me'], ['fam', '🤝', 'Per un familiare'], ['pro', '🩺', 'Sono un professionista sanitario']] },
-    { k: 'need', q: 'Qual è l’esigenza principale?', o: [['dolore', '💢', 'Dolore muscolare o articolare'], ['neuro', '🧠', 'Equilibrio e cammino (Parkinson, sclerosi multipla, atassie…)'], ['sport', '🏃', 'Sport e performance']] },
-    { k: 'zone', q: 'Quante zone vuoi trattare?', o: [['one', '①', 'Una zona alla volta'], ['many', '③', 'Più zone insieme']] },
-    { k: 'skin', q: 'Preferisci…', o: [['silicone', '♻️', 'Un dispositivo riutilizzabile'], ['gel', '🧴', 'Custodie usa e getta, per pelle delicata']] },
+    { k: 'per', q: 'Per chi cerchi Equistasi®?', o: [['me', '🙋', 'Per me'], ['fam', '🤝', 'Per un familiare'], ['pro', '🩺', 'Sono un professionista sanitario']] },
+    { k: 'need', q: 'Qual è l’esigenza principale?', o: [['neuro', '🧠', 'Equilibrio e cammino (Parkinson, sclerosi multipla, atassie)'], ['dolore', '💢', 'Dolore muscolare o articolare'], ['sport', '🏃', 'Sport e performance']] },
+    { k: 'mode', q: 'Vuoi prima provarlo o acquistarlo?', o: [['rent', '🗓️', 'Provarlo: noleggio di 4 dispositivi'], ['buy', '🛍️', 'Acquistarlo']] },
+    { k: 'model', q: 'Quale dispositivo preferisci?', when: (a) => a.mode === 'buy', o: [['silicon', '♾️', 'Silicon: dura nel tempo, resiste all’acqua'], ['progel', '🪶', 'Pro_Gel: più accessibile, morbido']] },
   ];
   function quiz() {
     const box = $('#quiz'); if (!box) return;
     const ans = {}; let i = 0;
+    const steps = () => QUIZ.filter((s) => !s.when || s.when(ans));
     const draw = () => {
       if (ans.per === 'pro') { location.href = 'professionisti.html'; return; }
-      if (i >= QUIZ.length) return result();
-      const s = QUIZ[i];
-      box.innerHTML = `<div class="quiz-progress" aria-hidden="true"><i style="width:${(i / QUIZ.length) * 100}%"></i></div>
-        <p class="small muted" style="margin:0 0 6px">Domanda ${i + 1} di ${QUIZ.length}</p>
+      const st = steps(); if (i >= st.length) return result();
+      const s = st[i];
+      box.innerHTML = `<div class="quiz-progress" aria-hidden="true"><i style="width:${(i / st.length) * 100}%"></i></div>
+        <p class="small muted" style="margin:0 0 6px">Domanda ${i + 1} di ${st.length}</p>
         <div class="quiz-q" id="qq">${s.q}</div>
         <div class="opts" role="group" aria-labelledby="qq">${s.o.map(([v, e, t]) => `<button class="opt" data-v="${v}" aria-pressed="${ans[s.k] === v}"><span class="e">${e}</span>${t}</button>`).join('')}</div>
         <div class="quiz-nav">${i ? '<button class="btn" id="q-back">← Indietro</button>' : '<span></span>'}<span class="small muted" style="align-self:center">Bastano 20 secondi</span></div>`;
@@ -123,33 +139,36 @@
       const bk = $('#q-back', box); if (bk) bk.addEventListener('click', () => { i--; draw(); });
     };
     const result = () => {
-      let id = ans.skin === 'gel' ? 'gel' : 'silicone';
-      if (ans.need === 'sport') id = 'elvy';
-      else if (ans.zone === 'many' || ans.need === 'neuro') id = 'kit';
-      const p = PRODUCT(id);
+      let id = 'noleggio'; let key = '30';
+      if (ans.mode === 'buy') { id = ans.model === 'progel' ? 'progel' : 'silicon'; key = '3'; }
+      if (ans.mode === 'buy' && ans.need === 'sport' && ans.model !== 'progel') id = 'silicon';
+      const p = PRODUCT(id); const v = VARIANT(p, key);
       const why = {
-        dolore: 'Nell’app Equistasi Point tocchi dove senti dolore e vedi esattamente dove applicare il dispositivo (la X sul trigger point).',
-        neuro: 'Nell’app trovi i protocolli e i video dedicati al profilo «patologia neurologica», da seguire insieme al tuo medico o fisioterapista.',
-        sport: 'Con l’app Elvy misuri equilibrio, salti e corsa prima e dopo, e vedi i tuoi progressi a 15 e 30 giorni.',
+        dolore: 'Nell’app Equistasi Point tocchi dove senti dolore e vedi esattamente dove applicare il dispositivo.',
+        neuro: 'Nell’app trovi protocolli e video dedicati alle patologie neurologiche, da seguire con il tuo medico o fisioterapista.',
+        sport: 'Con l’app Elvy misuri equilibrio, salti e corsa prima e dopo, e vedi i progressi a 15 e 30 giorni.',
       }[ans.need];
+      const extra = id === 'progel' ? ['taschine', 'cerotti'] : id === 'noleggio' ? ['equicare', 'ritiro'] : ['cerotti', 'custodia-pelle'];
       box.innerHTML = `<div class="quiz-progress"><i style="width:100%"></i></div>
-        <div class="reco">
-          <img src="${esc(p.img)}" alt="${esc(p.name)}" />
+        <div class="reco" data-pid="${p.id}" data-key="${v.key}">
+          <img src="${esc(p.img)}" alt="${esc(p.name)}" width="220" height="220" />
           <div>
             <span class="eyebrow">Il nostro consiglio</span>
-            <h3 style="font-size:26px">${esc(p.name)}</h3>
+            <h3 style="font-size:26px">${esc(p.name)} · ${esc(v.label)}</h3>
             <p class="muted">${esc(p.short)}</p>
-            <ul>${p.bullets.map((b) => `<li>${esc(b)}</li>`).join('')}<li>${esc(why)}</li></ul>
-            <div class="buy">${priceHtml(p)}
-              <button class="btn primary" data-add="${p.id}">Aggiungi al carrello</button>
-              <a class="btn" href="prodotti.html?consigliato=${p.id}">Confronta i prodotti</a>
+            <ul>${p.bullets.map((b) => `<li>${esc(b)}</li>`).join('')}<li>${esc(why)}</li>
+              ${id !== 'noleggio' ? '<li>Lo shop consiglia di usare almeno 3 dispositivi contemporaneamente, con un protocollo personalizzato.</li>' : ''}</ul>
+            <div class="buy"><span class="price" data-price>${fmt(v.price)}</span>
+              <button class="btn primary" data-add>Aggiungi al carrello</button>
+              <a class="btn" href="prodotti.html?consigliato=${p.id}&v=${v.key}">Confronta</a>
             </div>
+            <p class="small muted" style="margin:14px 0 6px">Spesso aggiunti insieme:</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">${extra.map((x) => { const e = PRODUCT(x); const ev = VARIANT(e); return `<span data-pid="${e.id}" data-key="${ev.key}"><button class="btn" data-add style="padding:9px 14px;font-size:14px">+ ${esc(e.name)} · ${fmt(ev.price)}</button></span>`; }).join('')}</div>
             <p class="small" style="margin:14px 0 0"><a href="#" id="q-restart">Rifai il test</a></p>
           </div>
         </div>`;
       $('#q-restart', box).addEventListener('click', (e) => { e.preventDefault(); i = 0; Object.keys(ans).forEach((k) => delete ans[k]); draw(); });
     };
-    /* I riquadri «Per chi è» della home rispondono già alle prime due domande */
     $$('[data-pick]').forEach((a) => a.addEventListener('click', () => { ans.per = 'me'; ans.need = a.dataset.pick; i = 2; draw(); }));
     draw();
   }
@@ -159,38 +178,39 @@
     const box = $('#checkout'); if (!box) return;
     const items = Cart.items();
     if (!items.length) {
-      box.innerHTML = `<div class="card empty"><div style="font-size:48px">🛒</div><h3>Il carrello è vuoto</h3><p>Fai il test per trovare il dispositivo giusto per te, oppure guarda tutti i prodotti.</p>
+      box.innerHTML = `<div class="card empty"><div style="font-size:48px">🛒</div><h2 class="h3">Il carrello è vuoto</h2><p>Fai il test per trovare la soluzione giusta per te, oppure guarda tutti i prodotti.</p>
         <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><a class="btn primary" href="index.html#trova">Trova il tuo Equistasi</a><a class="btn" href="prodotti.html">Tutti i prodotti</a></div></div>`;
       return;
     }
-    const t = Cart.total();
+    const rent = items.some((l) => l.product.id === 'noleggio');
     box.innerHTML = `<div class="co-grid">
       <div class="card">
-        <h3>1 · Controlla il tuo ordine</h3>
-        <div id="co-lines">${items.map((l) => lineHtml(l)).join('')}</div>
-        <h3 style="margin-top:28px">2 · Dopo l’acquisto</h3>
+        <h2 class="h3">1 · Controlla il tuo ordine</h2>
+        <div>${items.map(lineHtml).join('')}</div>
+        <h2 class="h3" style="margin-top:28px">2 · Dopo l’acquisto</h2>
         <ol class="muted" style="padding-left:20px;margin:0">
-          <li>Ricevi il dispositivo a casa con il cerotto applicatore in omaggio.</li>
+          <li>Ricevi i dispositivi a casa${rent ? ' (con 10 cerotti impermeabili in omaggio)' : ''}.</li>
           <li>Apri <a href="${SITE.appUrl}" target="_blank" rel="noopener">l’app Equistasi Point</a> e inserisci il numero di serie del dispositivo.</li>
-          <li>Scegli il tuo profilo e segui la mappa: l’app ti mostra dove applicarlo e per quanto tempo.</li>
+          <li>Scegli il tuo profilo e segui la mappa: l’app ti mostra dove applicarlo e per quanto tempo. Per un protocollo personalizzato rivolgiti al tuo medico o fisioterapista, o a un product specialist Equistasi (${SITE.phone}).</li>
+          ${rent ? '<li>A fine periodo restituisci i dispositivi prima della data di rinnovo.</li>' : ''}
         </ol>
       </div>
       <aside class="card summary">
-        <h3>3 · Paga in modo sicuro</h3>
-        ${t != null ? `<div class="total"><span>Totale prodotti</span><span>${fmt(t)}</span></div><p class="small muted">Spese di spedizione calcolate nello shop.</p>` : `<p class="small muted">Prezzi, spedizione e totale definitivi sono indicati nello shop ufficiale prima del pagamento.</p>`}
-        <label class="check"><input type="checkbox" id="co-ok" /> <span>Ho letto che Equistasi è un dispositivo da usare secondo le istruzioni d’uso e che in caso di dubbi mi rivolgo al medico o al farmacista.</span></label>
-        <a class="btn primary block" id="co-pay" href="${esc(SITE.checkoutUrl(items))}" target="_blank" rel="noopener" aria-disabled="true">Paga in modo sicuro →</a>
-        <ul class="trust"><li>Pagamento protetto sullo shop ufficiale Equistasi</li><li>App Equistasi Point inclusa con il numero di serie</li><li>Assistenza dal team Equistasi</li></ul>
+        <h2 class="h3">3 · Paga in modo sicuro</h2>
+        <div class="total"><span>Totale prodotti</span><span>${fmt(Cart.total())}</span></div>
+        <p class="small muted">IVA e spese di spedizione sono indicate nello shop prima del pagamento.</p>
+        <label class="check"><input type="checkbox" id="co-ok" /> <span>Ho letto che Equistasi® è un dispositivo medico da usare secondo le istruzioni d’uso e che in caso di dubbi mi rivolgo al medico o al farmacista.</span></label>
+        <a class="btn primary block" id="co-pay" href="${esc(SITE.checkoutUrl(items))}" rel="noopener">Paga in modo sicuro →</a>
+        <ul class="trust"><li>Checkout protetto dello shop ufficiale Equistasi</li><li>Il carrello si apre già pieno: inserisci solo i dati di spedizione</li><li>Assistenza: ${SITE.phone} · ${SITE.contactEmail}</li></ul>
       </aside>
     </div>`;
     bindLines(box);
     const ok = $('#co-ok'); const pay = $('#co-pay');
-    const sync = () => { pay.style.opacity = ok.checked ? 1 : .5; pay.setAttribute('aria-disabled', String(!ok.checked)); };
+    const sync = () => { pay.style.opacity = ok.checked ? 1 : 0.5; pay.setAttribute('aria-disabled', String(!ok.checked)); };
     ok.addEventListener('change', sync); sync();
     pay.addEventListener('click', (e) => { if (!ok.checked) { e.preventDefault(); ok.focus(); toast('Conferma la casella prima di procedere'); } });
   }
 
-  /* ───── Menu mobile ───── */
   function menu() {
     const b = $('.menu-btn'); const n = $('.nav'); if (!b || !n) return;
     b.addEventListener('click', () => { const o = n.classList.toggle('open'); b.setAttribute('aria-expanded', String(o)); });

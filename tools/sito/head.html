@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>{{TITLE}}</title>
+  <meta name="description" content="{{DESC}}" />
+  <meta name="robots" content="index,follow,max-image-preview:large" />
+  <link rel="canonical" href="{{URL}}" />
+  <meta name="theme-color" content="#29235C" />
+  <link rel="icon" href="../img/icon-192.png" />
+  <link rel="apple-touch-icon" href="../img/apple-touch-icon.png" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Equistasi" />
+  <meta property="og:locale" content="it_IT" />
+  <meta property="og:url" content="{{URL}}" />
+  <meta property="og:title" content="{{TITLE}}" />
+  <meta property="og:description" content="{{DESC}}" />
+  <meta property="og:image" content="https://app.equistasi.com/img/og-image.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="{{TITLE}}" />
+  <meta name="twitter:description" content="{{DESC}}" />
+  <meta name="twitter:image" content="https://app.equistasi.com/img/og-image.jpg" />
+  <link rel="preload" as="image" href="{{HEROIMG}}" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700;800&display=swap" />
+  <link rel="stylesheet" href="css/sito.css" />
+  <script type="application/ld+json">{{LD}}</script>
+</head>
+<body>
+  <a class="skip" href="#main">Vai al contenuto</a>
+  <header class="top">
+    <div class="wrap">
+      <a href="index.html" class="brand" aria-label="Equistasi – Home"><img src="../img/logo.png" alt="Equistasi" width="132" height="30" /><span>{{BADGE}}</span></a>
+      <button class="menu-btn" aria-label="Menu" aria-expanded="false" aria-controls="nav"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+      <nav class="nav" id="nav" aria-label="Principale">
+        <a href="index.html#come-funziona"{{N1}}>Come funziona</a>
+        <a href="prodotti.html"{{N2}}>Prodotti</a>
+        <a href="index.html#app">L’app</a>
+        <a href="professionisti.html#pubblicazioni">Studi</a>
+        <a href="index.html#faq">Domande</a>
+        <a href="professionisti.html" class="pro"{{N3}}>Area professionisti</a>
+      </nav>
+      <button class="cart-btn" data-cart-open aria-label="Apri il carrello">
+        <svg viewBox="0 0 24 24" width="22" height="22"><path d="M3 4h2.2l2.1 10.2a1.6 1.6 0 0 0 1.6 1.3h7.9a1.6 1.6 0 0 0 1.6-1.2L20 8H6.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.5" cy="19.5" r="1.5" fill="currentColor"/><circle cx="17" cy="19.5" r="1.5" fill="currentColor"/></svg>
+        <b data-cart-count hidden>0</b>
+      </button>
+    </div>
+  </header>

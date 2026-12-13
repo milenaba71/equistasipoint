@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""Costruisce le pagine del sito Equistasi in /sito/ partendo da head.html, foot.html e pages/*.html.
+
+Uso (dalla cartella principale del repository):
+    python3 tools/sito/build.py
+
+Poi `node tools/sito/prerender.mjs` scrive nell'HTML le schede prodotto e le pubblicazioni
+(già visibili ai motori di ricerca senza JavaScript).
+
+BASE è l'indirizzo pubblico del sito: va cambiato qui se il sito viene spostato su un altro dominio
+(per esempio https://www.equistasi.it/), poi si rilancia il build.
+"""
+import json
+import pathlib
+import re
+import subprocess
+
+BASE = 'https://app.equistasi.com/sito/'
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+SRC = pathlib.Path(__file__).resolve().parent
+OUT = ROOT / 'sito'
+
+ORG = {
+    '@type': 'Organization', '@id': 'https://equistasi.com/#org', 'name': 'Equistasi',
+    'url': 'https://equistasi.com/', 'logo': 'https://app.equistasi.com/img/logo.png',
+    'email': 'info@equistasi.com', 'telephone': '+39 02 95138354',
+    'address': {'@type': 'PostalAddress', 'streetAddress': 'Via C. Porta, 16', 'postalCode': '20064',
+                'addressLocality': 'Gorgonzola', 'addressRegion': 'MI', 'addressCountry': 'IT'},
+    'sameAs': ['https://www.facebook.com/equistasi', 'https://www.instagram.com/equistasi_srl/',
+               'https://www.linkedin.com/company/equistasi/', 'https://shop.equistasi.com/'],
+}
+SITE = {'@type': 'WebSite', '@id': BASE + '#site', 'url': BASE, 'name': 'Equistasi', 'inLanguage': 'it-IT', 'publisher': {'@id': ORG['@id']}}
+
+FAQ = [
+    ('Che cos’è Equistasi®?', 'Equistasi® è un dispositivo medico indossabile di 1×2 cm e 0,17 grammi. Al suo interno un nucleo di nanoparticelle converte le variazioni di temperatura della pelle in una vibrazione meccanica focale che stimola la propriocezione. Non contiene farmaci e non scade.'),
+    ('A cosa serve Equistasi®?', 'È utilizzato nella riabilitazione di condizioni neurologiche come malattia di Parkinson, sclerosi multipla e atassie, nel dolore muscolare e nello sport, per supportare equilibrio, controllo posturale e qualità del movimento. Gli studi pubblicati sono elencati nell’area professionisti.'),
+    ('Come capisco dove applicarlo?', 'Con l’app Equistasi Point indichi dove senti dolore e l’app ti mostra il punto su cui applicare il dispositivo. Per un protocollo personalizzato rivolgiti al medico, al fisioterapista o a un product specialist Equistasi al numero 02 95138354.'),
+    ('Per quanto tempo si tiene?', '2 ore al mattino e 2 ore al pomeriggio, per 5 giorni di seguito, poi 2 giorni di riposo. Toglilo prima se avverti fastidio; se il fastidio non passa, rivolgiti al medico o al farmacista.'),
+    ('Che differenza c’è tra Silicon e Pro_Gel?', 'Silicon ha durata illimitata, è resistente all’acqua e agli urti e la prima calibrazione è gratuita entro un anno. Pro_Gel è più accessibile e morbido, è soggetto a usura, non è resistente all’acqua e si usa con le apposite taschine di protezione.'),
+    ('Posso provarlo prima di acquistarlo?', 'Sì: il noleggio comprende 4 dispositivi modello Silicon e 10 cerotti impermeabili in omaggio, per 10, 30, 41, 60 o 90 giorni. Al termine basta restituire i dispositivi prima della data di rinnovo.'),
+    ('Quanti dispositivi servono?', 'Lo shop consiglia di usare almeno 3 dispositivi contemporaneamente, seguendo un protocollo personalizzato in base alla condizione o agli obiettivi.'),
+    ('Come avviene il pagamento?', 'Scegli i prodotti, controlli il riepilogo e premi «Paga in modo sicuro»: il carrello si apre già pieno nel checkout dello shop ufficiale shop.equistasi.com, dove trovi spedizione e totale definitivo.'),
+]
+
+
+def products():
+    js = (OUT / 'js' / 'catalogo.js').read_text()
+    code = 'const window={};' + js + ';console.log(JSON.stringify(window.PRODUCTS))'
+    return json.loads(subprocess.run(['node', '-e', code], capture_output=True, text=True, check=True).stdout)
+
+
+def pubs():
+    js = (OUT / 'js' / 'pubblicazioni.js').read_text()
+    code = 'const window={};const document={addEventListener(){}};' + js + ';console.log(JSON.stringify(window.EQ_PUBS))'
+    return json.loads(subprocess.run(['node', '-e', code], capture_output=True, text=True, check=True).stdout)
+
+
+def crumbs(name, url):
+    return {'@type': 'BreadcrumbList', 'itemListElement': [
+        {'@type': 'ListItem', 'position': 1, 'name': 'Home', 'item': BASE},
+        {'@type': 'ListItem', 'position': 2, 'name': name, 'item': url}]}
+
+
+def absimg(src):
+    return src if src.startswith('http') else 'https://app.equistasi.com/' + src.replace('../', '')
+
+
+def product_ld(p):
+    offers = [{'@type': 'Offer', 'name': v['label'], 'price': f"{v['price']:.2f}", 'priceCurrency': 'EUR',
+               'availability': 'https://schema.org/InStock',
+               'url': 'https://shop.equistasi.com/products/' + v['handle'], 'seller': {'@id': ORG['@id']}} for v in p['variants']]
+    return {'@type': 'Product', 'name': p['name'], 'description': p['short'], 'image': absimg(p['img']),
+            'brand': {'@type': 'Brand', 'name': 'Equistasi'}, 'sku': str(p['variants'][0]['vid']),
+            'offers': offers[0] if len(offers) == 1 else {'@type': 'AggregateOffer', 'priceCurrency': 'EUR',
+                     'lowPrice': min(o['price'] for o in offers), 'highPrice': max(o['price'] for o in offers),
+                     'offerCount': len(offers), 'offers': offers}}
+
+
+def pub_ld(p):
+    d = {'@type': 'ScholarlyArticle', 'headline': p['t'][:110], 'name': p['t'], 'inLanguage': 'en',
+         'about': 'Equistasi' if p.get('eq') else 'Proprioception'}
+    if p.get('y'):
+        d['datePublished'] = str(p['y'])
+    if p.get('a'):
+        d['author'] = [{'@type': 'Person', 'name': n.strip()} for n in re.split(r',\s*(?=[A-Z][a-z]+ [A-Z]{1,3}\b)', p['a'].rstrip('.').replace(', et al', ''))]
+    if p.get('j'):
+        d['isPartOf'] = {'@type': 'Periodical', 'name': p['j'].split('.')[0]}
+    if p.get('doi'):
+        d['sameAs'] = 'https://doi.org/' + p['doi']
+    elif p.get('url'):
+        d['sameAs'] = p['url']
+    return d
+
+
+def faq_html():
+    return '\n'.join(f'        <details><summary>{q}</summary><div class="a">{a}</div></details>' for q, a in FAQ)
+
+
+def build():
+    prods = products()
+    pp = pubs()
+    head = (SRC / 'head.html').read_text()
+    foot = (SRC / 'foot.html').read_text()
+    pages = [
+        ('index', 'Equistasi® – Dispositivo medico per equilibrio e dolore',
+         'Equistasi® è il dispositivo medico a vibrazione meccanica focale per Parkinson, sclerosi multipla, atassie, dolore e sport. Noleggio e acquisto online.',
+         'Shop', 0, '../img/applicato.jpg', 1.0),
+        ('prodotti', 'Prodotti Equistasi®: noleggio, Silicon, Pro_Gel e accessori',
+         'Noleggia 4 dispositivi Equistasi® da 134 € o acquista Silicon e Pro_Gel, singoli o in kit da 3. Cerotti, taschine, custodie e servizi. Pagamento sicuro.',
+         'Shop', 2, '../img/dispositivo.jpg', 0.9),
+        ('carrello', 'Il tuo ordine – Equistasi®', 'Riepilogo dell’ordine Equistasi® e pagamento sicuro sullo shop ufficiale.',
+         'Shop', 0, '../img/logo.png', None),
+        ('professionisti', 'Equistasi® per professionisti: studi, protocolli, corsi',
+         '17 studi su Equistasi® (Parkinson, sclerosi multipla, atassie, dolore, sport), meccanismo d’azione, protocolli FPF, MSD, MTP, Academy e Noleggio Prof.',
+         'Professionisti', 3, '../img/percorso-fpf.jpg', 0.9),
+    ]
+    sitemap = []
+    for name, title, desc, badge, nav, hero, prio in pages:
+        url = BASE if name == 'index' else BASE + name + '.html'
+        graph = [ORG, SITE, {'@type': 'WebPage', '@id': url, 'url': url, 'name': title, 'description': desc,
+                             'inLanguage': 'it-IT', 'isPartOf': {'@id': SITE['@id']}}]
+        body = (SRC / 'pages' / f'{name}.html').read_text()
+        if name == 'index':
+            graph.append({'@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in FAQ]})
+            graph.append({'@type': 'ItemList', 'name': 'Dispositivi Equistasi', 'itemListElement': [
+                {'@type': 'ListItem', 'position': i + 1, 'item': product_ld(p)} for i, p in enumerate(x for x in prods if x['group'] == 'dispositivi')]})
+            body = body.replace('{{FAQ}}', faq_html())
+        elif name == 'prodotti':
+            graph.append(crumbs('Prodotti', url))
+            graph.append({'@type': 'ItemList', 'name': 'Prodotti Equistasi', 'itemListElement': [
+                {'@type': 'ListItem', 'position': i + 1, 'item': product_ld(p)} for i, p in enumerate(x for x in prods if x['group'] != 'pro')]})
+        elif name == 'professionisti':
+            graph[2]['@type'] = ['WebPage', 'MedicalWebPage']
+            graph[2]['audience'] = {'@type': 'MedicalAudience', 'audienceType': 'Clinician'}
+            graph[2]['about'] = {'@type': 'MedicalTherapy', 'name': 'Stimolazione propriocettiva focale (vibrazione meccanica focale)'}
+            graph.append(crumbs('Area professionisti', url))
+            graph.append({'@type': 'ItemList', 'name': 'Pubblicazioni scientifiche su Equistasi', 'itemListElement': [
+                {'@type': 'ListItem', 'position': i + 1, 'item': pub_ld(p)} for i, p in enumerate(x for x in pp if x['area'] != 'base')]})
+        body = body.replace('{{PUBS}}', '')
+        ld = json.dumps({'@context': 'https://schema.org', '@graph': graph}, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
+        h = head.replace('{{TITLE}}', title).replace('{{DESC}}', desc).replace('{{BADGE}}', badge) \
+                .replace('{{URL}}', url).replace('{{LD}}', ld).replace('{{HEROIMG}}', hero)
+        for k in (1, 2, 3):
+            h = h.replace('{{N%d}}' % k, ' aria-current="page"' if nav == k else '')
+        if name == 'carrello':
+            h = h.replace('content="index,follow,max-image-preview:large"', 'content="noindex,follow"')
+        if name == 'professionisti':
+            h = h.replace('<a href="index.html" class="brand"', '<a href="professionisti.html" class="brand"')
+        extra = '  <script src="js/pubblicazioni.js"></script>\n' if name == 'professionisti' else ''
+        (OUT / f'{name}.html').write_text(h + body + foot.replace('{{EXTRA}}\n', extra))
+        if prio:
+            sitemap.append((url, prio))
+    xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + \
+          ''.join(f'  <url><loc>{u}</loc><changefreq>monthly</changefreq><priority>{p}</priority></url>\n' for u, p in sitemap) + '</urlset>\n'
+    (OUT / 'sitemap.xml').write_text(xml)
+    print('ok:', ', '.join(p[0] for p in pages), '+ sitemap.xml')
+
+
+if __name__ == '__main__':
+    build()

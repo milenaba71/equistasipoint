@@ -11,8 +11,25 @@ Online su `https://app.equistasi.com/sito/` (usa le immagini di `../img` e `../e
 | `carrello.html` | Riepilogo ordine → pagamento sullo shop ufficiale |
 | `professionisti.html` | Area professionisti sanitari: meccanismo d'azione, evidenze cliniche, pubblicazioni filtrabili, protocolli (FPF, MSD, MTP, neuro), Academy, Noleggio Prof. Avviso d'ingresso «Sei un professionista sanitario?» |
 
-## Da completare prima della messa online
-- **Prezzi e link allo shop**: `js/catalogo.js` (`price`, `shopUrl` per prodotto, `checkoutUrl`). Con `price: null` il sito mostra «Prezzo nello shop».
-- **Email di contatto** del Noleggio Prof: `SITE.contactEmail` in `js/catalogo.js`.
-- **Pubblicazioni** segnate `verifica: true` in `js/pubblicazioni.js` (Volpe 2014, Peppe 2019, Leonardi 2017, Spolaor 2021): controllare dati bibliografici e aggiungere DOI. Le altre vengono dai riferimenti già presenti nell'app.
-- Testi di applicazione allineati al foglietto illustrativo ufficiale (come in `js/data.js`).
+## Come si aggiorna
+Header, footer, testi delle pagine, SEO e FAQ stanno in `tools/sito/` (`head.html`, `foot.html`, `pages/*.html`, `build.py`).
+Non modificare a mano `sito/*.html`: si rigenerano con
+```
+python3 tools/sito/build.py && node tools/sito/prerender.mjs
+```
+`prerender.mjs` scrive nell'HTML le schede prodotto e le pubblicazioni, così i motori di ricerca le leggono anche senza JavaScript.
+
+## Catalogo e acquisto
+`js/catalogo.js`: prodotti, prezzi e ID delle varianti dello shop Shopify (shop.equistasi.com, letto il 13.12.2026).
+«Paga in modo sicuro» apre `https://shop.equistasi.com/cart/VARIANTE:QTÀ,…`: il checkout dello shop con il carrello già pieno.
+Se nello shop cambia un prezzo o un prodotto va aggiornato anche qui e rilanciato il build.
+
+## Pubblicazioni
+`js/pubblicazioni.js`, allineato all'elenco ufficiale di equistasi.com/studi.
+
+## SEO
+- `<title>`, description, canonical, Open Graph e Twitter card per pagina; carrello in `noindex`.
+- Dati strutturati JSON-LD: Organization (indirizzo, telefono, social), WebSite, BreadcrumbList, FAQPage (home),
+  Product con Offer e prezzi (home, prodotti), MedicalWebPage + ScholarlyArticle (professionisti).
+- `sito/sitemap.xml` e `/robots.txt` (alla radice del sito app.equistasi.com).
+- Se il sito va su un altro dominio: cambiare `BASE` in `tools/sito/build.py`, rilanciare il build e aggiornare `robots.txt`.
