@@ -67,7 +67,7 @@
       return `<div class="addon" data-aid="${p.id}"><img src="${esc(v.img || p.img)}" alt="" width="48" height="48" loading="lazy" /><div><b>${esc(p.name)}</b>${sel}</div><button type="button" class="btn" data-aadd aria-label="Aggiungi ${esc(p.name)}">+ Aggiungi</button></div>`;
     };
     const acc = PRODUCTS.filter((p) => p.group === 'accessori');
-    const cer = acc.filter((p) => p.id === 'cerotti' || p.id === 'tnt');
+    const cer = acc.filter((p) => ['cerotti', 'tnt', 'tnt-rocchetti'].includes(p.id));
     const gel = items.some((l) => l.product.id === 'progel');
     return `${dev ? `<div class="addons addons-key"><p class="addons-t">🩹 Abbina i cerotti adesivi per applicare i dispositivi</p>
         <p class="small muted" style="margin:0 0 8px">Servono a fissare i dispositivi sulla pelle.${rent ? ' Nel noleggio ne trovi 10 impermeabili in omaggio: aggiungine altri per tutto il periodo.' : ''}</p>${cer.map(row).join('')}</div>` : ''}
