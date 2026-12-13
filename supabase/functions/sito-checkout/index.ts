@@ -18,6 +18,10 @@
 //   {action:"terms", noleggio}                        → {contratto, privacy, caselle}  documenti da accettare e testo delle caselle
 //   checkout con consenso: {..., consenso: {contratto_id, privacy_id, caselle: {contratto, clausole, privacy}}}
 //   {action:"promemoria", order_id}  (login admin)  → {esito}  invia di nuovo l'email del carrello abbandonato
+//   {action:"sconto", codice}                         → {codice, descrizione, percentuale | importo}  controlla un codice sconto
+//   {action:"ricetta_upload", nome, tipo, size}       → {path, url}  link firmato per caricare la prescrizione (bucket privato)
+//   checkout con {..., sconto, rif, ricetta: {path, nome}, ricetta_ok}: codice sconto, codice di riferimento, prescrizione
+//   {action:"sconti_lista" | "sconto_crea" | "sconto_stato"}  (login admin)  codici sconto di Stripe gestiti da /admin/
 // Carrelli abbandonati: la sessione Stripe scade dopo 2 ore; con l'evento checkout.session.expired l'ordine diventa
 // «abbandonato» e, se il cliente ha spuntato nel carrello la casella del promemoria, parte un promemoria con il link per completare l'acquisto.
 // I prezzi NON arrivano dal browser: si ricalcolano da catalogo.ts (generato da sito/js/catalogo.js con tools/sito/build.py).
@@ -140,7 +144,7 @@ export function speseSpedizione(rs: Riga[]): { label: string; cents: number }[] 
 }
 
 // Parametri della sessione Stripe Checkout
-export function sessione(rs: Riga[], back: string, orderId: string, consenso = "", prezzi: Record<string, string> = {}): Record<string, string> {
+export function sessione(rs: Riga[], back: string, orderId: string, consenso = "", prezzi: Record<string, string> = {}, promo = ""): Record<string, string> {
   const rent = rs.find((r) => r.noleggio);
   const ship = rs.some((r) => r.spedire);
   const P: Record<string, string> = {
@@ -155,7 +159,8 @@ export function sessione(rs: Riga[], back: string, orderId: string, consenso = "
     billing_address_collection: "required",
     "phone_number_collection[enabled]": "true",
     "tax_id_collection[enabled]": "true",
-    allow_promotion_codes: "true",
+    // con un codice già inserito nel carrello si applica quello; altrimenti il cliente può inserirlo nella pagina di Stripe
+    ...(promo ? { "discounts[0][promotion_code]": promo } : { allow_promotion_codes: "true" }),
     "custom_fields[0][key]": "codice_fiscale",
     "custom_fields[0][label][type]": "custom",
     "custom_fields[0][label][custom]": "Codice fiscale (per la fattura)",
@@ -269,6 +274,7 @@ export function emailOrdine(o: any, c: any) {
 <h3>Cliente</h3><p>${h(o.name)}<br>${h(o.email)} · ${h(o.phone)}</p>
 <h3>Spedizione</h3><p>${h(o.shipping?.name || "")}<br>${h(indirizzo(o.shipping))}</p>
 <h3>Dati per la fattura</h3><p>${o.company ? "<b>" + h(o.company) + "</b><br>" : ""}${h(o.name)}<br>${h(indirizzo(o.billing))}${o.codice_fiscale ? "<br>Codice fiscale: " + h(o.codice_fiscale) : ""}${tax ? "<br>P. IVA: " + h(tax) : ""}${o.sdi_pec ? "<br>SDI / PEC: " + h(o.sdi_pec) : ""}</p>
+${o.ref_code || o.discount_code || o.prescription_path ? `<h3>Altro</h3><p>${o.ref_code ? "Codice di riferimento: <b>" + h(o.ref_code) + "</b><br>" : ""}${o.discount_code ? "Codice sconto: <b>" + h(o.discount_code) + "</b><br>" : ""}${o.prescription_path ? "Prescrizione caricata: aprila dall’admin (Ordini)" : ""}</p>` : ""}
 ${c ? `<h3>Consensi</h3><p>ID digitale <b>${h(c.code)}</b> · accettato il ${new Date(c.accepted_at).toLocaleString("it-IT", { timeZone: "Europe/Rome" })}<br>
 ${c.contract_title ? `Contratto: <a href="${h(c.contract_url)}">${h(c.contract_title)}</a> v. ${h(c.contract_version)}<br>` : ""}
 ${c.privacy_version ? `Informativa privacy v. ${h(c.privacy_version)}<br>` : ""}IP ${h(c.ip)}</p>` : ""}
@@ -343,6 +349,82 @@ async function promemoria(id: string, manuale: boolean): Promise<string> {
     return "errore";
   }
 }
+// ───────── Codici sconto (promotion code di Stripe) ─────────
+// deno-lint-ignore no-explicit-any
+const couponDi = (p: any) => (p.coupon && typeof p.coupon === "object" ? p.coupon : p.promotion?.coupon && typeof p.promotion.coupon === "object" ? p.promotion.coupon : null);
+// deno-lint-ignore no-explicit-any
+function descriviSconto(c: any) {
+  if (!c) return "";
+  const v = c.percent_off ? `${String(c.percent_off).replace(".", ",")}%` : c.amount_off ? eur(c.amount_off) : "";
+  return v ? `Sconto ${v}` : "Sconto";
+}
+const CODICE_OK = /^[A-Za-z0-9_-]{3,40}$/;
+// codice attivo su Stripe, ancora utilizzabile adesso; null se non esiste o è scaduto
+async function cercaCodice(codice: string) {
+  if (!CODICE_OK.test(codice)) return null;
+  const d = await stripe("promotion_codes?active=true&limit=1&code=" + encodeURIComponent(codice) + "&expand[]=data.coupon&expand[]=data.promotion.coupon")
+    .catch(() => stripe("promotion_codes?active=true&limit=1&code=" + encodeURIComponent(codice) + "&expand[]=data.coupon"));
+  const p = d?.data?.[0];
+  const c = p && couponDi(p);
+  if (!p || !c || c.valid === false) return null;
+  if (p.expires_at && p.expires_at * 1000 < Date.now()) return null;
+  if (p.max_redemptions && p.times_redeemed >= p.max_redemptions) return null;
+  return { id: p.id as string, codice: p.code as string, coupon: c, minimo: p.restrictions?.minimum_amount || 0 };
+}
+async function scontiLista() {
+  const out: unknown[] = [];
+  let after = "";
+  for (let n = 0; n < 5; n++) {
+    const d = await stripe("promotion_codes?limit=100&expand[]=data.coupon" + (after ? "&starting_after=" + after : ""))
+      .catch(() => stripe("promotion_codes?limit=100&expand[]=data.promotion.coupon" + (after ? "&starting_after=" + after : "")));
+    for (const p of d.data) {
+      const c = couponDi(p) || {};
+      out.push({ id: p.id, codice: p.code, attivo: p.active, usi: p.times_redeemed, max: p.max_redemptions, scade: p.expires_at,
+        primo: !!p.restrictions?.first_time_transaction, minimo: p.restrictions?.minimum_amount || 0,
+        percentuale: c.percent_off || null, importo: c.amount_off || null, durata: c.duration || "", referente: p.metadata?.referente || "",
+        creato: p.created, descrizione: descriviSconto(c) });
+    }
+    if (!d.has_more || !d.data.length) break;
+    after = d.data[d.data.length - 1].id;
+  }
+  return { codici: out };
+}
+// deno-lint-ignore no-explicit-any
+async function scontoCrea(b: any) {
+  const codice = String(b.codice || "").trim().toUpperCase();
+  if (!CODICE_OK.test(codice)) return { error: "codice" };
+  const perc = Number(b.percentuale), imp = Math.round(Number(b.importo) * 100);
+  const C: Record<string, string> = { duration: "once", name: codice.slice(0, 40), "metadata[origine]": "sito" };
+  if (perc > 0 && perc <= 100) C.percent_off = String(perc);
+  else if (imp > 0) { C.amount_off = String(imp); C.currency = "eur"; }
+  else return { error: "valore" };
+  const coupon = await stripe("coupons", C);
+  const P: Record<string, string> = { code: codice, "metadata[origine]": "sito" };
+  if (b.referente) P["metadata[referente]"] = String(b.referente).slice(0, 100);
+  if (Number(b.max) > 0) P.max_redemptions = String(Math.floor(Number(b.max)));
+  if (b.scade) { const t = Date.parse(String(b.scade) + "T23:59:59+01:00"); if (t > Date.now()) P.expires_at = String(Math.floor(t / 1000)); }
+  if (b.primo) P["restrictions[first_time_transaction]"] = "true";
+  if (Number(b.minimo) > 0) { P["restrictions[minimum_amount]"] = String(Math.round(Number(b.minimo) * 100)); P["restrictions[minimum_amount_currency]"] = "eur"; }
+  try {
+    await stripe("promotion_codes", { ...P, coupon: coupon.id });
+  } catch (e) {
+    // versioni recenti dell'API di Stripe: il coupon si indica come promotion[coupon]
+    if (!/coupon|promotion/i.test(String(e))) throw e;
+    await stripe("promotion_codes", { ...P, "promotion[type]": "coupon", "promotion[coupon]": coupon.id });
+  }
+  return { ok: true };
+}
+
+// ───────── Prescrizione (bucket privato «prescrizioni») ─────────
+const RICETTA_TIPI: Record<string, string> = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png", "image/heic": "heic", "image/heif": "heif", "image/webp": "webp" };
+const RICETTA_PATH = /^caricate\/\d{4}-\d{2}-\d{2}\/[0-9a-f-]{36}\.(pdf|jpg|png|heic|heif|webp)$/;
+async function ricettaEsiste(path: string) {
+  if (!RICETTA_PATH.test(path)) return false;
+  const i = path.lastIndexOf("/");
+  const { data } = await admin.storage.from("prescrizioni").list(path.slice(0, i), { search: path.slice(i + 1), limit: 1 });
+  return !!data?.some((f) => f.name === path.slice(i + 1));
+}
+
 async function editore(req: Request) {
   const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   const { data: u } = await admin.auth.getUser(token);
@@ -421,6 +503,7 @@ Deno.serve(async (req) => {
 
   if (!origin || !origins().includes(origin)) return reply({ error: "origin" }, 403, origin);
   let body: { action?: string; items?: unknown; back?: string; session_id?: string; noleggio?: boolean; order_id?: string; promemoria?: boolean;
+    codice?: string; sconto?: string; rif?: string; ricetta?: { path?: string; nome?: string }; ricetta_ok?: boolean; nome?: string; tipo?: string; size?: number;
     consenso?: { contratto_id?: string; privacy_id?: string; caselle?: Record<string, boolean> } };
   try { body = await req.json(); } catch { return reply({ error: "json" }, 400, origin); }
 
@@ -434,11 +517,38 @@ Deno.serve(async (req) => {
 
     if (!env("STRIPE_SECRET_KEY")) return reply({ error: "config" }, 503, origin);
 
-    if (body.action === "stripe_catalogo" || body.action === "promemoria") {
+    if (["stripe_catalogo", "promemoria", "sconti_lista", "sconto_crea", "sconto_stato"].includes(String(body.action))) {
       const no = await editore(req);
       if (no) return reply({ error: no }, no === "login" ? 401 : 403, origin);
       if (body.action === "promemoria") return reply({ esito: await promemoria(String(body.order_id || ""), true) }, 200, origin);
+      if (body.action === "sconti_lista") return reply(await scontiLista(), 200, origin);
+      if (body.action === "sconto_crea") {
+        try { return reply(await scontoCrea(body), 200, origin); } catch (e) { return reply({ error: (e as Error).message }, 400, origin); }
+      }
+      if (body.action === "sconto_stato") {
+        // deno-lint-ignore no-explicit-any
+        const b = body as any;
+        if (!/^promo_[A-Za-z0-9]+$/.test(String(b.id || ""))) return reply({ error: "id" }, 400, origin);
+        await stripe("promotion_codes/" + b.id, { active: b.attivo ? "true" : "false" });
+        return reply({ ok: true }, 200, origin);
+      }
       return reply(await catalogoStripe(), 200, origin);
+    }
+
+    if (body.action === "sconto") {
+      const c = await cercaCodice(String(body.codice || "").trim());
+      if (!c) return reply({ error: "sconto" }, 404, origin);
+      return reply({ codice: c.codice, descrizione: descriviSconto(c.coupon), percentuale: c.coupon.percent_off || null, importo: c.coupon.amount_off || null, minimo: c.minimo }, 200, origin);
+    }
+
+    if (body.action === "ricetta_upload") {
+      const ext = RICETTA_TIPI[String(body.tipo || "")];
+      if (!ext) return reply({ error: "ricetta_tipo" }, 400, origin);
+      if (!(Number(body.size) > 0 && Number(body.size) <= 10 * 1024 * 1024)) return reply({ error: "ricetta_size" }, 400, origin);
+      const path = `caricate/${new Date().toISOString().slice(0, 10)}/${crypto.randomUUID()}.${ext}`;
+      const { data, error } = await admin.storage.from("prescrizioni").createSignedUploadUrl(path);
+      if (error || !data) throw new Error(error?.message || "upload");
+      return reply({ path, url: data.signedUrl }, 200, origin);
     }
 
     if (body.action === "checkout") {
@@ -464,8 +574,25 @@ Deno.serve(async (req) => {
         if (!box.every((b) => cs.caselle?.[b.key] === true)) return reply({ error: "consenso" }, 400, origin);
       }
 
+      // codice sconto inserito nel carrello: deve essere ancora valido
+      let promo: Awaited<ReturnType<typeof cercaCodice>> = null;
+      if (body.sconto) {
+        promo = await cercaCodice(String(body.sconto).trim());
+        if (!promo) return reply({ error: "sconto" }, 400, origin);
+      }
+      // prescrizione: già caricata nel bucket privato, con il consenso al trattamento dei dati sanitari
+      const ricetta = body.ricetta?.path ? String(body.ricetta.path) : "";
+      if (ricetta) {
+        if (body.ricetta_ok !== true) return reply({ error: "ricetta_consenso" }, 400, origin);
+        if (!(await ricettaEsiste(ricetta))) return reply({ error: "ricetta" }, 400, origin);
+      }
+      const rif = String(body.rif || "").trim().replace(/\s+/g, " ").slice(0, 60) || null;
+
       const { data: ord, error } = await admin.from("orders").insert({
         status: "aperto", tipo, promo_consent: body.promemoria === true,
+        ref_code: rif, discount_code: promo?.codice || null,
+        prescription_path: ricetta || null, prescription_name: ricetta ? String(body.ricetta?.nome || "").slice(0, 120) || null : null,
+        prescription_consent_at: ricetta ? new Date().toISOString() : null,
         items: rs.map(({ id, v, qty, nome, variante, prezzo }) => ({ id, v, qty, nome, variante, prezzo })),
       }).select("id").single();
       if (error) throw new Error(error.message);
@@ -485,7 +612,9 @@ Deno.serve(async (req) => {
         if (ce) throw new Error(ce.message);
         await admin.from("orders").update({ consent_code: code }).eq("id", ord.id);
       }
-      const s = await stripe("checkout/sessions", sessione(rs, back, ord.id, code, await prezziStripe(rs)));
+      const P0 = sessione(rs, back, ord.id, code, await prezziStripe(rs), promo?.id || "");
+      if (rif) P0["metadata[riferimento]"] = rif;
+      const s = await stripe("checkout/sessions", P0);
       await admin.from("orders").update({ stripe_session: s.id }).eq("id", ord.id);
       if (code) await admin.from("consents").update({ stripe_session: s.id }).eq("code", code);
       return reply({ url: s.url, consenso: code || null }, 200, origin);

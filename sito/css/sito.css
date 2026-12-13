@@ -645,3 +645,13 @@ footer::before { content: ""; position: absolute; left: 0; right: 0; top: -17px;
 .addon b { display: block; color: var(--indigo); font-size: 14px; line-height: 1.25; }
 .addon select { margin-top: 4px; width: 100%; max-width: 100%; font: inherit; font-size: 13px; border: 1px solid var(--border); border-radius: 8px; padding: 4px 6px; background: #fff; color: var(--indigo); }
 .addon .btn { padding: 8px 12px; font-size: 13px; white-space: nowrap; }
+
+/* Riepilogo: codice sconto, codice di riferimento, prescrizione */
+.co-extra { border-top: 1px solid var(--border); margin: 14px 0 4px; padding-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+.co-extra > label:not(.check) { font-weight: 700; font-size: 14px; margin-top: 6px; }
+.co-row { display: flex; gap: 8px; }
+.co-row input, .co-in { flex: 1 1 auto; min-width: 0; border: 1.5px solid var(--border); border-radius: 12px; padding: 10px 12px; font: inherit; color: var(--indigo); background: #fff; }
+.co-row .btn { padding: 10px 14px; }
+.co-in[type=file] { padding: 8px; font-size: 14px; }
+.co-ok { margin: 0; font-size: 14px; }
+.linkbtn { background: none; border: 0; padding: 0 0 0 6px; color: var(--indigo); text-decoration: underline; cursor: pointer; font: inherit; }

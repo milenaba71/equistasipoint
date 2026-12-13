@@ -106,7 +106,7 @@
       <div><b>📊 Utilizzo dell'app</b><div class="muted">Quante persone usano l'app ogni settimana, per tipo di dispositivo e sistema. Dati anonimi; serve il codice delle statistiche.</div></div>
       <a class="btn" href="../statistiche.html" style="background:var(--navy);border-color:var(--navy);color:#fff">Apri le statistiche ›</a>
     </div>
-    <div class="tabs" role="tablist"><button type="button" class="tab on" data-tab="news">📰 Novità</button><button type="button" class="tab" data-tab="pop">🎁 Pop-up e calendario dell'Avvento</button><button type="button" class="tab" data-tab="pts">📍 Foto dei punti di applicazione</button><button type="button" class="tab" data-tab="st">🏪 Negozi e farmacie</button><button type="button" class="tab" data-tab="or">🧾 Ordini del sito</button><button type="button" class="tab" data-tab="ct">📄 Contratti e consensi</button><button type="button" class="tab" data-tab="az">🏭 L’azienda</button><button type="button" class="tab" data-tab="sp">💳 Prezzi Stripe</button></div>
+    <div class="tabs" role="tablist"><button type="button" class="tab on" data-tab="news">📰 Novità</button><button type="button" class="tab" data-tab="pop">🎁 Pop-up e calendario dell'Avvento</button><button type="button" class="tab" data-tab="pts">📍 Foto dei punti di applicazione</button><button type="button" class="tab" data-tab="st">🏪 Negozi e farmacie</button><button type="button" class="tab" data-tab="or">🧾 Ordini del sito</button><button type="button" class="tab" data-tab="ct">📄 Contratti e consensi</button><button type="button" class="tab" data-tab="az">🏭 L’azienda</button><button type="button" class="tab" data-tab="sp">💳 Prezzi Stripe</button><button type="button" class="tab" data-tab="sc">🏷️ Codici sconto</button></div>
     <div class="layout" id="tab-news">
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
@@ -386,6 +386,32 @@
         <div id="sp-list" style="overflow:auto"></div>
       </div>
     </div>
+    <div class="layout" id="tab-sc" hidden>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <h2 style="margin:0">Codici sconto</h2>
+          <button type="button" id="sc-reload">↻ Aggiorna</button>
+        </div>
+        <p class="muted" style="margin:6px 0 10px">Codici salvati in Stripe: il cliente li inserisce nel carrello del sito (o nella pagina di pagamento) e vede subito lo sconto. Nei noleggi lo sconto vale sul primo pagamento. Un codice disattivato non si può più usare, ma resta nello storico.</p>
+        <p class="muted" id="sc-msg"></p>
+        <div id="sc-list" style="overflow:auto"></div>
+      </div>
+      <div class="card">
+        <h2 style="margin-top:0">Nuovo codice</h2>
+        <form id="sc-form">
+          <label for="sc-code">Codice</label><input id="sc-code" required maxlength="40" pattern="[A-Za-z0-9_\-]{3,40}" placeholder="Es. BENVENUTO10" style="text-transform:uppercase" />
+          <label for="sc-type">Sconto</label>
+          <div class="row"><select id="sc-type" aria-label="Tipo di sconto"><option value="p">Percentuale (%)</option><option value="e">Importo fisso (€)</option></select><input id="sc-val" type="number" min="0.01" step="0.01" required placeholder="10" aria-label="Valore" /></div>
+          <label for="sc-ref">Assegnato a <span class="muted">(facoltativo: medico, fisioterapista, negozio, campagna…)</span></label><input id="sc-ref" maxlength="100" />
+          <label for="sc-max">Utilizzi massimi <span class="muted">(vuoto = illimitati)</span></label><input id="sc-max" type="number" min="1" step="1" />
+          <label for="sc-exp">Scade il <span class="muted">(facoltativo)</span></label><input id="sc-exp" type="date" />
+          <label for="sc-min">Ordine minimo in € <span class="muted">(facoltativo)</span></label><input id="sc-min" type="number" min="0" step="0.01" />
+          <div class="checks"><label><input type="checkbox" id="sc-first" /> Solo per chi compra per la prima volta</label></div>
+          <div class="actions"><button class="primary" type="submit">Crea codice</button></div>
+          <p id="sc-fmsg"></p>
+        </form>
+      </div>
+    </div>
     <div class="layout" id="tab-or" hidden>
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
@@ -599,7 +625,7 @@
   document.querySelectorAll('.tab').forEach(function (b) {
     b.onclick = function () {
       document.querySelectorAll('.tab').forEach(function (x) { x.classList.toggle('on', x === b); });
-      $('tab-news').hidden = b.dataset.tab !== 'news'; $('tab-pop').hidden = b.dataset.tab !== 'pop'; $('tab-pts').hidden = b.dataset.tab !== 'pts'; $('tab-st').hidden = b.dataset.tab !== 'st'; $('tab-or').hidden = b.dataset.tab !== 'or'; $('tab-ct').hidden = b.dataset.tab !== 'ct'; $('tab-az').hidden = b.dataset.tab !== 'az'; $('tab-sp').hidden = b.dataset.tab !== 'sp';
+      $('tab-news').hidden = b.dataset.tab !== 'news'; $('tab-pop').hidden = b.dataset.tab !== 'pop'; $('tab-pts').hidden = b.dataset.tab !== 'pts'; $('tab-st').hidden = b.dataset.tab !== 'st'; $('tab-or').hidden = b.dataset.tab !== 'or'; $('tab-ct').hidden = b.dataset.tab !== 'ct'; $('tab-az').hidden = b.dataset.tab !== 'az'; $('tab-sp').hidden = b.dataset.tab !== 'sp'; $('tab-sc').hidden = b.dataset.tab !== 'sc';
       if (b.dataset.tab === 'pop' && window.EqPopAdmin) window.EqPopAdmin.load();
       if (b.dataset.tab === 'pts' && window.EqPtsAdmin) window.EqPtsAdmin.load();
       if (b.dataset.tab === 'st' && window.EqStoresAdmin) window.EqStoresAdmin.load();
@@ -607,6 +633,7 @@
       if (b.dataset.tab === 'ct' && window.EqContractsAdmin) window.EqContractsAdmin.load();
       if (b.dataset.tab === 'az' && window.EqAziendaAdmin) window.EqAziendaAdmin.load();
       if (b.dataset.tab === 'sp' && window.EqPrezziAdmin) window.EqPrezziAdmin.load();
+      if (b.dataset.tab === 'sc' && window.EqScontiAdmin) window.EqScontiAdmin.load();
     };
   });
   // ── password dimenticata: email con link (Supabase), poi nuova password su questa pagina ──
@@ -1175,6 +1202,53 @@
 })();
 </script>
 <script>
+/* Codici sconto: promotion code di Stripe letti e creati tramite la funzione sito-checkout (solo editor) */
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var A = function () { return window.EqAdmin; };
+  var L = null;
+  var call = function (b) { return A().api('/functions/v1/sito-checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }); };
+  var eur = function (c) { return new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(c / 100); };
+  async function load() {
+    $('sc-msg').textContent = 'Lettura da Stripe…';
+    try { L = (await call({ action: 'sconti_lista' })).codici || []; render(); $('sc-msg').textContent = ''; }
+    catch (e) { $('sc-msg').textContent = 'Errore: ' + e.message; }
+  }
+  function render() {
+    var esc = A().esc;
+    if (!L.length) { $('sc-list').innerHTML = '<p class="muted">Nessun codice: creane uno a destra.</p>'; return; }
+    $('sc-list').innerHTML = '<table style="width:100%;border-collapse:collapse;font-size:14px"><tr style="text-align:left"><th>Codice</th><th>Sconto</th><th>Assegnato a</th><th>Usato</th><th>Condizioni</th><th></th></tr>' +
+      L.map(function (c) {
+        var cond = [c.scade ? 'scade il ' + new Date(c.scade * 1000).toLocaleDateString('it-IT') : '', c.primo ? 'solo primo acquisto' : '', c.minimo ? 'minimo ' + eur(c.minimo) : ''].filter(Boolean).join(' · ');
+        return '<tr style="border-top:1px solid #e5e7eb' + (c.attivo ? '' : ';opacity:.55') + '"><td><b>' + esc(c.codice) + '</b>' + (c.attivo ? '' : ' <span class="badge b-draft">disattivato</span>') + '</td><td>' + esc(c.percentuale ? c.percentuale + '%' : c.importo ? eur(c.importo) : '') +
+          '</td><td>' + esc(c.referente || '—') + '</td><td>' + c.usi + (c.max ? ' / ' + c.max : '') + '</td><td class="muted">' + esc(cond || '—') + '</td><td><button type="button" data-sc="' + esc(c.id) + '" data-on="' + (c.attivo ? '0' : '1') + '">' + (c.attivo ? 'Disattiva' : 'Riattiva') + '</button></td></tr>';
+      }).join('') + '</table>';
+  }
+  $('sc-list').addEventListener('click', async function (e) {
+    var b = e.target.closest('[data-sc]'); if (!b) return;
+    if (b.dataset.on === '0' && !confirm('Disattivare il codice? Non si potrà più usare.')) return;
+    b.disabled = true;
+    try { await call({ action: 'sconto_stato', id: b.dataset.sc, attivo: b.dataset.on === '1' }); await load(); } catch (err) { alert('Errore: ' + err.message); b.disabled = false; }
+  });
+  $('sc-form').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var v = +$('sc-val').value, p = $('sc-type').value === 'p';
+    if (p && v > 100) { $('sc-fmsg').className = 'err'; $('sc-fmsg').textContent = 'La percentuale non può superare 100.'; return; }
+    var b = { action: 'sconto_crea', codice: $('sc-code').value.trim().toUpperCase(), referente: $('sc-ref').value.trim(), max: $('sc-max').value, scade: $('sc-exp').value, minimo: $('sc-min').value, primo: $('sc-first').checked };
+    if (p) b.percentuale = v; else b.importo = v;
+    var btn = this.querySelector('button[type=submit]'); btn.disabled = true; $('sc-fmsg').textContent = '';
+    try {
+      var r = await call(b);
+      if (r && r.error) throw new Error(r.error === 'codice' ? 'Il codice può contenere solo lettere, numeri, - e _ (da 3 a 40).' : r.error === 'valore' ? 'Indica il valore dello sconto.' : r.error);
+      this.reset(); $('sc-fmsg').className = 'okmsg'; $('sc-fmsg').textContent = 'Codice creato: si può usare subito.'; await load();
+    } catch (err) { $('sc-fmsg').className = 'err'; $('sc-fmsg').textContent = 'Errore: ' + (/already exists|exists/i.test(err.message) ? 'questo codice esiste già.' : err.message); }
+    btn.disabled = false;
+  });
+  $('sc-reload').onclick = load;
+  window.EqScontiAdmin = { load: function () { if (!L) load(); } };
+})();
+</script>
+<script>
 /* Ordini del sito (tabella orders, scritta dalla funzione sito-checkout dopo il pagamento Stripe) */
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -1205,7 +1279,7 @@
       if (f === 'pagato' && o.status !== 'pagato') return false;
       if (f === 'noleggio' && o.rent_status !== 'attivo') return false;
       if (f === 'abb' && !abb(o)) return false;
-      return !q || [o.name, o.email, o.phone, addr(o.shipping), o.codice_fiscale, o.company].join(' ').toLowerCase().indexOf(q) >= 0;
+      return !q || [o.name, o.email, o.phone, addr(o.shipping), o.codice_fiscale, o.company, o.ref_code, o.discount_code].join(' ').toLowerCase().indexOf(q) >= 0;
     });
     $('o-count').textContent = rows.length + ' ordini';
     $('o-list').innerHTML = rows.map(function (o) {
@@ -1240,6 +1314,8 @@
         (o.codice_fiscale ? '<br>Codice fiscale: <b>' + esc(o.codice_fiscale) + '</b>' : '') + (tax ? '<br>P. IVA: <b>' + tax + '</b>' : '') +
         (o.sdi_pec ? '<br>SDI / PEC: <b>' + esc(o.sdi_pec) + '</b>' : '') +
         (o.status === 'pagato' ? '<br><button type="button" id="o-copy-fatt" style="margin-top:6px">📋 Copia dati per la fattura</button>' : '') + '</p>' +
+      (o.ref_code || o.discount_code || o.prescription_path ? '<p><b>Altro</b>' + (o.ref_code ? '<br>Codice di riferimento: <b>' + esc(o.ref_code) + '</b>' : '') + (o.discount_code ? '<br>Codice sconto: <b>' + esc(o.discount_code) + '</b>' : '') +
+        (o.prescription_path ? '<br>Prescrizione: ' + esc(o.prescription_name || 'file') + ' <button type="button" id="o-ricetta">📄 Apri</button> <span class="muted small">(link valido 5 minuti; consenso dato il ' + esc(dt(o.prescription_consent_at)) + ')</span>' : '') + '</p>' : '') +
       (o.stripe_subscription ? '<p class="note">Noleggio con rinnovo automatico. Al rientro dei dispositivi chiudi l’abbonamento nella dashboard di Stripe (Annulla abbonamento) e poi segna qui «Noleggio chiuso».</p>' : '') +
       (dash ? '<p><a href="https://dashboard.stripe.com/' + dash + '" target="_blank" rel="noopener">Apri in Stripe ↗</a></p>' : '') +
       '<label for="o-notes">Note dell’ufficio</label><textarea id="o-notes" maxlength="2000">' + esc(o.office_notes || '') + '</textarea>' +
@@ -1248,6 +1324,12 @@
       '<div class="actions"><button class="primary" id="o-save">Salva</button></div><p id="o-msg"></p>';
     var cp = function (t, b) { navigator.clipboard.writeText(t).then(function () { b.textContent = '✓ Copiato'; }); };
     if ($('o-copy-fatt')) $('o-copy-fatt').onclick = function () { cp(fatt, this); };
+    if ($('o-ricetta')) $('o-ricetta').onclick = async function () {
+      var w = window.open('', '_blank');
+      try { var r = await A().api('/storage/v1/object/sign/prescrizioni/' + o.prescription_path.split('/').map(encodeURIComponent).join('/'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ expiresIn: 300 }) });
+        var u = A().SB + '/storage/v1' + r.signedURL; if (w) w.location = u; else location.href = u; }
+      catch (e) { if (w) w.close(); alert('Errore: ' + e.message); }
+    };
     if ($('o-copy-link')) $('o-copy-link').onclick = function () { cp(o.recovery_url, this); };
     if ($('o-remind')) $('o-remind').onclick = async function () {
       var M = { inviato: 'Promemoria inviato.', gia_inviato: 'Già inviato nelle ultime 24 ore.', senza_consenso: 'Il cliente non ha dato il consenso alle email.', senza_email: 'Manca l’email del cliente.',
