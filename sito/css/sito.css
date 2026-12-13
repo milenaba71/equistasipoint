@@ -563,3 +563,8 @@ img { height: auto; }
 .app-tiers h3 { margin: 6px 0 14px; }
 .app-tiers ul { margin: 0 0 16px; font-size: 15.5px; }
 .go-link { margin-top: auto; align-self: flex-start; color: var(--txt); font-weight: 600; text-decoration: none; border-bottom: 1px solid var(--gold); padding-bottom: 2px; }
+.q-recap { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
+.q-chip { border: 1px solid var(--border); background: var(--grey); border-radius: 4px; padding: 7px 12px; font: inherit; font-size: 14px; color: var(--txt); cursor: pointer; text-align: left; }
+.q-chip span { color: var(--gold); font-weight: 600; }
+.q-chip u { color: var(--muted); margin-left: 6px; text-decoration-color: var(--gold); }
+.q-chip:hover { border-color: var(--gold); }
