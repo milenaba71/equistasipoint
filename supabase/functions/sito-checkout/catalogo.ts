@@ -114,11 +114,20 @@ export const CATALOGO: Record<string, P> = {
     "label": "6 × 25 pezzi",
     "cents": 5400,
     "titolo": "Cerotti in TNT · 6 × 25 pezzi"
-   },
-   "roll": {
-    "label": "3 rocchetti da 5 m",
+   }
+  }
+ },
+ "tnt-rocchetti": {
+  "id": "tnt-rocchetti",
+  "nome": "Cerotti in rocchetto TNT",
+  "noleggio": false,
+  "spedire": true,
+  "sped": "standard",
+  "varianti": {
+   "3": {
+    "label": "3 rocchetti",
     "cents": 1299,
-    "titolo": "Cerotti in TNT · 3 rocchetti da 5 m"
+    "titolo": "Cerotti in rocchetto TNT"
    }
   }
  },
