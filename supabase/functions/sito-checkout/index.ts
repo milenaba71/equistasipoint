@@ -5,9 +5,18 @@
 //                                checkout.session.completed, checkout.session.async_payment_succeeded,
 //                                checkout.session.async_payment_failed, checkout.session.expired, customer.subscription.deleted
 //   SITO_ORIGINS                 (facoltativo) altri domini del sito, separati da virgola, es. https://www.equistasi.com
+//   RESEND_API_KEY               chiave di Resend (resend.com) per l'email di ogni ordine pagato a ORDERS_EMAIL
+//   ORDERS_EMAIL                 (facoltativo) destinatario degli ordini, predefinito info@equistasi.com
+//   MAIL_FROM                    (facoltativo) mittente su un dominio verificato in Resend, es. "Equistasi <ordini@equistasi.com>":
+//                                con questo il cliente riceve anche la copia dei consensi. Senza: onboarding@resend.dev, solo all'ufficio
+// Contratti: il documento attivo (tabella contracts, caricato da /admin/) per «noleggio» o «vendita» e l'informativa «privacy».
+// Il noleggio si paga solo se c'è un contratto di noleggio attivo. Ogni accettazione diventa una riga di public.consents con un
+// ID digitale (EQ-AAAAMMGG-XXXXXX), l'impronta SHA-256 del PDF, il testo delle caselle, IP, browser e ora; poi i dati del cliente.
 // Azioni (POST JSON, nessun login: il cliente compra come ospite):
 //   {action:"checkout", items:[{id, v, qty}], back}  → {url}  pagina di pagamento Stripe
 //   {action:"status", session_id}                     → {paid, tipo, totale}  per la pagina «grazie»
+//   {action:"terms", noleggio}                        → {contratto, privacy, caselle}  documenti da accettare e testo delle caselle
+//   checkout con consenso: {..., consenso: {contratto_id, privacy_id, caselle: {contratto, clausole, privacy}}}
 // I prezzi NON arrivano dal browser: si ricalcolano da catalogo.ts (generato da sito/js/catalogo.js con tools/sito/build.py).
 // Acquisto → Checkout in modalità payment. Noleggio → modalità subscription: un abbonamento che si rinnova ogni N giorni
 // (N = durata scelta) finché l'ufficio non lo chiude al rientro dei dispositivi; gli altri prodotti si pagano una volta sola.
@@ -18,7 +27,7 @@ import { CATALOGO, SPEDIZIONE } from "./catalogo.ts";
 
 const STRIPE = "https://api.stripe.com/v1/";
 const ORIGINS = ["https://app.equistasi.com", "http://localhost:8765", "http://localhost:8000"];
-const VAULT_KEYS = ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET_SITO"];
+const VAULT_KEYS = ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET_SITO", "RESEND_API_KEY"];
 let VK: Record<string, string> = {};
 let VKat = 0;
 const env = (k: string) => (VAULT_KEYS.includes(k) && VK[k] ? VK[k] : Deno.env.get(k) || "");
@@ -88,7 +97,7 @@ export function righe(items: unknown): Riga[] {
 }
 
 // Parametri della sessione Stripe Checkout
-export function sessione(rs: Riga[], back: string, orderId: string): Record<string, string> {
+export function sessione(rs: Riga[], back: string, orderId: string, consenso = ""): Record<string, string> {
   const rent = rs.find((r) => r.noleggio);
   const ship = rs.some((r) => r.spedire);
   const P: Record<string, string> = {
@@ -99,6 +108,7 @@ export function sessione(rs: Riga[], back: string, orderId: string): Record<stri
     client_reference_id: orderId,
     "metadata[origine]": "sito",
     "metadata[ordine]": orderId,
+    ...(consenso ? { "metadata[consenso]": consenso } : {}),
     billing_address_collection: "required",
     "phone_number_collection[enabled]": "true",
     "tax_id_collection[enabled]": "true",
@@ -136,6 +146,7 @@ export function sessione(rs: Riga[], back: string, orderId: string): Record<stri
   if (rent) {
     P["subscription_data[metadata][origine]"] = "sito";
     P["subscription_data[metadata][ordine]"] = orderId;
+    if (consenso) P["subscription_data[metadata][consenso]"] = consenso;
     P["subscription_data[description]"] = `Noleggio Equistasi · rinnovo ogni ${rent.giorni} giorni`;
     P["custom_text[submit][message]"] =
       `Il noleggio si rinnova automaticamente ogni ${rent.giorni} giorni allo stesso prezzo finché non restituisci i dispositivi: ` +
@@ -149,7 +160,91 @@ export function sessione(rs: Riga[], back: string, orderId: string): Record<stri
   return P;
 }
 
-// Sessione Stripe → aggiornamento della riga ordine
+// ───────── Contratti e consensi ─────────
+type Doc = { id: string; kind: string; title: string; version: string; file_url: string; sha256: string; clausole: string };
+async function documenti(noleggio: boolean): Promise<{ contratto: Doc | null; privacy: Doc | null }> {
+  const { data, error } = await admin.from("contracts").select("id, kind, title, version, file_url, sha256, clausole").eq("active", true);
+  if (error) throw new Error(error.message);
+  const by = (k: string) => (data || []).find((d: Doc) => d.kind === k) || null;
+  return { contratto: by(noleggio ? "noleggio" : "vendita"), privacy: by("privacy") };
+}
+// Testo delle caselle: lo stesso che vede il cliente e che si salva nel consenso
+export function caselle(c: Doc | null, p: Doc | null, noleggio: boolean) {
+  const out: { key: string; text: string }[] = [];
+  if (c) {
+    out.push({ key: "contratto", text: `Ho letto e accetto le ${noleggio ? "condizioni del contratto di noleggio" : "condizioni di vendita"} «${c.title}» (versione ${c.version})${noleggio ? ", compreso il rinnovo automatico alla fine di ogni periodo finché non restituisco i dispositivi" : ""}.` });
+    if (c.clausole.trim()) out.push({ key: "clausole", text: `Ai sensi degli artt. 1341 e 1342 del Codice civile approvo specificamente le seguenti clausole: ${c.clausole.trim()}` });
+  }
+  if (p) out.push({ key: "privacy", text: `Ho letto l’informativa sul trattamento dei dati personali «${p.title}» (versione ${p.version}) e acconsento al trattamento dei miei dati per la gestione dell’ordine${noleggio ? " e del noleggio" : ""}.` });
+  return out;
+}
+const ALFA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+function codice() {
+  const r = crypto.getRandomValues(new Uint8Array(6));
+  return "EQ-" + new Date().toISOString().slice(0, 10).replace(/-/g, "") + "-" + Array.from(r, (b) => ALFA[b % 32]).join("");
+}
+
+// ───────── Email dell'ordine (Resend) ─────────
+const eur = (c: number | null) => (c == null ? "" : (c / 100).toLocaleString("it-IT", { style: "currency", currency: "EUR" }));
+const h = (s: unknown) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
+// deno-lint-ignore no-explicit-any
+const indirizzo = (a: any) => { a = a?.address || a; return a ? [a.line1, a.line2, [a.postal_code, a.city, a.state && "(" + a.state + ")"].filter(Boolean).join(" "), a.country].filter(Boolean).join(", ") : ""; };
+async function mail(to: string, subject: string, html: string, from: string) {
+  const r = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + env("RESEND_API_KEY"), "Content-Type": "application/json" },
+    body: JSON.stringify({ from, to: [to], subject, html }),
+  });
+  if (!r.ok) throw new Error("email " + r.status + " " + (await r.text()).slice(0, 200));
+}
+// deno-lint-ignore no-explicit-any
+export function emailOrdine(o: any, c: any) {
+  const righe = (o.items || []).map((i: { qty: number; nome: string; variante: string; prezzo: number }) =>
+    `<tr><td>${i.qty}×</td><td>${h(i.nome)}<br><small>${h(i.variante)}</small></td><td align="right">${eur(i.prezzo * i.qty)}</td></tr>`).join("");
+  const tax = (o.tax_ids || []).map((t: { value: string }) => t.value).join(", ");
+  const dash = o.stripe_payment_intent ? "payments/" + o.stripe_payment_intent : o.stripe_subscription ? "subscriptions/" + o.stripe_subscription : "";
+  return `<div style="font-family:Arial,sans-serif;color:#29235C;max-width:640px">
+<h2 style="margin:0 0 4px">Nuovo ordine dal sito · ${eur(o.amount_total)}</h2>
+<p style="margin:0 0 16px;color:#555">${h(o.tipo)}${o.stripe_subscription ? " · noleggio con rinnovo automatico" : ""}</p>
+<table cellpadding="6" style="border-collapse:collapse;width:100%;border-top:1px solid #ddd">${righe}
+<tr><td></td><td><b>Totale pagato</b></td><td align="right"><b>${eur(o.amount_total)}</b></td></tr></table>
+<h3>Cliente</h3><p>${h(o.name)}<br>${h(o.email)} · ${h(o.phone)}</p>
+<h3>Spedizione</h3><p>${h(o.shipping?.name || "")}<br>${h(indirizzo(o.shipping))}</p>
+<h3>Fatturazione</h3><p>${h(indirizzo(o.billing))}${o.codice_fiscale ? "<br>Codice fiscale: " + h(o.codice_fiscale) : ""}${tax ? "<br>P. IVA: " + h(tax) : ""}</p>
+${c ? `<h3>Consensi</h3><p>ID digitale <b>${h(c.code)}</b> · accettato il ${new Date(c.accepted_at).toLocaleString("it-IT", { timeZone: "Europe/Rome" })}<br>
+${c.contract_title ? `Contratto: <a href="${h(c.contract_url)}">${h(c.contract_title)}</a> v. ${h(c.contract_version)}<br>` : ""}
+${c.privacy_version ? `Informativa privacy v. ${h(c.privacy_version)}<br>` : ""}IP ${h(c.ip)}</p>` : ""}
+<p><a href="https://app.equistasi.com/admin/">Apri gli ordini in admin</a>${dash ? ` · <a href="https://dashboard.stripe.com/${dash}">Apri in Stripe</a>` : ""}</p></div>`;
+}
+// deno-lint-ignore no-explicit-any
+export function emailCliente(o: any, c: any) {
+  return `<div style="font-family:Arial,sans-serif;color:#29235C;max-width:640px">
+<h2>Grazie per il tuo ordine Equistasi</h2>
+<p>Abbiamo ricevuto il pagamento di ${eur(o.amount_total)}. Ti contatteremo per la spedizione.</p>
+${c ? `<p>Copia dei consensi che hai dato (ID digitale <b>${h(c.code)}</b>, ${new Date(c.accepted_at).toLocaleString("it-IT", { timeZone: "Europe/Rome" })}):</p>
+<ul>${(c.declarations || []).map((d: { text: string }) => `<li>${h(d.text)}</li>`).join("")}</ul>
+${c.contract_url ? `<p>Contratto: <a href="${h(c.contract_url)}">${h(c.contract_title)} (v. ${h(c.contract_version)})</a><br>` : "<p>"}${c.privacy_url ? `Informativa privacy: <a href="${h(c.privacy_url)}">v. ${h(c.privacy_version)}</a>` : ""}</p>` : ""}
+${o.stripe_subscription ? "<p>Il noleggio si rinnova automaticamente alla fine di ogni periodo finché non restituisci i dispositivi: per chiuderlo contattaci prima della data di rinnovo.</p>" : ""}
+<p>Equistasi · +39 02 95138354 · info@equistasi.com</p></div>`;
+}
+async function inviaEmail(orderId: string) {
+  if (!env("RESEND_API_KEY")) return;
+  // una sola volta per ordine, anche se webhook e pagina «grazie» arrivano insieme
+  const { data: o } = await admin.from("orders").update({ email_sent_at: new Date().toISOString() })
+    .eq("id", orderId).eq("status", "pagato").is("email_sent_at", null).select("*").maybeSingle();
+  if (!o) return;
+  const { data: c } = o.consent_code ? await admin.from("consents").select("*").eq("code", o.consent_code).maybeSingle() : { data: null };
+  const from = env("MAIL_FROM") || "Sito Equistasi <onboarding@resend.dev>";
+  try {
+    await mail(env("ORDERS_EMAIL") || "info@equistasi.com", `Ordine sito ${eur(o.amount_total)} · ${o.name || o.email || ""}${c ? " · " + c.code : ""}`, emailOrdine(o, c), from);
+  } catch (e) {
+    await admin.from("orders").update({ email_sent_at: null }).eq("id", orderId); // riprova al prossimo evento
+    throw e;
+  }
+  if (env("MAIL_FROM") && o.email) await mail(o.email, "Il tuo ordine Equistasi", emailCliente(o, c), from).catch((e) => console.error(e));
+}
+
+// Sessione Stripe → aggiornamento della riga ordine (e del consenso)
 // deno-lint-ignore no-explicit-any
 async function aggiorna(s: any, stato?: string) {
   const id = s.client_reference_id || s.metadata?.ordine;
@@ -158,9 +253,10 @@ async function aggiorna(s: any, stato?: string) {
   const sh = s.collected_information?.shipping_details || s.shipping_details || null;
   const cf = (s.custom_fields || []).find((f: { key: string }) => f.key === "codice_fiscale")?.text?.value || null;
   const paid = s.payment_status === "paid" || s.payment_status === "no_payment_required";
+  const st = stato || (paid ? "pagato" : "in_attesa");
   const { error } = await admin.from("orders").update({
-    status: stato || (paid ? "pagato" : "in_attesa"),
-    paid_at: paid ? new Date().toISOString() : null,
+    status: st,
+    paid_at: paid ? new Date((s.created || Date.now() / 1000) * 1000).toISOString() : null,
     email: cd.email || null, name: cd.name || null, phone: cd.phone || null,
     billing: cd.address || null, shipping: sh, tax_ids: cd.tax_ids || null, codice_fiscale: cf,
     amount_total: s.amount_total, currency: s.currency,
@@ -170,6 +266,13 @@ async function aggiorna(s: any, stato?: string) {
     rent_status: s.mode === "subscription" ? "attivo" : null,
   }).eq("id", id).eq("stripe_session", s.id);
   if (error) throw new Error(error.message);
+  if (s.metadata?.consenso) {
+    await admin.from("consents").update({
+      status: st === "pagato" || st === "in_attesa" ? "confermato" : "non_concluso", confirmed_at: new Date().toISOString(),
+      name: cd.name || null, email: cd.email || null, phone: cd.phone || null, codice_fiscale: cf, address: cd.address || null,
+    }).eq("code", s.metadata.consenso).eq("stripe_session", s.id);
+  }
+  if (st === "pagato") await inviaEmail(id);
 }
 
 Deno.serve(async (req) => {
@@ -191,6 +294,7 @@ Deno.serve(async (req) => {
       else if (ev.type === "checkout.session.async_payment_failed") await aggiorna(o, "fallito");
       else if (ev.type === "checkout.session.expired") {
         await admin.from("orders").update({ status: "abbandonato" }).eq("stripe_session", o.id).eq("status", "aperto");
+        await admin.from("consents").update({ status: "non_concluso" }).eq("stripe_session", o.id).eq("status", "in_attesa");
       } else if (ev.type === "customer.subscription.deleted" && o.metadata?.origine === "sito") {
         await admin.from("orders").update({ rent_status: "chiuso" }).eq("stripe_subscription", o.id);
       }
@@ -199,29 +303,68 @@ Deno.serve(async (req) => {
   }
 
   if (!origin || !origins().includes(origin)) return reply({ error: "origin" }, 403, origin);
-  let body: { action?: string; items?: unknown; back?: string; session_id?: string };
+  let body: { action?: string; items?: unknown; back?: string; session_id?: string; noleggio?: boolean;
+    consenso?: { contratto_id?: string; privacy_id?: string; caselle?: Record<string, boolean> } };
   try { body = await req.json(); } catch { return reply({ error: "json" }, 400, origin); }
-  if (!env("STRIPE_SECRET_KEY")) return reply({ error: "config" }, 503, origin);
 
   try {
+    if (body.action === "terms") {
+      const noleggio = !!body.noleggio;
+      const d = await documenti(noleggio);
+      const pub = (x: Doc | null) => (x ? { id: x.id, title: x.title, version: x.version, url: x.file_url } : null);
+      return reply({ contratto: pub(d.contratto), privacy: pub(d.privacy), caselle: caselle(d.contratto, d.privacy, noleggio), noleggio_possibile: !!d.contratto || !noleggio }, 200, origin);
+    }
+
+    if (!env("STRIPE_SECRET_KEY")) return reply({ error: "config" }, 503, origin);
+
     if (body.action === "checkout") {
       let rs: Riga[];
       try { rs = righe(body.items); } catch (e) { return reply({ error: (e as Error).message }, 400, origin); }
       // pagina di ritorno: la cartella del sito da cui arriva il cliente, solo sui domini ammessi
       let back = origin + "/sito/";
+      let page = "";
       try {
         const u = new URL(String(body.back || ""));
-        if (u.origin === origin) back = u.origin + u.pathname.replace(/[^/]*$/, "");
+        if (u.origin === origin) { back = u.origin + u.pathname.replace(/[^/]*$/, ""); page = u.origin + u.pathname; }
       } catch { /* resta il predefinito */ }
-      const tipo = rs.some((r) => r.noleggio) ? (rs.every((r) => r.noleggio) ? "noleggio" : "noleggio+acquisto") : "acquisto";
+      const noleggio = rs.some((r) => r.noleggio);
+      const tipo = noleggio ? (rs.every((r) => r.noleggio) ? "noleggio" : "noleggio+acquisto") : "acquisto";
+
+      // documenti da accettare: devono essere quelli attivi adesso e tutte le caselle spuntate
+      const d = await documenti(noleggio);
+      if (noleggio && !d.contratto) return reply({ error: "contratto_mancante" }, 409, origin);
+      const box = caselle(d.contratto, d.privacy, noleggio);
+      const cs = body.consenso || {};
+      if (box.length) {
+        if ((d.contratto && cs.contratto_id !== d.contratto.id) || (d.privacy && cs.privacy_id !== d.privacy.id)) return reply({ error: "contratto_cambiato" }, 409, origin);
+        if (!box.every((b) => cs.caselle?.[b.key] === true)) return reply({ error: "consenso" }, 400, origin);
+      }
+
       const { data: ord, error } = await admin.from("orders").insert({
         status: "aperto", tipo,
         items: rs.map(({ id, v, qty, nome, variante, prezzo }) => ({ id, v, qty, nome, variante, prezzo })),
       }).select("id").single();
       if (error) throw new Error(error.message);
-      const s = await stripe("checkout/sessions", sessione(rs, back, ord.id));
+
+      let code = "";
+      if (box.length) {
+        code = codice();
+        const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || req.headers.get("cf-connecting-ip") || null;
+        const { error: ce } = await admin.from("consents").insert({
+          code, order_id: ord.id, tipo,
+          contract_id: d.contratto?.id || null, contract_kind: d.contratto?.kind || null, contract_title: d.contratto?.title || null,
+          contract_version: d.contratto?.version || null, contract_sha256: d.contratto?.sha256 || null, contract_url: d.contratto?.file_url || null,
+          privacy_id: d.privacy?.id || null, privacy_version: d.privacy?.version || null, privacy_sha256: d.privacy?.sha256 || null, privacy_url: d.privacy?.file_url || null,
+          accepted_contract: !!d.contratto, accepted_clausole: box.some((b) => b.key === "clausole") ? true : null, accepted_privacy: !!d.privacy,
+          declarations: box, ip, user_agent: (req.headers.get("user-agent") || "").slice(0, 400), page_url: page || null,
+        });
+        if (ce) throw new Error(ce.message);
+        await admin.from("orders").update({ consent_code: code }).eq("id", ord.id);
+      }
+      const s = await stripe("checkout/sessions", sessione(rs, back, ord.id, code));
       await admin.from("orders").update({ stripe_session: s.id }).eq("id", ord.id);
-      return reply({ url: s.url }, 200, origin);
+      if (code) await admin.from("consents").update({ stripe_session: s.id }).eq("code", code);
+      return reply({ url: s.url, consenso: code || null }, 200, origin);
     }
 
     if (body.action === "status") {
@@ -232,7 +375,7 @@ Deno.serve(async (req) => {
       // se il webhook non è ancora arrivato aggiorna subito l'ordine (idempotente)
       if (s.status === "complete") await aggiorna(s).catch((e) => console.error(e));
       const paid = s.payment_status === "paid" || s.payment_status === "no_payment_required";
-      return reply({ paid, complete: s.status === "complete", noleggio: s.mode === "subscription", totale: s.amount_total, valuta: s.currency }, 200, origin);
+      return reply({ paid, complete: s.status === "complete", noleggio: s.mode === "subscription", totale: s.amount_total, valuta: s.currency, consenso: s.metadata?.consenso || null }, 200, origin);
     }
     return reply({ error: "action" }, 400, origin);
   } catch (e) {

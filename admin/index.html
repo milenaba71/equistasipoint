@@ -106,7 +106,7 @@
       <div><b>📊 Utilizzo dell'app</b><div class="muted">Quante persone usano l'app ogni settimana, per tipo di dispositivo e sistema. Dati anonimi; serve il codice delle statistiche.</div></div>
       <a class="btn" href="../statistiche.html" style="background:var(--navy);border-color:var(--navy);color:#fff">Apri le statistiche ›</a>
     </div>
-    <div class="tabs" role="tablist"><button type="button" class="tab on" data-tab="news">📰 Novità</button><button type="button" class="tab" data-tab="pop">🎁 Pop-up e calendario dell'Avvento</button><button type="button" class="tab" data-tab="pts">📍 Foto dei punti di applicazione</button><button type="button" class="tab" data-tab="st">🏪 Negozi e farmacie</button><button type="button" class="tab" data-tab="or">🧾 Ordini del sito</button></div>
+    <div class="tabs" role="tablist"><button type="button" class="tab on" data-tab="news">📰 Novità</button><button type="button" class="tab" data-tab="pop">🎁 Pop-up e calendario dell'Avvento</button><button type="button" class="tab" data-tab="pts">📍 Foto dei punti di applicazione</button><button type="button" class="tab" data-tab="st">🏪 Negozi e farmacie</button><button type="button" class="tab" data-tab="or">🧾 Ordini del sito</button><button type="button" class="tab" data-tab="ct">📄 Contratti e consensi</button><button type="button" class="tab" data-tab="az">🏭 L’azienda</button></div>
     <div class="layout" id="tab-news">
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
@@ -311,6 +311,68 @@
         </div>
         <div class="actions"><button class="primary" id="s-save">Salva</button><button type="button" class="danger" id="s-del" hidden>Elimina</button></div>
         <p id="s-msg"></p>
+      </form>
+    </div>
+    <div class="layout" id="tab-ct" hidden>
+      <div class="card">
+        <h2 style="margin:0">Contratti e informative</h2>
+        <p class="muted" style="margin:6px 0 10px">Il cliente li apre dal carrello e li accetta spuntando le caselle prima di pagare. Un documento caricato non si modifica e non si cancella:
+          per cambiarlo carica una nuova versione e rendila attiva. Il noleggio online si paga solo se c’è un contratto di noleggio attivo.</p>
+        <div id="c-docs"></div>
+        <details class="card" id="c-up" style="margin-top:12px">
+          <summary><b>⬆︎ Carica un nuovo documento (PDF)</b></summary>
+          <label for="c-kind">Tipo</label>
+          <select id="c-kind"><option value="noleggio">Contratto di noleggio</option><option value="vendita">Condizioni di vendita</option><option value="privacy">Informativa privacy</option></select>
+          <label for="c-title">Titolo *</label><input type="text" id="c-title" maxlength="160" placeholder="Contratto di noleggio dispositivi Equistasi" />
+          <label for="c-ver">Versione *</label><input type="text" id="c-ver" maxlength="40" placeholder="1.0 – dicembre 2026" />
+          <div id="c-cl-wrap"><label for="c-cl">Clausole da approvare specificamente (artt. 1341-1342 c.c.)</label>
+            <textarea id="c-cl" maxlength="2000" placeholder="es. art. 4 (rinnovo automatico), art. 7 (penali per mancata restituzione), art. 12 (foro competente). Vuoto = nessuna casella aggiuntiva"></textarea></div>
+          <label for="c-file">File PDF *</label><input type="file" id="c-file" accept="application/pdf,.pdf" />
+          <div class="checks" style="margin-top:10px"><label><input type="checkbox" id="c-act" checked /> Rendi attivo subito (sostituisce la versione attiva dello stesso tipo)</label></div>
+          <div class="actions"><button class="primary" type="button" id="c-save">Carica</button></div>
+          <p id="c-msg"></p>
+        </details>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <h2 style="margin:0">Consensi raccolti</h2>
+          <div style="display:flex;gap:8px"><button type="button" id="k-reload">↻ Aggiorna</button><button type="button" id="k-export">⬇︎ Esporta CSV</button></div>
+        </div>
+        <p class="muted" style="margin:6px 0 10px">Ogni accettazione ha un ID digitale e conserva: testo delle caselle, versione e impronta SHA-256 del PDF, data e ora, IP e browser; dopo il pagamento anche nome, email, telefono e codice fiscale. Non si possono modificare né cancellare.</p>
+        <div class="row">
+          <input type="text" id="k-q" placeholder="Cerca ID, nome, email, codice fiscale…" aria-label="Cerca" />
+          <select id="k-f" aria-label="Stato"><option value="confermato">Confermati (pagati)</option><option value="">Tutti</option><option value="in_attesa">In attesa di pagamento</option><option value="non_concluso">Non conclusi</option></select>
+        </div>
+        <p class="muted" id="k-count" style="margin:10px 0 0"></p>
+        <div id="k-list" style="margin-top:4px;max-height:60vh;overflow:auto"></div>
+        <div id="k-det"></div>
+      </div>
+    </div>
+    <div class="layout" id="tab-az" hidden>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <h2 style="margin:0">Pagina «L’azienda»</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" href="../sito/azienda.html" target="_blank" rel="noopener" style="text-decoration:none">👁 Vedi la pagina</a><button class="primary" id="a-new">+ Sezione</button></div>
+        </div>
+        <p class="muted" style="margin:6px 0 10px">Sezioni della pagina, dall’alto in basso. Le modifiche si vedono subito sul sito. Usa ↑ ↓ per cambiare l’ordine.</p>
+        <div id="a-list"></div>
+        <p id="a-start" class="note" hidden>La pagina mostra ancora il testo predefinito. <button type="button" id="a-import">Parti dal testo predefinito</button> per copiarlo qui e modificarlo.</p>
+      </div>
+      <form class="card" id="a-ed" novalidate>
+        <h2 style="margin:0" id="a-ed-title">Nuova sezione</h2>
+        <label for="a-kind">Tipo di sezione</label>
+        <select id="a-kind"><option value="intro">Apertura (titolo grande in alto, una foto)</option><option value="testo">Testo con foto a fianco</option><option value="galleria">Galleria di foto (es. produzione)</option><option value="numeri">Numeri</option></select>
+        <label for="a-eye">Etichetta sopra il titolo</label><input type="text" id="a-eye" maxlength="60" placeholder="Il laboratorio" />
+        <label for="a-title">Titolo</label><input type="text" id="a-title" maxlength="160" />
+        <label for="a-body">Testo</label><textarea id="a-body" maxlength="6000" style="min-height:160px"></textarea>
+        <p class="muted" id="a-help">Riga vuota = nuovo paragrafo. Riga che inizia con «- » = elenco puntato.</p>
+        <label>Immagini</label>
+        <div id="a-imgs"></div>
+        <input type="file" id="a-file" accept="image/*" multiple />
+        <p class="muted">Le foto vengono ridotte a 2000 px. Scrivi sempre una descrizione (serve a chi non vede e a Google).</p>
+        <div class="checks"><label><input type="checkbox" id="a-pub" checked /> Pubblicata</label></div>
+        <div class="actions"><button class="primary" id="a-save">Salva</button><button type="button" class="danger" id="a-del" hidden>Elimina</button></div>
+        <p id="a-msg"></p>
       </form>
     </div>
     <div class="layout" id="tab-or" hidden>
@@ -524,11 +586,13 @@
   document.querySelectorAll('.tab').forEach(function (b) {
     b.onclick = function () {
       document.querySelectorAll('.tab').forEach(function (x) { x.classList.toggle('on', x === b); });
-      $('tab-news').hidden = b.dataset.tab !== 'news'; $('tab-pop').hidden = b.dataset.tab !== 'pop'; $('tab-pts').hidden = b.dataset.tab !== 'pts'; $('tab-st').hidden = b.dataset.tab !== 'st'; $('tab-or').hidden = b.dataset.tab !== 'or';
+      $('tab-news').hidden = b.dataset.tab !== 'news'; $('tab-pop').hidden = b.dataset.tab !== 'pop'; $('tab-pts').hidden = b.dataset.tab !== 'pts'; $('tab-st').hidden = b.dataset.tab !== 'st'; $('tab-or').hidden = b.dataset.tab !== 'or'; $('tab-ct').hidden = b.dataset.tab !== 'ct'; $('tab-az').hidden = b.dataset.tab !== 'az';
       if (b.dataset.tab === 'pop' && window.EqPopAdmin) window.EqPopAdmin.load();
       if (b.dataset.tab === 'pts' && window.EqPtsAdmin) window.EqPtsAdmin.load();
       if (b.dataset.tab === 'st' && window.EqStoresAdmin) window.EqStoresAdmin.load();
       if (b.dataset.tab === 'or' && window.EqOrdersAdmin) window.EqOrdersAdmin.load();
+      if (b.dataset.tab === 'ct' && window.EqContractsAdmin) window.EqContractsAdmin.load();
+      if (b.dataset.tab === 'az' && window.EqAziendaAdmin) window.EqAziendaAdmin.load();
     };
   });
   // ── password dimenticata: email con link (Supabase), poi nuova password su questa pagina ──
@@ -1105,6 +1169,220 @@
   $('o-q').addEventListener('input', render); $('o-f').addEventListener('change', render); $('o-reload').onclick = load;
   $('o-list').addEventListener('click', function (e) { var el = e.target.closest('[data-id]'); if (!el) return; show(list.find(function (o) { return o.id === el.dataset.id; })); render(); });
   window.EqOrdersAdmin = { load: load };
+})();
+</script>
+<script src="../sito/js/azienda.js"></script>
+<script>
+/* Contratti (tabella contracts, PDF nel bucket «contratti») e consensi raccolti dal sito (tabella consents, solo lettura) */
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var A = function () { return window.EqAdmin; };
+  var KIND = { noleggio: 'Contratto di noleggio', vendita: 'Condizioni di vendita', privacy: 'Informativa privacy' };
+  var ST = { confermato: 'Confermato', in_attesa: 'In attesa di pagamento', non_concluso: 'Non concluso' };
+  var docs = [], cons = [];
+  var dt = function (d) { return d ? new Date(d).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'medium' }) : ''; };
+  var hex = function (buf) { return Array.from(new Uint8Array(buf), function (b) { return b.toString(16).padStart(2, '0'); }).join(''); };
+  function msg(id, t, ok) { $(id).className = ok ? 'okmsg' : 'err'; $(id).textContent = t; }
+
+  async function loadDocs() {
+    try { docs = await A().api('/rest/v1/contracts?select=*&order=created_at.desc') || []; } catch (e) { $('c-docs').innerHTML = '<p class="err">' + A().esc(e.message) + '</p>'; return; }
+    var esc = A().esc;
+    $('c-docs').innerHTML = ['noleggio', 'vendita', 'privacy'].map(function (k) {
+      var list = docs.filter(function (d) { return d.kind === k; });
+      return '<h3 style="margin:14px 0 4px">' + KIND[k] + '</h3>' + (list.length ? list.map(function (d) {
+        return '<div class="list-item" style="cursor:default"><div class="ph" style="display:grid;place-items:center;font-size:24px">📄</div><div style="flex:1"><b>' + esc(d.title) + ' · v. ' + esc(d.version) + '</b>' +
+          '<span class="muted">' + (d.active ? '<span class="badge b-pub">Attivo</span>' : '<span class="badge b-draft">Archiviato</span>') + 'caricato il ' + esc(dt(d.created_at)) +
+          ' · <a href="' + esc(d.file_url) + '" target="_blank" rel="noopener">apri il PDF</a> · SHA-256 ' + esc(d.sha256.slice(0, 12)) + '…' + (d.clausole ? '<br>Clausole: ' + esc(d.clausole) : '') + '</span></div>' +
+          (d.active ? '' : '<button type="button" data-act="' + d.id + '">Rendi attivo</button>') + '</div>';
+      }).join('') : '<p class="muted">' + (k === 'noleggio' ? '⚠️ Nessun contratto: il noleggio online non si può pagare.' : 'Nessun documento.') + '</p>');
+    }).join('');
+  }
+  async function activate(d) {
+    var cur = docs.find(function (x) { return x.kind === d.kind && x.active; });
+    if (cur) await A().api('/rest/v1/contracts?id=eq.' + cur.id, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ active: false }) });
+    await A().api('/rest/v1/contracts?id=eq.' + d.id, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ active: true }) });
+  }
+  $('c-docs').addEventListener('click', async function (e) {
+    var b = e.target.closest('[data-act]'); if (!b) return;
+    var d = docs.find(function (x) { return x.id === b.dataset.act; });
+    if (!confirm('Rendere attivo «' + d.title + ' v. ' + d.version + '»? Da ora i clienti accetteranno questa versione.')) return;
+    try { await activate(d); await loadDocs(); } catch (err) { alert('Errore: ' + err.message); }
+  });
+  $('c-kind').addEventListener('change', function () { $('c-cl-wrap').hidden = $('c-kind').value === 'privacy'; });
+  $('c-save').onclick = async function () {
+    var f = $('c-file').files[0]; var title = $('c-title').value.trim(); var ver = $('c-ver').value.trim(); var kind = $('c-kind').value;
+    if (title.length < 3 || !ver) return msg('c-msg', 'Scrivi titolo e versione.');
+    if (!f || !/pdf$/i.test(f.type || f.name)) return msg('c-msg', 'Scegli il file PDF.');
+    if (f.size > 15 * 1048576) return msg('c-msg', 'Il PDF supera 15 MB.');
+    if (docs.some(function (d) { return d.kind === kind && d.version === ver; })) return msg('c-msg', 'Esiste già la versione ' + ver + ' per questo tipo.');
+    $('c-save').disabled = true; msg('c-msg', 'Caricamento…', true);
+    try {
+      var buf = await f.arrayBuffer(); var sha = hex(await crypto.subtle.digest('SHA-256', buf));
+      var path = kind + '/' + new Date().toISOString().slice(0, 10) + '-' + sha.slice(0, 12) + '.pdf';
+      await A().api('/storage/v1/object/contratti/' + path, { method: 'POST', headers: { 'Content-Type': 'application/pdf', 'x-upsert': 'false' }, body: buf })
+        .catch(function (e) { if (!/exist|Duplicate/i.test(e.message)) throw e; }); // stesso file già caricato: va bene
+      var row = await A().api('/rest/v1/contracts', { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: JSON.stringify({
+        kind: kind, title: title, version: ver, file_path: path, file_url: A().SB + '/storage/v1/object/public/contratti/' + path, sha256: sha, size: f.size,
+        clausole: kind === 'privacy' ? '' : $('c-cl').value.trim(), active: false }) });
+      if ($('c-act').checked) { await loadDocs(); await activate(row[0]); }
+      await loadDocs(); msg('c-msg', 'Caricato' + ($('c-act').checked ? ' e attivo.' : '.'), true);
+      $('c-file').value = ''; $('c-title').value = ''; $('c-ver').value = ''; $('c-cl').value = '';
+    } catch (e) { msg('c-msg', 'Errore: ' + e.message); }
+    $('c-save').disabled = false;
+  };
+
+  async function loadCons() {
+    $('k-count').textContent = 'Caricamento…';
+    try { cons = await A().api('/rest/v1/consents?select=*&order=created_at.desc&limit=2000') || []; renderCons(); }
+    catch (e) { $('k-count').textContent = 'Errore: ' + e.message; }
+  }
+  function rowsCons() {
+    var q = $('k-q').value.trim().toLowerCase(); var f = $('k-f').value;
+    return cons.filter(function (c) { return (!f || c.status === f) && (!q || [c.code, c.name, c.email, c.codice_fiscale, c.phone].join(' ').toLowerCase().indexOf(q) >= 0); });
+  }
+  function renderCons() {
+    var esc = A().esc; var rows = rowsCons();
+    $('k-count').textContent = rows.length + ' consensi';
+    $('k-list').innerHTML = rows.length ? '<table style="width:100%;border-collapse:collapse;font-size:.9rem"><tr style="text-align:left"><th>ID digitale</th><th>Data</th><th>Cliente</th><th>Documento</th><th>Stato</th></tr>' +
+      rows.map(function (c) {
+        return '<tr data-k="' + c.id + '" style="border-top:1px solid var(--border);cursor:pointer"><td><b>' + esc(c.code) + '</b></td><td>' + esc(dt(c.accepted_at)) + '</td><td>' + esc(c.name || '—') + '<br><span class="muted">' + esc(c.email || '') + '</span></td><td>' +
+          esc(c.contract_title ? c.contract_title + ' v. ' + c.contract_version : '') + (c.privacy_version ? '<br><span class="muted">Privacy v. ' + esc(c.privacy_version) + '</span>' : '') + '</td><td>' + esc(ST[c.status] || c.status) + '</td></tr>';
+      }).join('') + '</table>' : '<p class="muted">Nessun consenso.</p>';
+  }
+  function detail(c) {
+    var esc = A().esc;
+    $('k-det').innerHTML = '<div class="card" style="margin-top:12px;background:#fafbff;overflow-wrap:anywhere"><h3 style="margin:0 0 6px">Consenso ' + esc(c.code) + '</h3>' +
+      '<p class="muted">Accettato il ' + esc(dt(c.accepted_at)) + ' · stato: ' + esc(ST[c.status] || c.status) + (c.confirmed_at ? ' (pagamento ' + esc(dt(c.confirmed_at)) + ')' : '') + '</p>' +
+      '<p><b>Cliente</b><br>' + esc(c.name || '—') + '<br>' + esc(c.email || '') + ' · ' + esc(c.phone || '') + (c.codice_fiscale ? '<br>Codice fiscale: ' + esc(c.codice_fiscale) : '') + '</p>' +
+      '<p><b>Caselle spuntate</b></p><ul>' + (c.declarations || []).map(function (d) { return '<li>' + esc(d.text) + '</li>'; }).join('') + '</ul>' +
+      '<p><b>Documenti</b><br>' + (c.contract_url ? '<a href="' + esc(c.contract_url) + '" target="_blank" rel="noopener">' + esc(c.contract_title) + ' v. ' + esc(c.contract_version) + '</a><br><small>SHA-256 ' + esc(c.contract_sha256) + '</small><br>' : '') +
+      (c.privacy_url ? '<a href="' + esc(c.privacy_url) + '" target="_blank" rel="noopener">Informativa privacy v. ' + esc(c.privacy_version) + '</a><br><small>SHA-256 ' + esc(c.privacy_sha256) + '</small>' : '') + '</p>' +
+      '<p><b>Prova tecnica</b><br>IP ' + esc(c.ip || '—') + '<br><small>' + esc(c.user_agent || '') + '</small><br>Pagina: ' + esc(c.page_url || '') + '<br>Sessione Stripe: ' + esc(c.stripe_session || '') + '</p>' +
+      '<div class="actions"><button type="button" id="k-print">🖨 Stampa / PDF</button></div></div>';
+    $('k-print').onclick = function () { var w = window.open('', '_blank'); w.document.write('<html><head><meta charset="utf-8"><title>Consenso ' + esc(c.code) + '</title></head><body style="font-family:Arial,sans-serif;max-width:760px;margin:24px auto">' + $('k-det').innerHTML.replace(/<div class="actions">[\s\S]*?<\/div>/, '') + '</body></html>'); w.document.close(); w.print(); };
+  }
+  $('k-list').addEventListener('click', function (e) { var r = e.target.closest('[data-k]'); if (r) detail(cons.find(function (c) { return c.id === r.dataset.k; })); });
+  $('k-q').addEventListener('input', renderCons); $('k-f').addEventListener('change', renderCons); $('k-reload').onclick = loadCons;
+  $('k-export').onclick = function () {
+    var cols = ['code', 'accepted_at', 'status', 'name', 'email', 'phone', 'codice_fiscale', 'tipo', 'contract_title', 'contract_version', 'contract_sha256', 'privacy_version', 'privacy_sha256', 'accepted_contract', 'accepted_clausole', 'accepted_privacy', 'ip', 'user_agent', 'stripe_session'];
+    var q = function (v) { v = v == null ? '' : String(v); return /[";\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var csv = '﻿' + cols.join(';') + '\n' + rowsCons().map(function (c) { return cols.map(function (k) { return q(c[k]); }).join(';'); }).join('\n');
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'consensi-' + new Date().toISOString().slice(0, 10) + '.csv'; a.click();
+  };
+  window.EqContractsAdmin = { load: function () { loadDocs(); loadCons(); } };
+})();
+</script>
+<script>
+/* Pagina «L'azienda» del sito (tabella azienda_sections, foto nel bucket «sito») */
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var A = function () { return window.EqAdmin; };
+  var KINDS = { intro: 'Apertura', testo: 'Testo con foto', galleria: 'Galleria', numeri: 'Numeri' };
+  var HELP = { numeri: 'Una riga per numero, nel formato «17 | studi pubblicati».', galleria: 'Testo facoltativo sotto il titolo. Le foto vanno in griglia, con la didascalia.' };
+  var list = [], cur = null, imgs = [];
+  async function load() {
+    try { list = await A().api('/rest/v1/azienda_sections?select=*&order=position.asc') || []; } catch (e) { $('a-list').innerHTML = '<p class="err">' + A().esc(e.message) + '</p>'; return; }
+    render(); if (!cur) edit(null);
+  }
+  function thumb(u) { return u ? (u.indexOf('../img/') === 0 ? u : u) : ''; }
+  function render() {
+    var esc = A().esc;
+    $('a-start').hidden = list.length > 0;
+    $('a-list').innerHTML = list.map(function (s, i) {
+      var im = (s.images || [])[0];
+      return '<div class="list-item' + (cur && cur.id === s.id ? ' sel' : '') + '" data-id="' + s.id + '">' + (im ? '<img src="' + esc(thumb(im.url)) + '" alt="" />' : '<div class="ph" style="display:grid;place-items:center;font-size:22px">📝</div>') +
+        '<div style="flex:1"><b>' + esc(s.title || '(senza titolo)') + '</b><span class="muted">' + (s.published ? '' : '<span class="badge b-draft">Nascosta</span>') + esc(KINDS[s.kind]) + ' · ' + (s.images || []).length + ' foto</span></div>' +
+        '<span style="display:flex;gap:4px"><button type="button" data-mv="-1" data-i="' + i + '" aria-label="Su"' + (i ? '' : ' disabled') + '>↑</button><button type="button" data-mv="1" data-i="' + i + '" aria-label="Giù"' + (i < list.length - 1 ? '' : ' disabled') + '>↓</button></span></div>';
+    }).join('') || '<p class="muted">Nessuna sezione salvata.</p>';
+  }
+  function drawImgs() {
+    var esc = A().esc;
+    $('a-imgs').innerHTML = imgs.map(function (im, i) {
+      return '<div class="imgbox" style="margin-bottom:10px;align-items:flex-start"><img src="' + esc(thumb(im.url)) + '" alt="" /><div style="flex:1;min-width:200px">' +
+        '<input type="text" data-alt="' + i + '" maxlength="200" placeholder="Descrizione della foto *" value="' + esc(im.alt || '') + '" />' +
+        '<input type="text" data-cap="' + i + '" maxlength="200" placeholder="Didascalia (facoltativa)" value="' + esc(im.caption || '') + '" style="margin-top:6px" />' +
+        '<div style="display:flex;gap:6px;margin-top:6px"><button type="button" data-im="-1" data-i="' + i + '"' + (i ? '' : ' disabled') + '>←</button><button type="button" data-im="1" data-i="' + i + '"' + (i < imgs.length - 1 ? '' : ' disabled') + '>→</button><button type="button" class="danger" data-rm="' + i + '">Togli</button></div></div></div>';
+    }).join('') || '<p class="muted">Nessuna immagine.</p>';
+  }
+  function edit(s) {
+    cur = s;
+    $('a-ed-title').textContent = s ? 'Modifica sezione' : 'Nuova sezione';
+    $('a-kind').value = s ? s.kind : 'testo'; $('a-eye').value = s ? s.eyebrow : ''; $('a-title').value = s ? s.title : ''; $('a-body').value = s ? s.body : '';
+    $('a-pub').checked = s ? s.published : true; imgs = s ? JSON.parse(JSON.stringify(s.images || [])) : [];
+    $('a-del').hidden = !s; $('a-msg').textContent = ''; help(); drawImgs();
+  }
+  function help() { $('a-help').textContent = HELP[$('a-kind').value] || 'Riga vuota = nuovo paragrafo. Riga che inizia con «- » = elenco puntato.'; }
+  $('a-kind').addEventListener('change', help);
+  $('a-imgs').addEventListener('input', function (e) { var t = e.target; if (t.dataset.alt) imgs[t.dataset.alt].alt = t.value; if (t.dataset.cap) imgs[t.dataset.cap].caption = t.value; });
+  $('a-imgs').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    var i = +b.dataset.i;
+    if (b.dataset.rm) { imgs.splice(+b.dataset.rm, 1); drawImgs(); }
+    if (b.dataset.im) { var j = i + +b.dataset.im; var t = imgs[i]; imgs[i] = imgs[j]; imgs[j] = t; drawImgs(); }
+  });
+  function shrink(file) {
+    return new Promise(function (ok, ko) {
+      var im = new Image(); var u = URL.createObjectURL(file);
+      im.onload = function () {
+        var k = Math.min(1, 2000 / Math.max(im.width, im.height)); var c = document.createElement('canvas');
+        c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+        var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+        c.toBlob(function (b) { URL.revokeObjectURL(u); ok(b); }, 'image/jpeg', 0.86);
+      };
+      im.onerror = function () { ko(new Error('Immagine non leggibile: ' + file.name)); }; im.src = u;
+    });
+  }
+  $('a-file').addEventListener('change', async function () {
+    var files = Array.from($('a-file').files); if (!files.length) return;
+    $('a-msg').className = 'muted'; $('a-msg').textContent = 'Caricamento di ' + files.length + ' foto…';
+    try {
+      for (var f of files) {
+        var blob = await shrink(f);
+        var name = 'azienda/' + (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)) + '.jpg';
+        await A().api('/storage/v1/object/sito/' + name, { method: 'POST', headers: { 'Content-Type': 'image/jpeg', 'x-upsert': 'false' }, body: blob });
+        imgs.push({ url: A().SB + '/storage/v1/object/public/sito/' + name, alt: f.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '), caption: '' });
+        drawImgs();
+      }
+      $('a-msg').className = 'okmsg'; $('a-msg').textContent = 'Foto caricate: controlla le descrizioni e premi Salva.';
+    } catch (e) { $('a-msg').className = 'err'; $('a-msg').textContent = 'Errore: ' + e.message; }
+    $('a-file').value = '';
+  });
+  $('a-ed').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    if (!$('a-title').value.trim() && $('a-kind').value !== 'galleria') { $('a-msg').className = 'err'; $('a-msg').textContent = 'Scrivi il titolo.'; return; }
+    if (imgs.some(function (im) { return !String(im.alt || '').trim(); })) { $('a-msg').className = 'err'; $('a-msg').textContent = 'Scrivi la descrizione di ogni foto.'; return; }
+    var b = { kind: $('a-kind').value, eyebrow: $('a-eye').value.trim(), title: $('a-title').value.trim(), body: $('a-body').value.trim(), images: imgs, published: $('a-pub').checked };
+    try {
+      var d;
+      if (cur) d = await A().api('/rest/v1/azienda_sections?id=eq.' + cur.id, { method: 'PATCH', headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: JSON.stringify(b) });
+      else { b.position = list.length ? list[list.length - 1].position + 10 : 10; d = await A().api('/rest/v1/azienda_sections', { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: JSON.stringify(b) }); }
+      cur = d[0]; await load(); edit(list.find(function (s) { return s.id === cur.id; })); render();
+      $('a-msg').className = 'okmsg'; $('a-msg').textContent = 'Salvata: sul sito si vede subito.';
+    } catch (err) { $('a-msg').className = 'err'; $('a-msg').textContent = 'Errore: ' + err.message; }
+  });
+  $('a-del').onclick = async function () {
+    if (!cur || !confirm('Eliminare la sezione «' + (cur.title || '') + '»?')) return;
+    try { await A().api('/rest/v1/azienda_sections?id=eq.' + cur.id, { method: 'DELETE' }); cur = null; await load(); edit(null); } catch (e) { alert('Errore: ' + e.message); }
+  };
+  $('a-new').onclick = function () { edit(null); render(); $('a-title').focus(); };
+  $('a-list').addEventListener('click', async function (e) {
+    var mv = e.target.closest('[data-mv]');
+    if (mv) {
+      var i = +mv.dataset.i, j = i + +mv.dataset.mv; var a = list[i], b = list[j];
+      try {
+        await A().api('/rest/v1/azienda_sections?id=eq.' + a.id, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ position: (j + 1) * 10 }) });
+        await A().api('/rest/v1/azienda_sections?id=eq.' + b.id, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ position: (i + 1) * 10 }) });
+        await load();
+      } catch (err) { alert('Errore: ' + err.message); }
+      return;
+    }
+    var el = e.target.closest('[data-id]'); if (!el) return; edit(list.find(function (s) { return s.id === el.dataset.id; })); render();
+  });
+  $('a-import').onclick = async function () {
+    var rows = (window.AZIENDA_DEFAULT || []).map(function (s, i) { return Object.assign({}, s, { position: (i + 1) * 10, published: true }); });
+    try { await A().api('/rest/v1/azienda_sections', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(rows) }); await load(); } catch (e) { alert('Errore: ' + e.message); }
+  };
+  window.EqAziendaAdmin = { load: load };
 })();
 </script>
 </body>

@@ -22,6 +22,8 @@ BASE = 'https://app.equistasi.com/sito/'
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SRC = pathlib.Path(__file__).resolve().parent
 OUT = ROOT / 'sito'
+SUPA = 'https://lxnntieqcumhjnvfbbgu.supabase.co'
+SUPA_KEY = 'sb_publishable_TYFg4ICPgE_FSTCCYPf4Zg_AyvuPXrO'  # chiave pubblica, la stessa del sito
 
 ORG = {
     '@type': 'Organization', '@id': 'https://equistasi.com/#org', 'name': 'Equistasi',
@@ -76,6 +78,22 @@ def server_catalog(prods):
                    'type P = { id: string; nome: string; noleggio: boolean; spedire: boolean; varianti: Record<string, V> };\n'
                    'export const CATALOGO: Record<string, P> = ' + json.dumps(cat, ensure_ascii=False, indent=1) + ';\n'
                    'export const SPEDIZIONE = ' + json.dumps({'label': ship['label'], 'cents': round(ship['price'] * 100)}, ensure_ascii=False) + ';\n')
+
+
+def azienda():
+    """Contenuti della pagina «L'azienda»: quelli salvati in admin (se il database risponde), altrimenti i predefiniti."""
+    import urllib.request
+    rows = []
+    try:
+        req = urllib.request.Request(SUPA + '/rest/v1/azienda_sections?select=kind,eyebrow,title,body,images,position&published=eq.true&order=position.asc',
+                                     headers={'apikey': SUPA_KEY})
+        rows = json.loads(urllib.request.urlopen(req, timeout=8).read())
+    except Exception as e:  # senza rete resta il testo predefinito; la pagina si aggiorna comunque nel browser
+        print('azienda: contenuti predefiniti (' + type(e).__name__ + ')')
+    js = (OUT / 'js' / 'azienda.js').read_text()
+    code = 'const window={};' + js + ';const rows=JSON.parse(process.argv[1]);' \
+           'console.log(JSON.stringify({html: window.renderAzienda(rows), rows: rows.length ? rows : window.AZIENDA_DEFAULT}))'
+    return json.loads(subprocess.run(['node', '-e', code, json.dumps(rows)], capture_output=True, text=True, check=True).stdout)
 
 
 def crumbs(name, url):
@@ -142,6 +160,9 @@ def build():
         ('novita', 'Novità Equistasi®: eventi, studi e aggiornamenti',
          'Le ultime novità di Equistasi®: eventi, nuovi studi, corsi e aggiornamenti su dispositivi e app.',
          'Shop', 5, '../img/laboratorio.jpg', 0.7),
+        ('azienda', 'L’azienda Equistasi®: chi siamo, laboratorio e ricerca',
+         'Chi è Equistasi: il laboratorio dove i dispositivi vengono controllati e calibrati, la ricerca con clinici e università, la sede di Gorgonzola (MI).',
+         'Shop', 6, '../img/laboratorio.jpg', 0.6),
         ('professionisti', 'Equistasi® per professionisti: studi, protocolli, corsi',
          '17 studi su Equistasi® (Parkinson, sclerosi multipla, atassie, dolore, sport), meccanismo d’azione, protocolli FPF, MSD, MTP, Academy e Noleggio Prof.',
          'Professionisti', 3, '../img/percorso-fpf.jpg', 0.9),
@@ -157,6 +178,15 @@ def build():
             graph.append({'@type': 'ItemList', 'name': 'Dispositivi Equistasi', 'itemListElement': [
                 {'@type': 'ListItem', 'position': i + 1, 'item': product_ld(p)} for i, p in enumerate(x for x in prods if x['group'] == 'dispositivi')]})
             body = body.replace('{{FAQ}}', faq_html())
+        elif name == 'azienda':
+            az = azienda()
+            body = body.replace('{{AZIENDA}}', az['html'])
+            graph[2]['@type'] = ['WebPage', 'AboutPage']
+            graph[2]['about'] = {'@id': ORG['@id']}
+            imgs = [absimg(i['url']) for r in az['rows'] for i in (r.get('images') or []) if i.get('url')]
+            if imgs:
+                graph[2]['image'] = imgs[:10]
+            graph.append(crumbs('L’azienda', url))
         elif name in ('negozi', 'novita'):
             graph.append(crumbs('Dove acquistare' if name == 'negozi' else 'Novità', url))
         elif name == 'prodotti':
@@ -174,7 +204,7 @@ def build():
         ld = json.dumps({'@context': 'https://schema.org', '@graph': graph}, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
         h = head.replace('{{TITLE}}', title).replace('{{DESC}}', desc).replace('{{BADGE}}', badge) \
                 .replace('{{URL}}', url).replace('{{LD}}', ld).replace('{{HEROIMG}}', hero)
-        for k in (1, 2, 3, 4, 5):
+        for k in (1, 2, 3, 4, 5, 6):
             h = h.replace('{{N%d}}' % k, ' aria-current="page"' if nav == k else '')
         if name in ('carrello', 'grazie'):
             h = h.replace('content="index,follow,max-image-preview:large"', 'content="noindex,follow"')
@@ -184,7 +214,7 @@ def build():
         h = h.replace('{{HEADEXTRA}}', f'  <link rel="stylesheet" href="{LEAFLET}leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />\n' if name == 'negozi' else '')
         extra = {'professionisti': '  <script src="js/pubblicazioni.js"></script>\n',
                  'negozi': f'  <script src="{LEAFLET}leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>\n  <script src="js/dati.js"></script>\n',
-                 'index': '  <script src="js/dati.js"></script>\n', 'novita': '  <script src="js/dati.js"></script>\n'}.get(name, '')
+                 'index': '  <script src="js/dati.js"></script>\n', 'azienda': '  <script src="js/azienda.js"></script>\n', 'novita': '  <script src="js/dati.js"></script>\n'}.get(name, '')
         (OUT / f'{name}.html').write_text(h + body + foot.replace('{{EXTRA}}\n', extra))
         if prio:
             sitemap.append((url, prio))

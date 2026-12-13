@@ -40,7 +40,7 @@ create or replace function public.academy_key_set(p_name text, p_value text)
 returns void language plpgsql security definer set search_path = '' as $$
 declare v_id uuid; n text := 'academy_' || p_name;
 begin
-  if p_name not in ('STRIPE_SECRET_KEY','STRIPE_WEBHOOK_SECRET','STRIPE_PRICE_ID','STRIPE_PRICE_ID_NEURO','STRIPE_WEBHOOK_SECRET_SITO') then raise exception 'nome non ammesso'; end if;
+  if p_name not in ('STRIPE_SECRET_KEY','STRIPE_WEBHOOK_SECRET','STRIPE_PRICE_ID','STRIPE_PRICE_ID_NEURO','STRIPE_WEBHOOK_SECRET_SITO','RESEND_API_KEY') then raise exception 'nome non ammesso'; end if;
   select id into v_id from vault.secrets where name = n;
   if p_value is null or p_value = '' then
     if v_id is not null then delete from vault.secrets where id = v_id; end if;

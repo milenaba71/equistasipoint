@@ -49,6 +49,8 @@
       <input id="STRIPE_PRICE_ID_NEURO" type="text" autocomplete="off" spellcheck="false" /></label>
     <label>Segreto del webhook del sito (ordini) <small>(whsec_… del webhook che punta a sito-checkout)</small>
       <input id="STRIPE_WEBHOOK_SECRET_SITO" type="password" autocomplete="off" spellcheck="false" /></label>
+    <label>Chiave Resend per le email degli ordini a info@equistasi.com <small>(re_…)</small>
+      <input id="RESEND_API_KEY" type="password" autocomplete="off" spellcheck="false" /></label>
     <p class="muted" style="margin-top:12px">I campi lasciati vuoti non cambiano nulla.</p>
     <button>Salva le chiavi</button>
     <div id="kmsg" class="msg"></div>
@@ -58,8 +60,8 @@
 (function () {
   const SB = "https://lxnntieqcumhjnvfbbgu.supabase.co";
   const KEY = "sb_publishable_TYFg4ICPgE_FSTCCYPf4Zg_AyvuPXrO";
-  const NAMES = ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "STRIPE_PRICE_ID", "STRIPE_PRICE_ID_NEURO", "STRIPE_WEBHOOK_SECRET_SITO"];
-  const LABEL = { STRIPE_SECRET_KEY: "Chiave segreta", STRIPE_WEBHOOK_SECRET: "Segreto webhook", STRIPE_PRICE_ID: "Prezzo Easy Start", STRIPE_PRICE_ID_NEURO: "Prezzo Neuro", STRIPE_WEBHOOK_SECRET_SITO: "Webhook sito" };
+  const NAMES = ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "STRIPE_PRICE_ID", "STRIPE_PRICE_ID_NEURO", "STRIPE_WEBHOOK_SECRET_SITO", "RESEND_API_KEY"];
+  const LABEL = { STRIPE_SECRET_KEY: "Chiave segreta", STRIPE_WEBHOOK_SECRET: "Segreto webhook", STRIPE_PRICE_ID: "Prezzo Easy Start", STRIPE_PRICE_ID_NEURO: "Prezzo Neuro", STRIPE_WEBHOOK_SECRET_SITO: "Webhook sito", RESEND_API_KEY: "Email ordini (Resend)" };
   const $ = (id) => document.getElementById(id);
   let token = "";
   const show = (el, text, ok) => { el.textContent = text; el.className = "msg " + (ok ? "ok" : "err"); };

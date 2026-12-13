@@ -12,6 +12,7 @@ Online su `https://app.equistasi.com/sito/` (usa le immagini di `../img` e `../e
 | `grazie.html` | Conferma dopo il pagamento (svuota il carrello) |
 | `negozi.html` | «Dove acquistare»: farmacie, sanitarie e centri su mappa (OpenStreetMap), ricerca per città/CAP, «Vicino a me» |
 | `novita.html` | Novità del sito (anche le ultime 3 in home) |
+| `azienda.html` | «L’azienda»: testi e foto (anche della produzione) gestiti da admin |
 | `professionisti.html` | Area professionisti sanitari: meccanismo d'azione, evidenze cliniche, pubblicazioni filtrabili, protocolli (FPF, MSD, MTP, neuro), Academy, Noleggio Prof. Avviso d'ingresso «Sei un professionista sanitario?» |
 
 ## Come si aggiorna
@@ -34,6 +35,16 @@ Flusso: carrello → «Paga in modo sicuro» → funzione Supabase `sito-checkou
 - Ogni pagamento crea una riga nella tabella `orders` (migrazione `20261213150000_sito_ordini.sql`), visibile in `/admin/` → 🧾 Ordini del sito
   (da spedire, spedito, noleggi attivi, note dell'ufficio).
 
+**Contratti e consensi** (admin → 📄 Contratti e consensi): si caricano i PDF di contratto di noleggio, condizioni di vendita
+e informativa privacy (con versione e, se serve, le clausole da approvare ai sensi degli artt. 1341-1342 c.c.).
+Nel carrello il cliente vede i link ai PDF attivi e deve spuntare le caselle; la funzione verifica che le versioni siano quelle attive
+e registra in `consents` un **ID digitale** (es. `EQ-20261213-7K3QXP`) con testo delle caselle, impronta SHA-256 del PDF, data e ora, IP
+e browser; dopo il pagamento aggiunge nome, email, telefono e codice fiscale. I consensi e i PDF caricati non si possono modificare
+né cancellare. **Il noleggio online si paga solo se c'è un contratto di noleggio attivo.**
+
+**Email degli ordini**: a ogni ordine pagato parte un'email a info@equistasi.com (Resend, chiave `RESEND_API_KEY`).
+Con `MAIL_FROM` su un dominio verificato in Resend il cliente riceve anche la copia dei consensi.
+
 Da configurare (una volta):
 1. Chiave Stripe: la stessa dell'Academy (`STRIPE_SECRET_KEY`, già nella Vault o nei Secrets).
 2. In Stripe → Sviluppatori → Webhook: endpoint `https://lxnntieqcumhjnvfbbgu.supabase.co/functions/v1/sito-checkout` con gli eventi
@@ -41,7 +52,9 @@ Da configurare (una volta):
    `checkout.session.expired`, `customer.subscription.deleted`. Il segreto `whsec_…` va in `STRIPE_WEBHOOK_SECRET_SITO`
    (pagina `academy/chiavi.html` oppure Secrets delle Edge Functions).
 3. Se il sito va su un altro dominio: aggiungerlo al secret `SITO_ORIGINS` (es. `https://www.equistasi.com`).
-4. Funzione da pubblicare con `verify_jwt = false`.
+4. Funzione da pubblicare con `verify_jwt = false` (pubblicata il 13.12.2026).
+5. Email: creare un account su resend.com **con l'indirizzo info@equistasi.com** (così può inviare subito a quell'indirizzo, senza
+   configurare il dominio), creare una API key e salvarla in `academy/chiavi.html` → «Chiave Resend».
 
 ## Pubblicazioni
 `js/pubblicazioni.js`, allineato all'elenco ufficiale di equistasi.com/studi.
@@ -53,11 +66,14 @@ Da configurare (una volta):
 - `sito/sitemap.xml` e `/robots.txt` (alla radice del sito app.equistasi.com).
 - Se il sito va su un altro dominio: cambiare `BASE` in `tools/sito/build.py`, rilanciare il build e aggiornare `robots.txt`.
 
-## Novità e negozi: si gestiscono da admin
+## Novità, negozi e pagina azienda: si gestiscono da admin
 Pannello ufficio: `https://app.equistasi.com/admin/` (stesso accesso delle novità dell'app, solo account in `news_editors`).
 - **Novità**: nel modulo «Dove si vede» spuntare «Sul sito web». Si può togliere «Nell'app» per una novità solo del sito.
   Sul sito compaiono subito (tabella `news`, audience `sito`).
 - **Negozi e farmacie** (scheda 🏪): aggiungi, modifica, nascondi, metti in evidenza; importa ed esporta CSV (anche da Excel);
   «Trova dall'indirizzo» / «Trova le coordinate mancanti» mettono il punto sulla mappa (OpenStreetMap Nominatim, una ricerca al secondo).
   Tabella `stores`, migrazione `supabase/migrations/20261213120000_sito_negozi.sql` (già applicata al database).
+- **L’azienda** (scheda 🏭): sezioni di tipo apertura, testo con foto, galleria (es. produzione) e numeri; si caricano più foto per
+  sezione (ridotte a 2000 px, bucket `sito`), con descrizione e didascalia. «Parti dal testo predefinito» copia il testo iniziale.
+  Il build scrive nell'HTML i contenuti salvati (per Google); il browser li aggiorna comunque subito.
 - Il sito legge i dati con la chiave pubblica (`SITE.supabaseKey` in `js/catalogo.js`); può leggere solo ciò che è pubblicato.

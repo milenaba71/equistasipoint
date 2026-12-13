@@ -184,18 +184,46 @@
   }
 
   /* ───── Pagamento: la funzione sito-checkout crea la sessione Stripe e restituisce l'indirizzo ───── */
+  /* Contratto e informativa da accettare (caricati dall'ufficio in /admin/), letti dalla funzione sito-checkout */
+  const TERMS = { rent: null, data: null, err: false, loading: false };
+  const CONS = {}; // caselle spuntate, conservate se cambia il carrello
+  async function loadTerms(rent) {
+    if (TERMS.loading || TERMS.rent === rent) return;
+    Object.assign(TERMS, { rent, data: null, err: false, loading: true });
+    try {
+      const r = await fetch(SITE.checkoutApi, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SITE.supabaseKey }, body: JSON.stringify({ action: 'terms', noleggio: rent }) });
+      if (!r.ok) throw new Error(); TERMS.data = await r.json();
+    } catch (e) { TERMS.err = true; }
+    TERMS.loading = false; renderCheckout();
+  }
+  function termsHtml(rent) {
+    if (TERMS.rent !== rent || TERMS.loading) return '<p class="small muted">Caricamento delle condizioni…</p>';
+    if (TERMS.err || !TERMS.data) return '';
+    const d = TERMS.data;
+    if (rent && !d.noleggio_possibile) return `<p class="note small">Il noleggio online sarà disponibile a breve. Per noleggiare ora chiamaci al ${SITE.phone}.</p>`;
+    const docs = [d.contratto && `<a href="${esc(d.contratto.url)}" target="_blank" rel="noopener">📄 ${esc(d.contratto.title)} (v. ${esc(d.contratto.version)})</a>`,
+      d.privacy && `<a href="${esc(d.privacy.url)}" target="_blank" rel="noopener">🔒 ${esc(d.privacy.title)} (v. ${esc(d.privacy.version)})</a>`].filter(Boolean);
+    return (docs.length ? `<p class="small" style="margin:0 0 8px;display:flex;flex-direction:column;gap:4px">${docs.join('')}</p>` : '') +
+      d.caselle.map((c) => `<label class="check"><input type="checkbox" data-cons="${esc(c.key)}"${CONS[c.key] ? ' checked' : ''} /> <span>${esc(c.text)}</span></label>`).join('');
+  }
+
   async function pagaConStripe(btn) {
     const err = $('#co-err'); err.hidden = true;
     const label = btn.textContent; btn.disabled = true; btn.textContent = 'Apertura del pagamento…';
-    const MSG = { un_noleggio: 'Puoi noleggiare un solo periodo per ordine: tieni una sola durata.', prodotto: 'Un prodotto nel carrello non è più disponibile: rimuovilo e riprova.' };
+    const MSG = { un_noleggio: 'Puoi noleggiare un solo periodo per ordine: tieni una sola durata.', prodotto: 'Un prodotto nel carrello non è più disponibile: rimuovilo e riprova.',
+      contratto_mancante: `Il noleggio online sarà disponibile a breve: chiamaci al ${SITE.phone}.`, consenso: 'Spunta tutte le caselle delle condizioni.',
+      contratto_cambiato: 'Le condizioni sono state aggiornate: rileggile e spunta di nuovo le caselle.' };
+    const d0 = TERMS.data || {};
     try {
       const r = await fetch(SITE.checkoutApi, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', apikey: SITE.supabaseKey },
-        body: JSON.stringify({ action: 'checkout', items: Cart.read().map(({ id, v, qty }) => ({ id, v, qty })), back: location.href.split(/[?#]/)[0] }),
+        body: JSON.stringify({ action: 'checkout', items: Cart.read().map(({ id, v, qty }) => ({ id, v, qty })), back: location.href.split(/[?#]/)[0],
+          consenso: { contratto_id: d0.contratto && d0.contratto.id, privacy_id: d0.privacy && d0.privacy.id, caselle: Object.fromEntries((d0.caselle || []).map((c) => [c.key, !!CONS[c.key]])) } }),
       });
       const d = await r.json().catch(() => ({}));
       if (r.ok && d.url && /^https:\/\/checkout\.stripe\.com\//.test(d.url)) { location.href = d.url; return; }
+      if (d.error === 'contratto_cambiato') { (d0.caselle || []).forEach((c) => { delete CONS[c.key]; }); TERMS.rent = null; loadTerms(Cart.items().some((l) => l.product.rent)); }
       throw new Error(MSG[d.error] || '');
     } catch (e) {
       err.textContent = (e && e.message) || `Non riusciamo ad aprire il pagamento. Riprova tra poco o chiamaci al ${SITE.phone}.`;
@@ -232,6 +260,7 @@
         <div class="total"><span>Totale</span><span>${fmt(Cart.total() + shipCost(items))}</span></div>
         <p class="small muted">Prezzi IVA inclusa. Indirizzo e dati per la fattura (anche codice fiscale o partita IVA) si inseriscono nella pagina di pagamento.</p>
         ${rent ? `<p class="note small" style="margin:0 0 12px">Il noleggio (${esc(items.find((l) => l.product.rent).variant.label)}) <b>si rinnova automaticamente</b> allo stesso prezzo alla fine del periodo, finché non restituisci i dispositivi: per chiuderlo contatta Equistasi prima della data di rinnovo.</p>` : ''}
+        <div id="co-terms">${termsHtml(rent)}</div>
         <label class="check"><input type="checkbox" id="co-ok" /> <span>Ho letto che Equistasi® è un dispositivo medico da usare secondo le istruzioni d’uso e che in caso di dubbi mi rivolgo al medico o al farmacista.</span></label>
         <button class="btn primary block" id="co-pay" type="button">Paga in modo sicuro →</button>
         <p class="small" id="co-err" role="alert" style="color:#b42318;margin:10px 0 0" hidden></p>
@@ -239,11 +268,20 @@
       </aside>
     </div>`;
     bindLines(box);
+    loadTerms(rent);
     const ok = $('#co-ok'); const pay = $('#co-pay');
-    const sync = () => { pay.style.opacity = ok.checked ? 1 : 0.5; pay.setAttribute('aria-disabled', String(!ok.checked)); };
-    ok.addEventListener('change', sync); sync();
-    pay.addEventListener('click', () => { if (!ok.checked) { ok.focus(); toast('Conferma la casella prima di procedere'); return; } pagaConStripe(pay); });
-    if (new URLSearchParams(location.search).get('pagamento') === 'annullato') toast('Pagamento annullato: il carrello è ancora qui.');
+    const blocked = () => TERMS.rent !== rent || TERMS.loading || (rent && TERMS.data && !TERMS.data.noleggio_possibile);
+    const missing = () => [ok].concat($$('[data-cons]', box)).find((c) => !c.checked);
+    const sync = () => { const off = !!missing() || blocked(); pay.style.opacity = off ? 0.5 : 1; pay.setAttribute('aria-disabled', String(off)); };
+    $$('[data-cons]', box).forEach((c) => c.addEventListener('change', () => { CONS[c.dataset.cons] = c.checked; sync(); }));
+    ok.checked = !!CONS._ok; ok.addEventListener('change', () => { CONS._ok = ok.checked; sync(); }); sync();
+    pay.addEventListener('click', () => {
+      if (blocked()) return;
+      const m = missing(); if (m) { m.focus(); toast('Spunta tutte le caselle prima di procedere'); return; }
+      pagaConStripe(pay);
+    });
+    if (!renderCheckout.once && new URLSearchParams(location.search).get('pagamento') === 'annullato') toast('Pagamento annullato: il carrello è ancora qui.');
+    renderCheckout.once = true;
   }
 
   /* ───── Conferma dopo il pagamento (grazie.html?session_id=…) ───── */
@@ -263,6 +301,7 @@
     if (d && d.complete) {
       Cart.write([]);
       show('✅', 'Grazie, ordine ricevuto!', `<p>${d.paid ? 'Il pagamento è andato a buon fine' : 'Il pagamento è in lavorazione'}${d.totale ? ' (' + fmt(d.totale / 100) + ')' : ''}: riceverai la ricevuta via email da Stripe e ti contatteremo per la spedizione.</p>
+        ${d.consenso ? `<p class="small muted">ID digitale dei consensi che hai dato: <b>${esc(d.consenso)}</b>. Conservalo: identifica il contratto e le condizioni che hai accettato.</p>` : ''}
         ${d.noleggio ? '<p class="note small">Noleggio: si rinnova automaticamente alla fine del periodo finché non restituisci i dispositivi. Per chiuderlo contattaci prima della data di rinnovo.</p>' : ''}
         <p>Nel frattempo scarica <a href="${SITE.appUrl}" target="_blank" rel="noopener">l’app Equistasi Point</a>: quando arrivano i dispositivi inserisci il numero di serie e l’app ti guida nell’applicazione.</p>
         ${help}<a class="btn primary" href="index.html">Torna al sito</a>`);

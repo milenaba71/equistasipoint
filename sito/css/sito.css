@@ -47,18 +47,20 @@ p { margin: 0 0 1em; }
 .brand img { height: 30px; width: auto; }
 .brand span { background: var(--yellow); color: var(--indigo); font-weight: 800; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; padding: 3px 10px; border-radius: 99px; }
 .nav { display: flex; gap: 4px; margin-left: auto; align-items: center; }
-.nav a { text-decoration: none; color: var(--indigo); font-weight: 700; font-size: 15px; padding: 8px 14px; border-radius: 99px; }
+.nav a { text-decoration: none; color: var(--indigo); font-weight: 700; font-size: 15px; padding: 8px 12px; border-radius: 99px; white-space: nowrap; }
+@media (max-width: 1240px) { .nav a.studi { display: none; } .nav a { padding: 8px 9px; font-size: 14.5px; } }
 .nav a:hover, .nav a[aria-current="page"] { background: var(--grey); }
 .nav a.pro { border: 2px solid var(--indigo); }
 .nav a.pro[aria-current="page"] { background: var(--indigo); color: #fff; }
 .cart-btn { position: relative; width: 44px; height: 44px; border-radius: 14px; border: 0; background: var(--grey); color: var(--indigo); cursor: pointer; display: grid; place-items: center; }
 .cart-btn b { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 99px; background: var(--yellow); color: var(--indigo); font-size: 12px; line-height: 20px; text-align: center; }
 .menu-btn { display: none; width: 44px; height: 44px; border: 0; background: transparent; color: var(--indigo); border-radius: 14px; cursor: pointer; }
-@media (max-width: 860px) {
+@media (max-width: 1040px) {
   .menu-btn { display: grid; place-items: center; margin-left: auto; }
   .nav { display: none; position: absolute; left: 0; right: 0; top: 68px; background: #fff; flex-direction: column; align-items: stretch; padding: 10px 16px 18px; box-shadow: 0 12px 24px rgba(41, 35, 92, .12); }
   .nav.open { display: flex; }
-  .nav a { padding: 12px 14px; }
+  .nav a { padding: 12px 14px; font-size: 15px; }
+  .nav a.studi { display: block; }
 }
 
 /* ───── Pulsanti ───── */
@@ -307,3 +309,27 @@ footer li { margin-bottom: 8px; }
 .pin span { display: block; width: 28px; height: 28px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--indigo); border: 3px solid var(--yellow); box-shadow: 0 3px 8px rgba(0, 0, 0, .3); }
 .pin.feat span { background: var(--yellow); border-color: var(--indigo); }
 @media (max-width: 860px) { .st-grid { grid-template-columns: 1fr; } #st-map { height: 360px; position: static; order: -1; } .st-list { max-height: none; } }
+
+/* ───── Pagina «L'azienda» (contenuti da admin) ───── */
+.az-split { display: grid; grid-template-columns: 1.05fr .95fr; gap: 48px; align-items: center; }
+.az-split.rev > :first-child { order: 2; }
+.az-split.solo { grid-template-columns: 1fr; max-width: 760px; }
+.az-intro .az-lead p { color: rgba(255, 255, 255, .86); font-size: 18px; max-width: 600px; }
+.az-hero-img { margin: 0; }
+.az-hero-img img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 28px; border: 4px solid var(--yellow); box-shadow: 0 30px 60px rgba(0, 0, 0, .3); display: block; }
+.az-text p, .az-text ul { font-size: 17px; line-height: 1.65; color: var(--txt); }
+.az-text ul { padding-left: 20px; }
+.az-fig { margin: 0; }
+.az-fig img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 22px; display: block; background: #e8ebf2; }
+.az-fig.big img { aspect-ratio: 5 / 4; box-shadow: 0 20px 40px rgba(41, 35, 92, .12); }
+.az-fig figcaption { font-size: 14px; color: var(--muted, #5b6075); margin-top: 8px; }
+.az-gal { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px; }
+.az-gal.small { margin-top: 28px; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+.az-num { background: var(--indigo); color: #fff; padding: 56px 0; }
+.az-num h2 { color: #fff; margin: 0; }
+.az-num .stats { margin-top: 24px; }
+@media (max-width: 820px) {
+  .az-split { grid-template-columns: 1fr; gap: 28px; }
+  .az-split.rev > :first-child { order: 0; }
+  .az-num .stats { grid-template-columns: repeat(2, 1fr); }
+}

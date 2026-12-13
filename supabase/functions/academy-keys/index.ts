@@ -4,7 +4,7 @@
 //   {action:"status"}                         → {keys: {NOME: "live"|"test"|"impostata"|"vuota"}}  mai i valori
 //   {action:"set", values: {NOME: valore}}    → {ok, keys}   valore vuoto = cancella
 //   {action:"verify"}                         → {ok, livemode, methods}  prova la chiave (pagina di pagamento creata e annullata)
-// Nomi ammessi: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, STRIPE_PRICE_ID, STRIPE_PRICE_ID_NEURO, STRIPE_WEBHOOK_SECRET_SITO (webhook di sito-checkout).
+// Nomi ammessi: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, STRIPE_PRICE_ID, STRIPE_PRICE_ID_NEURO, STRIPE_WEBHOOK_SECRET_SITO (webhook di sito-checkout), RESEND_API_KEY (email degli ordini).
 // Deploy con verify_jwt = false: l'utente è verificato qui dentro.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -17,6 +17,7 @@ const RULES: Record<string, RegExp> = {
   STRIPE_PRICE_ID: /^(price|prod)_[A-Za-z0-9]{8,}$/,
   STRIPE_PRICE_ID_NEURO: /^(price|prod)_[A-Za-z0-9]{8,}$/,
   STRIPE_WEBHOOK_SECRET_SITO: /^whsec_\S{20,}$/,
+  RESEND_API_KEY: /^re_[A-Za-z0-9_]{20,}$/,
 };
 const kind = (v: string) => (!v ? "vuota" : /_live_/.test(v) ? "live" : /_test_/.test(v) ? "test" : "impostata");
 
