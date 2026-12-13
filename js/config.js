@@ -18,7 +18,7 @@ window.APP_CONFIG = {
   // Lasciare vuoto finché non è disponibile: il link non viene mostrato.
   privacyUrl: '',
   // Negozio online: icona 🛒 in alto e riquadro «Shop»
-  shopUrl: 'https://shop.equistasi.com',
+  shopUrl: 'https://app.equistasi.com/sito/prodotti.html',
   // Elvy (cartella elvy/): un dispositivo su un solo telefono, funzione pair_device di Supabase.
   // supabaseKey = chiave «publishable» (sb_publishable_…). Vuota: verifica con verifyUrl, senza telefono unico.
   supabaseUrl: 'https://lxnntieqcumhjnvfbbgu.supabase.co',

@@ -147,7 +147,7 @@
     (window.PROFILES[(getProfile() || {}).type] || {}).icon + ' ' + esc(profileName()) + '</b></span>' +
     '<a class="profile-switch" href="#/profilo">' + SWAP_ICON + T('Cambia profilo</a></div>');
   const EXAMPLE_NOTE = () => '<p class="example-note">' + T('ℹ️ Le mappe, le X e le zone di dolore sono <b>solo esempi indicativi</b> e <b>non sostituiscono il parere del medico</b> o del fisioterapista.') + '</p>';
-  const SHOP = (window.APP_CONFIG && window.APP_CONFIG.shopUrl) || 'https://shop.equistasi.com';
+  const SHOP = (window.APP_CONFIG && window.APP_CONFIG.shopUrl) || 'https://app.equistasi.com/sito/prodotti.html';
   // Il dispositivo abbinato all'app (seriale letto o digitato all'attivazione)
   const deviceCard = () => {
     const sn = store.get('tp-serial', '');
@@ -158,7 +158,7 @@
       '<button class="btn" onclick="tpLogout()">' + T('Cambia dispositivo') + '</button></div></div>';
   };
   const shopCard = '<a class="card shop-card" href="' + SHOP + '" target="_blank" rel="noopener"><span class="shop-ico" aria-hidden="true">🛒</span>' +
-    T('<span class="shop-txt"><b>Shop</b><span class="small">shop.equistasi.com</span></span><span class="chev" aria-hidden="true">›</span></a>');
+    T('<span class="shop-txt"><b>Shop</b><span class="small">Acquista o noleggia Equistasi®</span></span><span class="chev" aria-hidden="true">›</span></a>');
   const videoPromo = '<a class="card vpromo" href="#/video"><span class="vpromo-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M8 5v14l11-7z" fill="#fff"/></svg></span>' +
       T('<span><b>Video tutorial</b><br><span class="small muted">Guarda come applicare il dispositivo</span></span><span class="chev" aria-hidden="true">›</span></a>');
 
