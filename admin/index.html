@@ -25,6 +25,8 @@
     .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .checks { display: flex; flex-wrap: wrap; gap: 8px 16px; font-weight: 400; }
     .checks label { display: inline-flex; gap: 6px; align-items: center; font-weight: 400; margin: 0; }
+    label.checks { flex-wrap: nowrap; gap: 8px; } label.checks input { width: auto; flex: none; margin-top: 3px; }
+    #nc-list td:first-child { word-break: break-word; } #nc-list button { padding: 5px 9px; font-size: .85rem; }
     button, .btn { font: inherit; padding: 9px 16px; border: 1px solid var(--border); border-radius: 10px; background: #fff; color: var(--txt); cursor: pointer; text-decoration: none; display: inline-block; }
     button.primary { background: var(--navy); border-color: var(--navy); color: #fff; }
     button.danger { color: var(--red); border-color: #f0c9c5; }
@@ -163,6 +165,9 @@
         <button type="button" class="tab" data-tab="sp" data-group="Gestione shop" data-title="Prezzi Stripe" data-desc="Collega i prodotti del sito ai prezzi creati su Stripe."><span class="ico">💳</span>Prezzi Stripe</button>
         <button type="button" class="tab" data-tab="ct" data-group="Gestione shop" data-title="Contratti e consensi" data-desc="Contratto di noleggio, condizioni di vendita e informativa privacy accettati al pagamento, con l’archivio dei consensi."><span class="ico">📄</span>Contratti e consensi</button>
         <a class="ext" href="https://dashboard.stripe.com/" target="_blank" rel="noopener"><span class="ico">📈</span>Dashboard Stripe</a>
+        <div class="grp">Marketing</div>
+        <button type="button" class="tab" data-tab="nl" data-group="Marketing" data-title="Newsletter" data-desc="Scrivi una newsletter, guarda l’anteprima, mandati una prova e inviala agli iscritti."><span class="ico">📧</span>Newsletter</button>
+        <button type="button" class="tab" data-tab="nc" data-group="Marketing" data-title="Contatti newsletter" data-desc="Iscritti con consenso al marketing: dal sito, dagli ordini o importati da un file Excel o CSV."><span class="ico">👥</span>Contatti newsletter</button>
         <div class="grp">App e Academy</div>
         <button type="button" class="tab" data-tab="pop" data-group="App e Academy" data-title="Pop-up e calendario dell’Avvento" data-desc="Messaggi che compaiono nell’app all’apertura e calendario dell’Avvento."><span class="ico">🎁</span>Pop-up e Avvento</button>
         <button type="button" class="tab" data-tab="pts" data-group="App e Academy" data-title="Foto dei punti di applicazione" data-desc="Foto che l’app mostra per ogni punto di applicazione del dispositivo."><span class="ico">📍</span>Punti di applicazione</button>
@@ -190,6 +195,11 @@
         <button type="button" class="tile" data-go="seo"><div class="n" id="h-seo">–</div><div class="l" id="h-seo-l">SEO del sito</div></button>
         <button type="button" class="tile" data-go="news"><div class="n" id="h-news">–</div><div class="l">Novità pubblicate sul sito</div></button>
         <button type="button" class="tile" data-go="st"><div class="n" id="h-st">–</div><div class="l">Negozi e farmacie in elenco</div></button>
+      </div>
+      <div class="home-sec">Marketing</div>
+      <div class="tiles">
+        <button type="button" class="tile" data-go="nc"><div class="n" id="h-nl">–</div><div class="l">Iscritti alla newsletter</div></button>
+        <button type="button" class="tile" data-go="nl"><div class="n">📧</div><div class="l">Scrivi una newsletter</div></button>
       </div>
     </div>
     <div id="tab-seo" hidden>
@@ -528,6 +538,83 @@
         <p class="muted">Seleziona un ordine.</p>
       </div>
     </div>
+    <div class="layout" id="tab-nc" hidden>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <h2 style="margin:0">Contatti</h2>
+          <span><button type="button" id="nc-csv">⬇︎ Esporta CSV</button> <button type="button" id="nc-reload">↻ Aggiorna</button></span>
+        </div>
+        <p class="muted" id="nc-sum" style="margin:6px 0 10px"></p>
+        <div class="row">
+          <input type="text" id="nc-q" placeholder="Cerca email, nome, etichetta…" aria-label="Cerca" />
+          <select id="nc-f" aria-label="Stato"><option value="iscritto">Iscritti</option><option value="disiscritto">Disiscritti</option><option value="">Tutti</option></select>
+        </div>
+        <div id="nc-list" style="margin-top:10px;overflow-x:auto"></div>
+      </div>
+      <div>
+        <div class="card">
+          <h2 style="margin-top:0">Importa da Excel o CSV</h2>
+          <p class="muted" style="margin:0">File <b>.xlsx</b> o <b>.csv</b> con una colonna di email (e, se c’è, nome e cognome). Chi è già in elenco non viene toccato: chi si è disiscritto resta disiscritto.</p>
+          <label for="nc-file">File</label><input type="file" id="nc-file" accept=".xlsx,.csv,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
+          <div id="nc-prev"></div>
+          <div id="nc-opts" hidden>
+            <label for="nc-origin">Origine del consenso *</label><input type="text" id="nc-origin" maxlength="200" placeholder="Es. modulo cartaceo fiera Rehab 2025, iscritti al vecchio sito…" />
+            <label for="nc-tag">Etichetta per questi contatti <span class="muted">(facoltativa, per inviare solo a loro)</span></label><input type="text" id="nc-tag" maxlength="40" placeholder="Es. fiera-2025" />
+            <label class="checks" style="margin-top:12px;align-items:flex-start"><input type="checkbox" id="nc-ok" /> <span>Confermo che queste persone hanno dato il <b>consenso esplicito</b> a ricevere comunicazioni marketing da Equistasi e che possiamo dimostrarlo.</span></label>
+            <div class="actions"><button type="button" class="primary" id="nc-import">Importa</button></div>
+          </div>
+          <p id="nc-msg"></p>
+        </div>
+        <div class="card">
+          <h2 style="margin-top:0">Aggiungi un contatto</h2>
+          <form id="nc-add">
+            <div class="row"><div><label for="nc-a-em">Email *</label><input type="email" id="nc-a-em" required /></div><div><label for="nc-a-nm">Nome</label><input type="text" id="nc-a-nm" maxlength="120" /></div></div>
+            <label for="nc-a-or">Origine del consenso *</label><input type="text" id="nc-a-or" required maxlength="200" placeholder="Es. richiesta via email del 12/12" />
+            <label class="checks" style="margin-top:12px"><input type="checkbox" id="nc-a-ok" required /> Ha dato il consenso esplicito alla newsletter</label>
+            <div class="actions"><button class="primary">Aggiungi</button></div><p id="nc-a-msg"></p>
+          </form>
+        </div>
+      </div>
+    </div>
+    <div class="layout" id="tab-nl" hidden>
+      <div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <h2 style="margin:0">Newsletter</h2><button class="primary" type="button" id="nl-new">+ Nuova</button>
+        </div>
+        <div id="nl-list" style="margin-top:8px"></div>
+      </div>
+      <details class="card" id="nl-help"><summary><b>Cosa serve per inviare</b></summary><p class="muted">Le email partono con <b>Resend</b>, lo stesso servizio delle email degli ordini. Servono la chiave di Resend e un mittente del vostro dominio verificato (es. newsletter@equistasi.com), da inserire nella pagina delle chiavi. Il piano gratuito di Resend ha un limite giornaliero e mensile di email: per liste grandi serve un piano a pagamento.</p><p class="muted">Ogni email ha in fondo il link «Disiscriviti» e l’intestazione per la disiscrizione con un clic di Gmail e Outlook: chi si disiscrive non riceve più nulla.</p><p class="muted">Scrivete solo a chi ha dato il consenso al marketing. Nell’informativa privacy del sito va citata la newsletter.</p></details>
+      </div>
+      <div>
+        <form class="card" id="nl-ed">
+          <h2 style="margin:0" id="nl-ed-title">Nuova newsletter</h2>
+          <div id="nl-lock" class="note" hidden></div>
+          <fieldset id="nl-fs" style="border:0;padding:0;margin:0">
+          <label for="nl-subject">Oggetto dell’email *</label><input type="text" id="nl-subject" maxlength="120" required placeholder="Es. Novità di dicembre da Equistasi" />
+          <label for="nl-pre">Testo di anteprima <span class="muted">(si legge accanto all’oggetto nella casella di posta)</span></label><input type="text" id="nl-pre" maxlength="140" />
+          <label for="nl-title">Titolo</label><input type="text" id="nl-title" maxlength="140" />
+          <label>Immagine</label>
+          <div class="imgbox"><img id="nl-img" alt="" hidden /><input type="file" id="nl-file" accept="image/*" /><button type="button" id="nl-noimg" hidden>Togli immagine</button></div>
+          <label for="nl-body">Testo *</label><textarea id="nl-body" required placeholder="Una riga vuota separa i paragrafi. **testo** diventa grassetto. {{NOME}} diventa il nome del destinatario (se lo conosciamo)."></textarea>
+          <div class="row">
+            <div><label for="nl-btn">Testo del pulsante</label><input type="text" id="nl-btn" maxlength="40" placeholder="Scopri di più" /></div>
+            <div><label for="nl-link">Link del pulsante (https://…)</label><input type="text" inputmode="url" id="nl-link" placeholder="https://app.equistasi.com/sito/prodotti.html" /></div>
+          </div>
+          <label for="nl-tag">Destinatari</label><select id="nl-tag"><option value="">Tutti gli iscritti</option></select>
+          </fieldset>
+          <div class="actions"><button class="primary" id="nl-save">Salva bozza</button> <button type="button" class="danger" id="nl-del" hidden>Elimina</button></div>
+          <p id="nl-msg"></p>
+          <div id="nl-send" hidden style="border-top:1px solid var(--border);margin-top:14px;padding-top:10px">
+            <label for="nl-to">Invia una prova a</label>
+            <div class="row"><input type="email" id="nl-to" /><button type="button" id="nl-test">✉️ Invia prova</button></div>
+            <div class="actions"><button type="button" class="primary" id="nl-go">🚀 Invia a tutti</button></div>
+            <div id="nl-prog" hidden style="margin-top:10px"><div style="height:10px;background:#eef1fb;border-radius:99px;overflow:hidden"><div id="nl-bar" style="height:100%;width:0;background:var(--navy)"></div></div><p class="muted" id="nl-prog-t" style="margin:6px 0 0"></p></div>
+          </div>
+        </form>
+        <div class="card"><div class="muted" style="margin-bottom:6px">Anteprima dell’email</div><iframe id="nl-prev" title="Anteprima" style="width:100%;height:640px;border:1px solid var(--border);border-radius:12px;background:#fff"></iframe></div>
+      </div>
+    </div>
     </section>
    </div>
   </div>
@@ -738,8 +825,8 @@
   };
 
   window.EqAdmin = { api: api, esc: esc, SB: SB, statusOf: function () {} };
-  var LOADERS = { pop: 'EqPopAdmin', pts: 'EqPtsAdmin', st: 'EqStoresAdmin', or: 'EqOrdersAdmin', ct: 'EqContractsAdmin', az: 'EqAziendaAdmin', sp: 'EqPrezziAdmin', sc: 'EqScontiAdmin', seo: 'EqSeoAdmin', home: 'EqHomeAdmin' };
-  var HASH = { home: 'panoramica', az: 'azienda', news: 'novita', st: 'negozi', seo: 'seo', or: 'ordini', sc: 'sconti', sp: 'prezzi', ct: 'contratti', pop: 'popup', pts: 'punti' };
+  var LOADERS = { pop: 'EqPopAdmin', pts: 'EqPtsAdmin', st: 'EqStoresAdmin', or: 'EqOrdersAdmin', ct: 'EqContractsAdmin', az: 'EqAziendaAdmin', sp: 'EqPrezziAdmin', sc: 'EqScontiAdmin', seo: 'EqSeoAdmin', nl: 'EqNewsletterAdmin', nc: 'EqContattiAdmin', home: 'EqHomeAdmin' };
+  var HASH = { home: 'panoramica', az: 'azienda', news: 'novita', st: 'negozi', seo: 'seo', or: 'ordini', sc: 'sconti', sp: 'prezzi', ct: 'contratti', pop: 'popup', pts: 'punti', nl: 'newsletter', nc: 'contatti' };
   function go(key, noHash) {
     var b = document.querySelector('.side .tab[data-tab="' + key + '"]') || document.querySelector('.side .tab[data-tab="home"]'); key = b.dataset.tab;
     document.querySelectorAll('.side .tab').forEach(function (x) { x.classList.toggle('on', x === b); if (x === b) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
@@ -1348,6 +1435,7 @@
     } catch (e) { $('h-ship').textContent = '?'; }
     A().api('/rest/v1/news?select=id&audience=cs.{sito}&limit=1000').then(function (n) { $('h-news').textContent = (n || []).length; }).catch(function () {});
     A().api('/rest/v1/stores?select=id&limit=5000').then(function (n) { $('h-st').textContent = (n || []).length; }).catch(function () {});
+    A().api('/rest/v1/newsletter_contacts?select=id&status=eq.iscritto&limit=100000').then(function (n) { $('h-nl').textContent = (n || []).length; }).catch(function () {});
     seoData().then(function (r) { $('h-seo').textContent = r.punteggio + '/100'; $('h-seo-l').textContent = 'SEO del sito · ' + (r.aperto_a_google ? 'visibile su Google' : 'ancora escluso da Google'); }).catch(function () {});
   }
   async function seo() {
@@ -1742,6 +1830,326 @@
     try { await A().api('/rest/v1/azienda_sections', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(rows) }); await load(); } catch (e) { alert('Errore: ' + e.message); }
   };
   window.EqAziendaAdmin = { load: load };
+})();
+</script>
+<script>
+/* Marketing → Contatti (tabella newsletter_contacts, import da Excel/CSV) e Newsletter (newsletter_campaigns, invio con la funzione «newsletter») */
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var A = function () { return window.EqAdmin; };
+  var EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+  var dt = function (d) { return d ? new Date(d).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }) : ''; };
+  var SRC = { sito: 'dal sito', ordine: 'da un ordine', import: 'importato', manuale: 'aggiunto a mano' };
+  var C = null;
+
+  /* ───── lettura dei file: CSV e .xlsx (zip con XML, letto con le funzioni del browser, senza librerie) ───── */
+  function csvRows(text) {
+    text = text.replace(/^﻿/, '');
+    var first = text.split(/\r?\n/)[0] || '';
+    var sep = [';', ',', '\t'].sort(function (a, b) { return first.split(b).length - first.split(a).length; })[0];
+    var rows = [], row = [], cell = '', q = false;
+    for (var i = 0; i < text.length; i++) {
+      var ch = text[i];
+      if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
+      else if (ch === '"') q = true;
+      else if (ch === sep) { row.push(cell); cell = ''; }
+      else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+      else cell += ch;
+    }
+    if (cell || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter(function (r) { return r.some(function (c) { return c.trim(); }); });
+  }
+  async function unzip(buf) {
+    var dv = new DataView(buf), out = {};
+    var eocd = -1; for (var i = buf.byteLength - 22; i >= 0; i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    if (eocd < 0) throw new Error('file non valido');
+    var n = dv.getUint16(eocd + 10, true), p = dv.getUint32(eocd + 16, true);
+    for (var k = 0; k < n; k++) {
+      var method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), nlen = dv.getUint16(p + 28, true), xlen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+      var name = new TextDecoder().decode(new Uint8Array(buf, p + 46, nlen));
+      p += 46 + nlen + xlen + clen;
+      if (!/^xl\/(sharedStrings\.xml|workbook\.xml|_rels\/workbook\.xml\.rels|worksheets\/sheet\d+\.xml)$/.test(name)) continue;
+      var start = off + 30 + dv.getUint16(off + 26, true) + dv.getUint16(off + 28, true);
+      var data = new Uint8Array(buf, start, csize);
+      if (method === 0) out[name] = new TextDecoder().decode(data);
+      else if (method === 8) out[name] = await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+    }
+    return out;
+  }
+  async function xlsxRows(buf) {
+    if (typeof DecompressionStream === 'undefined') throw new Error('questo browser non legge i file Excel: salva il file come CSV');
+    var z = await unzip(buf), P = new DOMParser();
+    var shared = z['xl/sharedStrings.xml'] ? [].map.call(P.parseFromString(z['xl/sharedStrings.xml'], 'application/xml').getElementsByTagName('si'), function (si) {
+      return [].map.call(si.getElementsByTagName('t'), function (t) { return t.textContent; }).join('');
+    }) : [];
+    // primo foglio del file (ordine della cartella di lavoro)
+    var sheet = 'xl/worksheets/sheet1.xml';
+    try {
+      var wb = P.parseFromString(z['xl/workbook.xml'], 'application/xml'), rels = P.parseFromString(z['xl/_rels/workbook.xml.rels'], 'application/xml');
+      var rid = wb.getElementsByTagName('sheet')[0].getAttribute('r:id');
+      var rel = [].find.call(rels.getElementsByTagName('Relationship'), function (r) { return r.getAttribute('Id') === rid; });
+      if (rel) { var t = rel.getAttribute('Target').replace(/^\/?(xl\/)?/, ''); if (z['xl/' + t]) sheet = 'xl/' + t; }
+    } catch (e) { /* resta sheet1 */ }
+    if (!z[sheet]) throw new Error('foglio non trovato');
+    var doc = P.parseFromString(z[sheet], 'application/xml'), rows = [];
+    [].forEach.call(doc.getElementsByTagName('row'), function (r) {
+      var row = [];
+      [].forEach.call(r.getElementsByTagName('c'), function (c) {
+        var ref = (c.getAttribute('r') || '').replace(/\d+/g, ''), col = 0;
+        for (var i = 0; i < ref.length; i++) col = col * 26 + ref.charCodeAt(i) - 64;
+        var v = c.getElementsByTagName('v')[0], type = c.getAttribute('t'), val = '';
+        if (type === 's') val = shared[+(v && v.textContent)] || '';
+        else if (type === 'inlineStr') val = [].map.call(c.getElementsByTagName('t'), function (t) { return t.textContent; }).join('');
+        else val = v ? v.textContent : '';
+        row[(col || row.length + 1) - 1] = val;
+      });
+      for (var i = 0; i < row.length; i++) if (row[i] == null) row[i] = '';
+      if (row.some(function (x) { return String(x).trim(); })) rows.push(row);
+    });
+    return rows;
+  }
+  // colonne: email (intestazione o contenuto), nome/cognome, consenso (se c'è, «no» esclude la riga)
+  function mappa(rows) {
+    var head = rows[0].map(function (h) { return String(h).toLowerCase().trim(); });
+    var hasHead = !rows[0].some(function (c) { return EMAIL.test(String(c).trim()); });
+    var cols = Math.max.apply(null, rows.map(function (r) { return r.length; }));
+    var score = []; for (var c = 0; c < cols; c++) score[c] = rows.slice(hasHead ? 1 : 0, 200).filter(function (r) { return EMAIL.test(String(r[c] || '').trim()); }).length;
+    var em = head.findIndex(function (h) { return hasHead && /e-?mail|posta/.test(h); }); if (em < 0 || !score[em]) em = score.indexOf(Math.max.apply(null, score));
+    var f = function (re) { return hasHead ? head.findIndex(function (h) { return re.test(h); }) : -1; };
+    return { hasHead: hasHead, email: em, nome: f(/^(nome|name|first ?name|nominativo|nome e cognome|nome cognome)$/), cognome: f(/^(cognome|surname|last ?name)$/), consenso: f(/consens|marketing|newsletter|privacy/) };
+  }
+  var IMP = null;
+  function prepara(rows) {
+    var m = mappa(rows), seen = {}, out = [], bad = 0, dup = 0, no = 0;
+    rows.slice(m.hasHead ? 1 : 0).forEach(function (r) {
+      var e = String(r[m.email] || '').trim().toLowerCase().replace(/^mailto:/, '');
+      if (!EMAIL.test(e)) { if (r.some(function (x) { return String(x).trim(); })) bad++; return; }
+      if (m.consenso >= 0 && /^(no|n|false|falso|0|non|negato)$/i.test(String(r[m.consenso] || '').trim())) { no++; return; }
+      if (seen[e]) { dup++; return; } seen[e] = 1;
+      var nm = [m.nome >= 0 ? r[m.nome] : '', m.cognome >= 0 ? r[m.cognome] : ''].map(function (x) { return String(x || '').trim(); }).filter(Boolean).join(' ');
+      out.push({ email: e, name: nm || null });
+    });
+    return { rows: out, bad: bad, dup: dup, no: no, map: m, head: m.hasHead ? rows[0] : null };
+  }
+  $('nc-file').addEventListener('change', async function () {
+    var f = this.files[0]; $('nc-msg').textContent = ''; $('nc-prev').innerHTML = ''; $('nc-opts').hidden = true; IMP = null; if (!f) return;
+    var esc = A().esc;
+    try {
+      if (/\.xls$/i.test(f.name)) throw new Error('il formato .xls (Excel vecchio) non si legge: in Excel scegli File › Salva con nome › .xlsx o .csv');
+      var rows = /\.xlsx$/i.test(f.name) ? await xlsxRows(await f.arrayBuffer()) : csvRows(await f.text());
+      if (!rows.length) throw new Error('il file è vuoto');
+      IMP = prepara(rows);
+      var col = function (i) { return i < 0 ? '—' : esc(IMP.head ? IMP.head[i] : 'colonna ' + (i + 1)); };
+      $('nc-prev').innerHTML = '<div class="note" style="background:#eef1fb;color:var(--txt)"><b>' + IMP.rows.length + ' email valide</b> da importare' +
+        (IMP.dup ? ' · ' + IMP.dup + (IMP.dup > 1 ? ' doppie' : ' doppia') + ' nel file' : '') + (IMP.bad ? ' · ' + IMP.bad + (IMP.bad > 1 ? ' righe' : ' riga') + ' senza email valida' : '') + (IMP.no ? ' · ' + IMP.no + (IMP.no > 1 ? ' escluse' : ' esclusa') + ' perché senza consenso' : '') +
+        '<br><span class="muted">Colonne usate: email = ' + col(IMP.map.email) + ', nome = ' + col(IMP.map.nome) + (IMP.map.cognome >= 0 ? ' + ' + col(IMP.map.cognome) : '') + (IMP.map.consenso >= 0 ? ', consenso = ' + col(IMP.map.consenso) : '') + '</span>' +
+        '<ul style="margin:6px 0 0;padding-left:18px">' + IMP.rows.slice(0, 5).map(function (r) { return '<li>' + esc(r.email) + (r.name ? ' · ' + esc(r.name) : '') + '</li>'; }).join('') + (IMP.rows.length > 5 ? '<li>…</li>' : '') + '</ul></div>';
+      $('nc-opts').hidden = !IMP.rows.length; $('nc-import').textContent = 'Importa ' + IMP.rows.length + ' contatti';
+    } catch (e) { $('nc-msg').className = 'err'; $('nc-msg').textContent = 'Non riesco a leggere il file: ' + e.message; }
+  });
+  $('nc-import').onclick = async function () {
+    var origin = $('nc-origin').value.trim(), tag = $('nc-tag').value.trim().toLowerCase().replace(/\s+/g, '-');
+    if (!origin) { $('nc-origin').focus(); return; }
+    if (!$('nc-ok').checked) { $('nc-ok').focus(); $('nc-msg').className = 'err'; $('nc-msg').textContent = 'Serve la conferma del consenso.'; return; }
+    var btn = this, added = 0, now = new Date().toISOString(); btn.disabled = true;
+    try {
+      for (var i = 0; i < IMP.rows.length; i += 500) {
+        $('nc-msg').className = 'muted'; $('nc-msg').textContent = 'Importazione… ' + i + ' / ' + IMP.rows.length;
+        var chunk = IMP.rows.slice(i, i + 500).map(function (r) { return { email: r.email, name: r.name, source: 'import', status: 'iscritto', consent_text: 'Import: ' + origin, consent_at: now, tags: tag ? [tag] : [] }; });
+        var d = await A().api('/rest/v1/newsletter_contacts?on_conflict=email', { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'resolution=ignore-duplicates,return=representation' }, body: JSON.stringify(chunk) });
+        added += (d || []).length;
+      }
+      $('nc-msg').className = 'okmsg'; $('nc-msg').textContent = '✓ ' + added + ' contatti aggiunti' + (IMP.rows.length - added ? ', ' + (IMP.rows.length - added) + ' erano già in elenco (non modificati)' : '') + '.';
+      $('nc-file').value = ''; $('nc-prev').innerHTML = ''; $('nc-opts').hidden = true; $('nc-ok').checked = false; IMP = null; load();
+    } catch (e) { $('nc-msg').className = 'err'; $('nc-msg').textContent = 'Errore: ' + e.message + (added ? ' (già aggiunti ' + added + ')' : ''); }
+    btn.disabled = false;
+  };
+  $('nc-add').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var em = $('nc-a-em').value.trim().toLowerCase();
+    try {
+      var d = await A().api('/rest/v1/newsletter_contacts?on_conflict=email', { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'resolution=ignore-duplicates,return=representation' },
+        body: JSON.stringify([{ email: em, name: $('nc-a-nm').value.trim() || null, source: 'manuale', status: 'iscritto', consent_text: 'Aggiunto a mano: ' + $('nc-a-or').value.trim(), consent_at: new Date().toISOString() }]) });
+      $('nc-a-msg').className = d && d.length ? 'okmsg' : 'muted'; $('nc-a-msg').textContent = d && d.length ? '✓ Aggiunto.' : 'Questa email è già in elenco.';
+      if (d && d.length) { this.reset(); load(); }
+    } catch (err) { $('nc-a-msg').className = 'err'; $('nc-a-msg').textContent = 'Errore: ' + err.message; }
+  });
+
+  /* ───── elenco contatti ───── */
+  async function load() {
+    $('nc-sum').textContent = 'Caricamento…';
+    try {
+      var all = [];
+      for (var from = 0; ; from += 1000) {
+        var d = await A().api('/rest/v1/newsletter_contacts?select=id,email,name,status,source,consent_text,consent_at,tags,created_at,unsubscribed_at&order=created_at.desc', { headers: { Range: from + '-' + (from + 999) } });
+        all = all.concat(d || []); if (!d || d.length < 1000) break;
+      }
+      C = all; render(); window.EqNewsletter && window.EqNewsletter.tags();
+    } catch (e) { $('nc-sum').textContent = 'Errore: ' + e.message; }
+  }
+  function render() {
+    var esc = A().esc, q = $('nc-q').value.trim().toLowerCase(), f = $('nc-f').value;
+    var isc = C.filter(function (c) { return c.status === 'iscritto'; }).length;
+    $('nc-sum').textContent = isc + ' iscritti · ' + (C.length - isc) + ' disiscritti o non raggiungibili';
+    var rows = C.filter(function (c) { return (!f || c.status === f) && (!q || [c.email, c.name, (c.tags || []).join(' ')].join(' ').toLowerCase().indexOf(q) >= 0); });
+    $('nc-list').innerHTML = rows.length ? '<table class="seo-table"><tr><th>Email</th><th>Origine</th><th>Stato</th><th></th></tr>' + rows.slice(0, 300).map(function (c) {
+      return '<tr><td><b>' + esc(c.email) + '</b>' + (c.name ? '<div class="muted">' + esc(c.name) + '</div>' : '') + ((c.tags || []).length ? '<div>' + c.tags.map(function (t) { return '<span class="badge b-draft">' + esc(t) + '</span>'; }).join('') + '</div>' : '') + '</td>' +
+        '<td class="muted" title="' + esc(c.consent_text || '') + '">' + esc(SRC[c.source] || c.source) + '<br>' + esc(dt(c.consent_at || c.created_at)) + '</td>' +
+        '<td>' + (c.status === 'iscritto' ? '<span class="badge b-pub">Iscritto</span>' : '<span class="badge b-draft">' + (c.status === 'disiscritto' ? 'Disiscritto ' + esc(dt(c.unsubscribed_at)) : 'Non raggiungibile') + '</span>') + '</td>' +
+        '<td style="white-space:nowrap">' + (c.status === 'iscritto' ? '<button type="button" data-unsub="' + c.id + '">Disiscrivi</button> ' : '') + '<button type="button" class="danger" data-delc="' + c.id + '" title="Cancella i dati (richiesta di cancellazione)">🗑</button></td></tr>';
+    }).join('') + '</table>' + (rows.length > 300 ? '<p class="muted">Mostrati i primi 300 di ' + rows.length + ': usa la ricerca.</p>' : '') : '<p class="muted">Nessun contatto.</p>';
+  }
+  $('nc-list').addEventListener('click', async function (e) {
+    var u = e.target.closest('[data-unsub]'), d = e.target.closest('[data-delc]');
+    try {
+      if (u) { await A().api('/rest/v1/newsletter_contacts?id=eq.' + u.dataset.unsub, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'disiscritto', unsubscribed_at: new Date().toISOString() }) }); load(); }
+      if (d && confirm('Cancellare definitivamente questo contatto? Usalo per le richieste di cancellazione dei dati. Per smettere di scrivergli basta «Disiscrivi».')) { await A().api('/rest/v1/newsletter_contacts?id=eq.' + d.dataset.delc, { method: 'DELETE' }); load(); }
+    } catch (err) { alert('Errore: ' + err.message); }
+  });
+  $('nc-q').addEventListener('input', function () { if (C) render(); }); $('nc-f').addEventListener('change', function () { if (C) render(); }); $('nc-reload').onclick = load;
+  $('nc-csv').onclick = function () {
+    if (!C) return;
+    var q = function (s) { return '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"'; };
+    var csv = '﻿' + ['email;nome;stato;origine;consenso;data consenso;etichette'].concat(C.map(function (c) { return [c.email, c.name, c.status, c.source, c.consent_text, c.consent_at, (c.tags || []).join(' ')].map(q).join(';'); })).join('\r\n');
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'contatti-newsletter-' + new Date().toISOString().slice(0, 10) + '.csv'; a.click();
+  };
+  window.EqContattiAdmin = { load: function () { if (!C) load(); }, list: function () { return C; }, reload: load };
+})();
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var A = function () { return window.EqAdmin; };
+  var L = null, cur = null, img = '';
+  var dt = function (d) { return d ? new Date(d).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }) : ''; };
+  var call = function (b) { return A().api('/functions/v1/newsletter', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }); };
+  var ST = { bozza: '<span class="badge b-draft">Bozza</span>', in_invio: '<span class="badge b-wait">Invio in corso</span>', inviata: '<span class="badge b-pub">Inviata</span>' };
+
+  // Email in tabelle (come vogliono i programmi di posta), colori del sito
+  function esc(s) { return A().esc(s); }
+  function testo(t) {
+    return t.trim().split(/\n\s*\n/).map(function (p) {
+      var x = esc(p).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>').replace(/\{\{NOME\}\}/g, '{{NOME}}')
+        .replace(/(^|[\s(])(https:\/\/[^\s<)]+)/g, '$1<a href="$2" style="color:#1D71B8">$2</a>');
+      return '<p style="margin:0 0 16px;font-size:16px;line-height:1.6;color:#29235C">' + x + '</p>';
+    }).join('');
+  }
+  function html(c) {
+    var btn = c.btn && /^https:\/\//.test(c.link) ? '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 8px"><tr><td style="background:#FADC00;border-radius:10px"><a href="' + esc(c.link) + '" style="display:inline-block;padding:14px 26px;font-weight:bold;color:#29235C;text-decoration:none;font-size:16px">' + esc(c.btn) + '</a></td></tr></table>' : '';
+    return '<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(c.subject) + '</title></head>' +
+      '<body style="margin:0;background:#F4F6F8;font-family:Arial,Helvetica,sans-serif">' +
+      (c.pre ? '<div style="display:none;max-height:0;overflow:hidden;opacity:0">' + esc(c.pre) + '</div>' : '') +
+      '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F4F6F8"><tr><td align="center" style="padding:24px 12px">' +
+      '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden">' +
+      '<tr><td style="background:#29235C;padding:20px 28px"><span style="color:#ffffff;font-size:20px;font-weight:bold;letter-spacing:.12em">EQUISTASI&reg;</span></td></tr>' +
+      (c.img ? '<tr><td><img src="' + esc(c.img) + '" alt="" width="600" style="display:block;width:100%;height:auto;border:0"></td></tr>' : '') +
+      '<tr><td style="padding:28px">' + (c.title ? '<h1 style="margin:0 0 16px;font-size:24px;line-height:1.25;color:#29235C">' + esc(c.title) + '</h1>' : '') + testo(c.body || '') + btn + '</td></tr>' +
+      '<tr><td style="padding:20px 28px;background:#F4F6F8;font-size:12px;line-height:1.6;color:#6b7280">Equistasi S.r.l. · Via C. Porta, 16 · 20064 Gorgonzola (MI) · +39 02 95138354 · <a href="https://app.equistasi.com/sito/" style="color:#6b7280">app.equistasi.com/sito</a><br>' +
+      'Ricevi questa email perché sei iscritto alla newsletter di Equistasi. <a href="{{DISISCRIVITI}}" style="color:#6b7280">Disiscriviti</a></td></tr>' +
+      '</table></td></tr></table></body></html>';
+  }
+  function form() { return { subject: $('nl-subject').value.trim(), pre: $('nl-pre').value.trim(), title: $('nl-title').value.trim(), body: $('nl-body').value, btn: $('nl-btn').value.trim(), link: $('nl-link').value.trim(), img: img }; }
+  function preview() {
+    var h = html(form()).replace(/\{\{DISISCRIVITI\}\}/g, '#').replace(/\{\{NOME\}\}/g, 'Mario');
+    $('nl-prev').srcdoc = h;
+  }
+  async function load() {
+    try { L = await A().api('/rest/v1/newsletter_campaigns?select=*&order=created_at.desc&limit=200') || []; } catch (e) { $('nl-list').innerHTML = '<p class="err">Errore: ' + esc(e.message) + '</p>'; return; }
+    $('nl-list').innerHTML = L.length ? L.map(function (c) {
+      return '<div class="list-item' + (cur && cur.id === c.id ? ' sel' : '') + '" data-id="' + c.id + '"><div class="ph" style="display:grid;place-items:center;font-size:22px">📧</div><div><b>' + esc(c.subject || '(senza oggetto)') + '</b><span class="muted">' + ST[c.status] +
+        (c.status === 'bozza' ? 'creata il ' + dt(c.created_at) : 'inviata a ' + c.sent + ' di ' + c.recipients + (c.failed ? ' · ' + c.failed + ' non consegnabili' : '') + (c.sent_at ? ' · ' + dt(c.sent_at) : '')) + (c.tag ? ' · solo «' + esc(c.tag) + '»' : '') + '</span></div></div>';
+    }).join('') : '<p class="muted">Nessuna newsletter: creane una con «+ Nuova».</p>';
+    tags();
+  }
+  function tags() {
+    var C = window.EqContattiAdmin && window.EqContattiAdmin.list();
+    var sel = $('nl-tag'), v = sel.value;
+    var count = function (t) { return C ? C.filter(function (c) { return c.status === 'iscritto' && (!t || (c.tags || []).indexOf(t) >= 0); }).length : null; };
+    var all = {}; (C || []).forEach(function (c) { (c.tags || []).forEach(function (t) { all[t] = 1; }); });
+    if (cur && cur.tag) all[cur.tag] = 1;
+    sel.innerHTML = '<option value="">Tutti gli iscritti' + (count('') != null ? ' (' + count('') + ')' : '') + '</option>' + Object.keys(all).sort().map(function (t) { return '<option value="' + esc(t) + '">Solo etichetta «' + esc(t) + '»' + (count(t) != null ? ' (' + count(t) + ')' : '') + '</option>'; }).join('');
+    sel.value = v; goLabel();
+  }
+  function goLabel() {
+    var C = window.EqContattiAdmin && window.EqContattiAdmin.list(), t = $('nl-tag').value;
+    var n = C ? C.filter(function (c) { return c.status === 'iscritto' && (!t || (c.tags || []).indexOf(t) >= 0); }).length : null;
+    $('nl-go').textContent = '🚀 Invia a ' + (t ? 'chi ha l’etichetta «' + t + '»' : 'tutti gli iscritti') + (n != null ? ' (' + n + ')' : '');
+  }
+  function edit(c) {
+    cur = c; var k = (c && c.content) || {};
+    $('nl-ed-title').textContent = c ? (c.status === 'bozza' ? 'Modifica newsletter' : 'Newsletter inviata') : 'Nuova newsletter';
+    $('nl-subject').value = c ? c.subject : ''; $('nl-pre').value = c ? c.preheader : ''; $('nl-title').value = k.title || ''; $('nl-body').value = k.body || '';
+    $('nl-btn').value = k.btn || ''; $('nl-link').value = k.link || ''; img = k.img || ''; showImg();
+    tags(); $('nl-tag').value = (c && c.tag) || ''; goLabel();
+    var locked = c && c.status !== 'bozza';
+    $('nl-fs').disabled = !!locked; $('nl-save').hidden = !!locked; $('nl-del').hidden = !c || c.status === 'in_invio';
+    $('nl-lock').hidden = !locked; $('nl-lock').textContent = locked ? (c.status === 'inviata' ? 'Inviata il ' + dt(c.sent_at) + ' a ' + c.sent + ' persone' + (c.failed ? ' (' + c.failed + ' non consegnabili)' : '') + '. Non si può più modificare: per una nuova versione crea una nuova newsletter.' : 'Invio in corso: ' + c.sent + ' di ' + c.recipients + '. Premi «Continua l’invio» per completarlo.') : '';
+    $('nl-send').hidden = !c || c.status === 'inviata';
+    if (c && c.status === 'in_invio') $('nl-go').textContent = '▶︎ Continua l’invio';
+    $('nl-prog').hidden = true; $('nl-msg').textContent = '';
+    if (!$('nl-to').value) { try { $('nl-to').value = JSON.parse(sessionStorage.getItem('eq-admin')).email || ''; } catch (e) { /* vuoto */ } }
+    preview();
+  }
+  function showImg() { $('nl-img').hidden = !img; if (img) $('nl-img').src = img; $('nl-noimg').hidden = !img; }
+  async function save() {
+    var f = form();
+    if (!f.subject || !f.body.trim()) throw new Error('scrivi almeno oggetto e testo');
+    if (f.link && !/^https:\/\//.test(f.link)) throw new Error('il link del pulsante deve iniziare con https://');
+    var b = { subject: f.subject, preheader: f.pre, content: { title: f.title, body: f.body, btn: f.btn, link: f.link, img: f.img }, html: html(f), tag: $('nl-tag').value || null, updated_at: new Date().toISOString() };
+    var d = cur ? await A().api('/rest/v1/newsletter_campaigns?id=eq.' + cur.id + '&status=eq.bozza', { method: 'PATCH', headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: JSON.stringify(b) })
+      : await A().api('/rest/v1/newsletter_campaigns', { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: JSON.stringify(b) });
+    if (!d || !d[0]) throw new Error('la newsletter non è più una bozza');
+    cur = d[0]; await load(); edit(cur);
+  }
+  var msg = function (t, cls) { $('nl-msg').className = cls || 'muted'; $('nl-msg').textContent = t; };
+  var ERR = { email_non_configurata: 'L’invio delle email non è ancora configurato: servono la chiave di Resend e il mittente (vedi «Cosa serve per inviare»).', vuota: 'Manca oggetto o testo.', resend: 'Resend ha rifiutato l’invio (limite giornaliero raggiunto o chiave non valida): riprova più tardi con «Continua l’invio».' };
+  $('nl-ed').addEventListener('submit', async function (e) { e.preventDefault(); try { await save(); msg('Bozza salvata.', 'okmsg'); } catch (err) { msg('Errore: ' + err.message, 'err'); } });
+  $('nl-ed').addEventListener('input', preview);
+  $('nl-tag').addEventListener('change', goLabel);
+  $('nl-new').onclick = function () { edit(null); load(); $('nl-subject').focus(); };
+  $('nl-list').addEventListener('click', function (e) { var el = e.target.closest('[data-id]'); if (!el) return; edit(L.find(function (c) { return c.id === el.dataset.id; })); load(); });
+  $('nl-del').onclick = async function () {
+    if (!cur || !confirm('Eliminare questa newsletter' + (cur.status === 'inviata' ? ' dall’elenco (chi l’ha ricevuta la conserva)' : '') + '?')) return;
+    try { await A().api('/rest/v1/newsletter_campaigns?id=eq.' + cur.id, { method: 'DELETE' }); edit(null); load(); } catch (err) { msg('Errore: ' + err.message, 'err'); }
+  };
+  $('nl-noimg').onclick = function () { img = ''; showImg(); preview(); };
+  $('nl-file').addEventListener('change', async function () {
+    var f = this.files[0]; if (!f) return;
+    try {
+      msg('Caricamento immagine…');
+      var bmp = await createImageBitmap(f), w = Math.min(1200, bmp.width), h = Math.round(bmp.height * w / bmp.width);
+      var cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').drawImage(bmp, 0, 0, w, h);
+      var blob = await new Promise(function (ok) { cv.toBlob(ok, 'image/jpeg', 0.85); });
+      var name = 'newsletter/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.jpg';
+      await A().api('/storage/v1/object/sito/' + name, { method: 'POST', headers: { 'Content-Type': 'image/jpeg', 'x-upsert': 'false' }, body: blob });
+      img = A().SB + '/storage/v1/object/public/sito/' + name; showImg(); preview(); msg('Immagine caricata: ricorda di salvare.', 'okmsg');
+    } catch (err) { msg('Errore immagine: ' + err.message, 'err'); }
+    this.value = '';
+  });
+  $('nl-test').onclick = async function () {
+    var to = $('nl-to').value.trim(); if (!to) { $('nl-to').focus(); return; }
+    this.disabled = true;
+    try { if (!cur || cur.status === 'bozza') await save(); await call({ action: 'prova', campaign_id: cur.id, to: to }); msg('✓ Prova inviata a ' + to + '.', 'okmsg'); }
+    catch (err) { msg(ERR[err.message] || 'Errore: ' + err.message, 'err'); }
+    this.disabled = false;
+  };
+  $('nl-go').onclick = async function () {
+    if (!cur || cur.status === 'bozza') { try { await save(); } catch (err) { msg('Errore: ' + err.message, 'err'); return; } }
+    if (cur.status === 'bozza' && !confirm('Inviare «' + cur.subject + '» adesso? ' + $('nl-go').textContent.replace('🚀 ', '') + '. Dopo l’invio non si può annullare.')) return;
+    var btn = this; btn.disabled = true; $('nl-prog').hidden = false;
+    try {
+      for (var i = 0; i < 400; i++) {
+        var r = await call({ action: 'invia', campaign_id: cur.id });
+        if (r.error) throw new Error(r.error === 'resend' ? 'resend' : r.error);
+        if (r.occupato) { $('nl-prog-t').textContent = 'Invio già in corso da un’altra finestra…'; await new Promise(function (ok) { setTimeout(ok, 5000); }); continue; }
+        var pct = r.totale ? Math.round((r.inviati + r.errori) / r.totale * 100) : 100;
+        $('nl-bar').style.width = pct + '%'; $('nl-prog-t').textContent = 'Inviate ' + r.inviati + ' di ' + r.totale + (r.errori ? ' · ' + r.errori + ' non consegnabili' : '');
+        if (r.finito) break;
+      }
+      await load(); edit(L.find(function (c) { return c.id === cur.id; }) || cur); $('nl-prog').hidden = false; msg('✓ Newsletter inviata.', 'okmsg');
+    } catch (err) { msg(ERR[err.message] || 'Errore: ' + err.message, 'err'); await load(); }
+    btn.disabled = false;
+  };
+  window.EqNewsletter = { tags: tags };
+  window.EqNewsletterAdmin = { load: async function () { if (window.EqContattiAdmin) window.EqContattiAdmin.load(); await load(); if (!cur) edit(null); } };
 })();
 </script>
 </body>
