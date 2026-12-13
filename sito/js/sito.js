@@ -186,7 +186,7 @@
             <span class="eyebrow">Il nostro consiglio</span>
             <h3 style="font-size:26px">${esc(p.name)} · ${esc(v.label)}</h3>
             <p class="muted">${esc(p.short)}</p>
-            <ul>${p.bullets.map((b) => `<li>${esc(b)}</li>`).join('')}<li>${esc(why)}</li>${note && id === 'noleggio' ? `<li>${esc(note)}</li>` : ''}<li>${esc(APP_TOOLS[id])} <a href="index.html#app-strumenti">Cosa apre l’app</a></li>
+            <ul>${p.bullets.map((b) => `<li>${esc(b)}</li>`).join('')}<li>${esc(why)}</li>${note && id === 'noleggio' ? `<li>${esc(note)}</li>` : ''}${id === 'noleggio' ? `<li>${key === '30' ? 'Potrai estendere il noleggio anche dopo, contattando un nostro <a href="mailto:info@equistasi.com">consulente</a>.' : `Se preferisci, puoi iniziare con 30 giorni <button type="button" class="linkbtn" id="q-30">(scegli 30 giorni)</button>: potrai estendere il noleggio anche dopo, contattando un nostro <a href="mailto:info@equistasi.com">consulente</a>.`}</li>` : ''}<li>${esc(APP_TOOLS[id])} <a href="index.html#app-strumenti">Cosa apre l’app</a></li>
               ${id !== 'noleggio' ? '<li>Si consiglia di usare almeno 3 dispositivi contemporaneamente, con un protocollo personalizzato.</li>' : ''}</ul>
             <div class="buy"><span class="price" data-price>${fmt(v.price)}</span>
               <button class="btn primary" data-add>Aggiungi al carrello</button>
@@ -197,6 +197,8 @@
             <p class="small" style="margin:14px 0 0"><a href="#" id="q-restart">Rifai il test</a></p>
           </div>
         </div>`;
+      const q30 = $('#q-30', box);
+      if (q30) q30.addEventListener('click', () => { const v30 = VARIANT(p, '30'); const r = $('.reco', box); r.dataset.key = v30.key; $('h3', r).textContent = `${p.name} · ${v30.label}`; $('[data-price]', r).textContent = fmt(v30.price); q30.closest('li').innerHTML = 'Hai scelto 30 giorni: potrai estendere il noleggio anche dopo, contattando un nostro <a href="mailto:info@equistasi.com">consulente</a>.'; });
       $('#q-restart', box).addEventListener('click', (e) => { e.preventDefault(); i = 0; Object.keys(ans).forEach((k) => delete ans[k]); draw(); });
     };
     $$('[data-pick]').forEach((a) => a.addEventListener('click', () => { ans.per = 'me'; ans.need = a.dataset.pick; i = 2; draw(); }));
