@@ -178,14 +178,6 @@ window.PRODUCTS = [
     bullets: [],
     variants: [{ key: '1', label: 'Accesso', price: 15.00 }],
   },
-  {
-    id: 'reset', group: 'pro',
-    name: 'Reset termico dispositivi a noleggio',
-    short: 'Reset termico e controllo di funzionalità per rendere il dispositivo pronto per un nuovo paziente (per dispositivo).',
-    img: '../img/laboratorio.jpg',
-    bullets: [],
-    variants: [{ key: '1', label: 'Per dispositivo', price: 97.60 }],
-  },
 ];
 
 window.PRODUCT = (id) => window.PRODUCTS.find((p) => p.id === id);

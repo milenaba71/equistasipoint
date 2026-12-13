@@ -25,7 +25,7 @@
       body: 'Equistasi viene prodotto in clean room: ambienti a contaminazione controllata dedicati alla realizzazione del dispositivo.\n\nUn luogo in cui l’attenzione ai dettagli diventa parte del lavoro quotidiano.',
       images: [] },
     { kind: 'testo', eyebrow: 'Il laboratorio', title: 'Ogni dispositivo passa dalle nostre mani',
-      body: 'Nel nostro laboratorio i dispositivi vengono controllati e calibrati. Quelli a noleggio, prima di arrivare a un nuovo paziente, passano dal reset termico e da un controllo di funzionalità.\n\n- Calibrazione dei dispositivi Silicon\n- Reset termico dei dispositivi a noleggio\n- Assistenza e ritiro a domicilio',
+      body: 'Nel nostro laboratorio i dispositivi vengono controllati e calibrati.\n\n- Calibrazione dei dispositivi Silicon\n- Assistenza e ritiro a domicilio',
       images: [{ url: '../img/dispositivo.jpg', alt: 'Dispositivo Equistasi Silicon', caption: '' }] },
     { kind: 'marchi', eyebrow: 'I nostri marchi', title: 'Equistasi, Equi-X, *Elvy*.',
       body: '',

@@ -220,19 +220,6 @@ export const CATALOGO: Record<string, P> = {
     "titolo": "Tutor Virtuale Equistasi®"
    }
   }
- },
- "reset": {
-  "id": "reset",
-  "nome": "Reset termico dispositivi a noleggio",
-  "noleggio": false,
-  "spedire": true,
-  "varianti": {
-   "1": {
-    "label": "Per dispositivo",
-    "cents": 9760,
-    "titolo": "Reset termico dispositivi a noleggio"
-   }
-  }
  }
 };
 export const SPEDIZIONE = {"label": "Spedizione in Italia", "cents": 0};
