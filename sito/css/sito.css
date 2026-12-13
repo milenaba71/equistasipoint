@@ -596,3 +596,9 @@ footer::before { content: ""; position: absolute; left: 0; right: 0; top: -17px;
 .profile .ph .tag { background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.28); backdrop-filter: blur(6px); }
 .profile .body { padding-top: 20px; }
 @media (max-width: 860px) { #per-chi .grid.g3 { grid-auto-flow: column; grid-auto-columns: 82%; grid-template-columns: none; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; } #per-chi .profile { scroll-snap-align: start; } }
+
+/* Riquadro con la foto della campagna Longevity a destra, sfumata nel blu notte */
+.band-photo { min-height: 340px; padding-right: 48%; background: var(--night); grid-template-columns: 1fr; justify-items: start; align-content: center; }
+.band-photo::before { display: none; }
+.band-photo .bp { position: absolute !important; right: 0; top: 0; width: 52%; height: 100%; object-fit: cover; object-position: 50% 58%; -webkit-mask-image: linear-gradient(to right, transparent 0, #000 38%); mask-image: linear-gradient(to right, transparent 0, #000 38%); }
+@media (max-width: 760px) { .band-photo { padding: 260px 28px 32px; grid-template-columns: 1fr; } .band-photo .bp { width: 100%; height: 300px; -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent 100%); mask-image: linear-gradient(to bottom, #000 55%, transparent 100%); object-position: 60% 30%; } }
