@@ -140,8 +140,8 @@
       if (ans.per === 'pro') { location.href = 'professionisti.html'; return; }
       const st = steps(); if (i >= st.length) return result();
       const s = st[i];
-      box.innerHTML = `<div class="quiz-progress" aria-hidden="true"><i style="width:${(i / st.length) * 100}%"></i></div>
-        <p class="small muted" style="margin:0 0 6px">Domanda ${i + 1} di ${st.length}</p>
+      box.innerHTML = `<div class="quiz-progress" aria-hidden="true"><i style="width:${((i + 1) / (st.length + 1)) * 100}%"></i></div>
+        <p class="small muted" style="margin:0 0 6px">Domanda ${i + 1}</p>
         <div class="quiz-q" id="qq">${s.q}</div>
         <div class="opts" role="group" aria-labelledby="qq">${s.o.map(([v, e, t]) => `<button class="opt" data-v="${v}" aria-pressed="${ans[s.k] === v}"><span class="e">${e}</span>${t}</button>`).join('')}</div>
         <div class="quiz-nav">${i ? '<button class="btn" id="q-back">← Indietro</button>' : '<span></span>'}<span class="small muted" style="align-self:center">Bastano 20 secondi</span></div>`;
