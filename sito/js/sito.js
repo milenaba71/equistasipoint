@@ -68,11 +68,14 @@
     };
     const acc = PRODUCTS.filter((p) => p.group === 'accessori');
     const cer = acc.filter((p) => p.id === 'cerotti' || p.id === 'tnt');
+    const gel = items.some((l) => l.product.id === 'progel');
     return `${dev ? `<div class="addons addons-key"><p class="addons-t">🩹 Abbina i cerotti adesivi per applicare i dispositivi</p>
         <p class="small muted" style="margin:0 0 8px">Servono a fissare i dispositivi sulla pelle.${rent ? ' Nel noleggio ne trovi 10 impermeabili in omaggio: aggiungine altri per tutto il periodo.' : ''}</p>${cer.map(row).join('')}</div>` : ''}
       ${rent && !items.some((l) => l.product.id === 'ritiro') ? `<div class="addons addons-key"><p class="addons-t">🚚 Ritiro a domicilio a fine noleggio</p>
         <p class="small muted" style="margin:0 0 8px">${esc(PRODUCT('ritiro').short)}</p>${row(PRODUCT('ritiro'))}</div>` : ''}
-      <div class="addons"><p class="addons-t">Tutti gli accessori</p>${acc.filter((p) => !dev || !cer.includes(p)).map(row).join('')}</div>`;
+      ${gel ? `<div class="addons addons-key"><p class="addons-t">🛡️ Con Pro_Gel usa le taschine di protezione</p>
+        <p class="small muted" style="margin:0 0 8px">${esc(PRODUCT('taschine').short)}</p>${row(PRODUCT('taschine'))}</div>` : ''}
+      <div class="addons"><p class="addons-t">Tutti gli accessori</p>${acc.filter((p) => !(dev && cer.includes(p)) && !(gel && p.id === 'taschine')).map(row).join('')}</div>`;
   }
   function bindAddons(root) {
     $$('.addon [data-av]', root).forEach((s) => s.addEventListener('change', () => { const r = s.closest('.addon'); const p = PRODUCT(r.dataset.aid); const v = VARIANT(p, s.value); $('img', r).src = v.img || p.img; }));
