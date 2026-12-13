@@ -30,7 +30,7 @@
     { kind: 'marchi', eyebrow: 'I nostri marchi', title: 'Equistasi, Equi-X, *Elvy*.',
       body: '',
       images: [{ url: '../img/marchi/equistasi-bianco.png', alt: 'Equistasi', caption: 'Il dispositivo medico indossabile a vibrazione meccanica focale.' },
-        { url: '', alt: 'Equi-X', caption: '' },
+        { url: '../img/marchi/equix.png', alt: 'Equi-X', caption: '' },
         { url: '../img/marchi/elvy.png', alt: 'Elvy', caption: 'L’app per lo sport: equilibrio, salti e corsa, prima e dopo.' }] },
     { kind: 'testo', eyebrow: 'La ricerca', title: 'Un lavoro fatto insieme a clinici e università',
       body: 'Equistasi® è stato studiato in Parkinson, sclerosi multipla, atassie, dolore e sport. Gli studi pubblicati sono raccolti nell’area professionisti, con i link a PubMed.',

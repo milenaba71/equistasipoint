@@ -557,3 +557,5 @@ img { height: auto; }
 .brands p { margin: 0; font-size: 15.5px; color: rgba(255, 255, 255, .7); max-width: 320px; }
 @media (max-width: 760px) { .brands li, .brands li + li { border-left: 0; padding: 28px 0 24px; border-bottom: 1px solid rgba(255, 255, 255, .14); } }
 .az-gal:empty { display: none; }
+.brands .logo { height: 104px; }
+.brands .logo img { max-height: 96px; }
