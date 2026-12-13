@@ -303,7 +303,7 @@
       const r = await fetch(SITE.checkoutApi, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', apikey: SITE.supabaseKey },
-        body: JSON.stringify({ action: 'checkout', items: Cart.read().map(({ id, v, qty }) => ({ id, v, qty })), back: location.href.split(/[?#]/)[0], promemoria: !!($('#co-promemoria') || {}).checked,
+        body: JSON.stringify({ action: 'checkout', items: Cart.read().map(({ id, v, qty }) => ({ id, v, qty })), back: location.href.split(/[?#]/)[0], promemoria: !!($('#co-promemoria') || {}).checked, newsletter: !!($('#co-newsletter') || {}).checked,
           sconto: EXTRA.sconto ? EXTRA.sconto.codice : undefined, rif: EXTRA.rif || undefined,
           ricetta: EXTRA.path ? { path: EXTRA.path, nome: EXTRA.file && EXTRA.file.name } : undefined, ricetta_ok: EXTRA.path ? EXTRA.ricettaOk : undefined,
           consenso: { contratto_id: d0.contratto && d0.contratto.id, privacy_id: d0.privacy && d0.privacy.id, caselle: Object.fromEntries((d0.caselle || []).map((c) => [c.key, !!CONS[c.key]])) } }),
@@ -365,6 +365,7 @@
         </div>
         <div id="co-terms">${termsHtml(rent)}</div>
         <label class="check"><input type="checkbox" id="co-promemoria" /> <span>Facoltativo: se non completo il pagamento, mandatemi una email per ricordarmelo.</span></label>
+        <label class="check"><input type="checkbox" id="co-newsletter" /> <span>Facoltativo: iscrivimi alla newsletter di Equistasi (novità, eventi, offerte). Posso disiscrivermi in ogni momento.</span></label>
         <label class="check"><input type="checkbox" id="co-ok" /> <span>Ho letto che Equistasi® è un dispositivo medico da usare secondo le istruzioni d’uso e che in caso di dubbi mi rivolgo al medico o al farmacista.</span></label>
         <button class="btn primary block" id="co-pay" type="button">Paga in modo sicuro →</button>
         <p class="small" id="co-err" role="alert" style="color:#b42318;margin:10px 0 0" hidden></p>
@@ -439,13 +440,47 @@
     }
   }
 
+  // Newsletter: iscrizione dal piè di pagina; disiscrizione da newsletter.html?t=… (link in fondo a ogni email)
+  const NL_API = SITE.checkoutApi.replace(/sito-checkout$/, 'newsletter');
+  const nlPost = (body) => fetch(NL_API, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SITE.supabaseKey }, body: JSON.stringify(body) })
+    .then(async (r) => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'rete'); return d; });
+  function newsletter() {
+    $$('.nl-form').forEach((f) => {
+      const msg = $('.nl-msg', f), say = (t, cls) => { msg.textContent = t; msg.className = 'small nl-msg ' + cls; };
+      f.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const email = f.email.value.trim();
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { say('Scrivi un indirizzo email valido.', 'err'); f.email.focus(); return; }
+        if (!f.consenso.checked) { say('Per iscriverti spunta la casella del consenso.', 'err'); f.consenso.focus(); return; }
+        const b = $('button', f); b.disabled = true;
+        try {
+          await nlPost({ action: 'iscriviti', email, consenso: true, sito: f.sito.value, pagina: location.pathname.split('/').pop() || 'index.html' });
+          f.reset(); say('Grazie! Sei iscritto alla newsletter di Equistasi.', 'ok');
+        } catch (err) { say('Non è stato possibile iscriverti, riprova tra poco.', 'err'); }
+        b.disabled = false;
+      });
+    });
+    const box = $('#nl-unsub'); if (!box) return;
+    const t = new URLSearchParams(location.search).get('t');
+    if (!t) return;
+    box.innerHTML = '<h1 class="h2">Vuoi disiscriverti dalla newsletter?</h1><p class="muted">Non riceverai più le email della newsletter di Equistasi. Le email sugli ordini continueranno ad arrivare.</p><button class="btn primary" type="button" id="nl-unsub-go">Sì, disiscrivimi</button>';
+    $('#nl-unsub-go').addEventListener('click', async (e) => {
+      e.target.disabled = true;
+      try {
+        const d = await nlPost({ action: 'disiscriviti', t });
+        box.innerHTML = d.ok ? '<div style="font-size:48px">✓</div><h1 class="h2">Ti sei disiscritto</h1><p class="muted">Non riceverai più la newsletter di Equistasi. Se cambi idea puoi iscriverti di nuovo dal modulo in fondo alla pagina.</p>'
+          : '<h1 class="h2">Link non valido</h1><p class="muted">Il link non è più valido. Per disiscriverti scrivi a <a href="mailto:info@equistasi.com">info@equistasi.com</a>.</p>';
+      } catch (err) { e.target.disabled = false; box.insertAdjacentHTML('beforeend', '<p class="nl-msg err">Errore di rete, riprova.</p>'); }
+    });
+  }
+
   function menu() {
     const b = $('.menu-btn'); const n = $('.nav'); if (!b || !n) return;
     b.addEventListener('click', () => { const o = n.classList.toggle('open'); b.setAttribute('aria-expanded', String(o)); });
   }
 
   document.addEventListener('DOMContentLoaded', () => {
-    mountDrawer(); menu(); renderProducts(); quiz(); paint(); grazie();
+    mountDrawer(); menu(); renderProducts(); quiz(); paint(); grazie(); newsletter();
     $$('[data-cart-open]').forEach((b) => b.addEventListener('click', openDrawer));
     $$('[data-year]').forEach((el) => { el.textContent = new Date().getFullYear(); });
   });

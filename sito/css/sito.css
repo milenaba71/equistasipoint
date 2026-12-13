@@ -519,6 +519,17 @@ footer a:hover { color: var(--gold); }
 .foot-logo { background: none; padding: 0; margin-bottom: 22px; text-decoration: none; }
 .legal { border-top: 1px solid var(--border); color: var(--muted); }
 .legal p:first-child { border-left: 3px solid var(--gold); padding-left: 18px; }
+/* Newsletter (piè di pagina e pagina newsletter.html) */
+.foot-nl { display: grid; grid-template-columns: 1fr 1.4fr; gap: 28px; align-items: start; border-top: 1px solid var(--border); margin-top: 36px; padding-top: 28px; }
+.foot-nl p { margin: 6px 0 0; }
+.nl-row { display: flex; gap: 10px; }
+.nl-row input { flex: 1; min-width: 0; font: inherit; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; background: #fff; color: var(--txt); }
+.nl-form .check { margin-top: 10px; font-size: 13px; }
+.nl-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.nl-msg:empty { display: none; }
+.nl-msg.ok { color: #1a7f45; font-weight: 600; } .nl-msg.err { color: #b42318; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 760px) { .foot-nl { grid-template-columns: 1fr; } .nl-row { flex-direction: column; } }
 .brand .wm { background: none; padding: 0 10px 0 0; border-radius: 0; text-transform: none; font-size: 25px; font-weight: 700; letter-spacing: .12em; color: var(--txt); }
 @media (max-width: 520px) { .brand .wm { font-size: 21px; } }
 .hero-img { height: auto; }

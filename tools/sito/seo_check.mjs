@@ -12,7 +12,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const DIR = path.join(ROOT, 'sito');
-const PRIVATE = ['carrello', 'grazie']; // pagine che non devono mai finire su Google
+const PRIVATE = ['carrello', 'grazie', 'newsletter']; // pagine che non devono mai finire su Google
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
 
 export async function seoCheck() {

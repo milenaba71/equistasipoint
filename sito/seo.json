@@ -1,5 +1,5 @@
 {
- "generato": "2026-12-13T20:06:16.477Z",
+ "generato": "2026-12-13T20:27:04.357Z",
  "aperto_a_google": false,
  "punteggio": 98,
  "pagine": [
@@ -100,6 +100,24 @@
    "avvisi": [
     "Poco testo leggibile da Google (70 parole)"
    ]
+  },
+  {
+   "pagina": "newsletter",
+   "url": "https://app.equistasi.com/sito/newsletter.html",
+   "titolo": "Newsletter – Equistasi®",
+   "descrizione": "Iscrizione e disiscrizione dalla newsletter di Equistasi®.",
+   "h1": "La newsletter di Equistasi",
+   "indicizzata": false,
+   "privata": true,
+   "dati_strutturati": [
+    "Organization",
+    "WebSite",
+    "WebPage"
+   ],
+   "parole": 34,
+   "punteggio": 100,
+   "problemi": [],
+   "avvisi": []
   },
   {
    "pagina": "novita",

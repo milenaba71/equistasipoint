@@ -13,7 +13,7 @@
 // Il noleggio si paga solo se c'è un contratto di noleggio attivo. Ogni accettazione diventa una riga di public.consents con un
 // ID digitale (EQ-AAAAMMGG-XXXXXX), l'impronta SHA-256 del PDF, il testo delle caselle, IP, browser e ora; poi i dati del cliente.
 // Azioni (POST JSON, nessun login: il cliente compra come ospite):
-//   {action:"checkout", items:[{id, v, qty}], back, promemoria}  → {url}  (promemoria: casella facoltativa del carrello)  pagina di pagamento Stripe
+//   {action:"checkout", items:[{id, v, qty}], back, promemoria, newsletter}  → {url}  (promemoria: casella facoltativa del carrello)  pagina di pagamento Stripe
 //   {action:"status", session_id}                     → {paid, tipo, totale}  per la pagina «grazie»
 //   {action:"terms", noleggio}                        → {contratto, privacy, caselle}  documenti da accettare e testo delle caselle
 //   checkout con consenso: {..., consenso: {contratto_id, privacy_id, caselle: {contratto, clausole, privacy}}}
@@ -473,7 +473,24 @@ async function aggiorna(s: any, stato?: string) {
       stripe_session: s.id,
     }).eq("code", s.metadata.consenso).in("stripe_session", sess);
   }
-  if (st === "pagato") await inviaEmail(id);
+  if (st === "pagato") {
+    await iscriviNewsletter(id).catch((e) => console.error("newsletter", e));
+    await inviaEmail(id);
+  }
+}
+
+// Casella facoltativa del carrello «Iscrivimi alla newsletter»: a pagamento avvenuto l'email entra tra gli iscritti
+const CONSENSO_NL = "Acconsento a ricevere la newsletter di Equistasi (novità, eventi, offerte). Posso disiscrivermi in ogni momento con il link in fondo a ogni email.";
+async function iscriviNewsletter(id: string) {
+  const { data: o } = await admin.from("orders").select("email,name,newsletter,created_at").eq("id", id).maybeSingle();
+  if (!o?.newsletter || !o.email) return;
+  const email = String(o.email).trim().toLowerCase();
+  const { data: c } = await admin.from("newsletter_contacts").select("id,status,source").eq("email", email).maybeSingle();
+  if (c?.status === "iscritto") return;
+  const row = { email, name: o.name || null, status: "iscritto", source: c?.source || "ordine", consent_text: CONSENSO_NL + " (casella del carrello, ordine " + id + ")",
+    consent_at: o.created_at, unsubscribed_at: null, last_error: null };
+  const { error } = c ? await admin.from("newsletter_contacts").update(row).eq("id", c.id) : await admin.from("newsletter_contacts").insert(row);
+  if (error) throw new Error(error.message);
 }
 
 Deno.serve(async (req) => {
@@ -502,7 +519,7 @@ Deno.serve(async (req) => {
   }
 
   if (!origin || !origins().includes(origin)) return reply({ error: "origin" }, 403, origin);
-  let body: { action?: string; items?: unknown; back?: string; session_id?: string; noleggio?: boolean; order_id?: string; promemoria?: boolean;
+  let body: { action?: string; items?: unknown; back?: string; session_id?: string; noleggio?: boolean; order_id?: string; promemoria?: boolean; newsletter?: boolean;
     codice?: string; sconto?: string; rif?: string; ricetta?: { path?: string; nome?: string }; ricetta_ok?: boolean; nome?: string; tipo?: string; size?: number;
     consenso?: { contratto_id?: string; privacy_id?: string; caselle?: Record<string, boolean> } };
   try { body = await req.json(); } catch { return reply({ error: "json" }, 400, origin); }
@@ -589,7 +606,7 @@ Deno.serve(async (req) => {
       const rif = String(body.rif || "").trim().replace(/\s+/g, " ").slice(0, 60) || null;
 
       const { data: ord, error } = await admin.from("orders").insert({
-        status: "aperto", tipo, promo_consent: body.promemoria === true,
+        status: "aperto", tipo, promo_consent: body.promemoria === true, newsletter: body.newsletter === true,
         ref_code: rif, discount_code: promo?.codice || null,
         prescription_path: ricetta || null, prescription_name: ricetta ? String(body.ricetta?.nome || "").slice(0, 120) || null : null,
         prescription_consent_at: ricetta ? new Date().toISOString() : null,

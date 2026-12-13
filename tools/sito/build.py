@@ -23,7 +23,7 @@ BASE = 'https://app.equistasi.com/sito/'
 # Per aprirlo mettere True, rilanciare il build e togliere il # davanti a «Sitemap:» in robots.txt.
 # Carrello e pagina «grazie» restano sempre noindex.
 INDEX = False
-PRIVATE = ('carrello', 'grazie')
+PRIVATE = ('carrello', 'grazie', 'newsletter')
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SRC = pathlib.Path(__file__).resolve().parent
 OUT = ROOT / 'sito'
@@ -213,6 +213,8 @@ def build():
         ('carrello', 'Il tuo ordine – Equistasi®', 'Riepilogo dell’ordine Equistasi® e pagamento sicuro con Stripe.',
          '', 0, '../img/logo.png', None),
         ('grazie', 'Grazie per il tuo ordine – Equistasi®', 'Conferma dell’ordine Equistasi®.',
+         '', 0, '../img/logo.png', None),
+        ('newsletter', 'Newsletter – Equistasi®', 'Iscrizione e disiscrizione dalla newsletter di Equistasi®.',
          '', 0, '../img/logo.png', None),
         ('negozi', 'Dove acquistare Equistasi®: farmacie e negozi sulla mappa',
          'Trova la farmacia, la sanitaria o il centro più vicino dove acquistare Equistasi®. Cerca per città o CAP, oppure usa la tua posizione.',
