@@ -158,7 +158,7 @@ window.PRODUCTS = [
     id: 'ritiro', group: 'servizi', ship: false,
     name: 'Ritiro a domicilio',
     short: 'Al termine del noleggio un nostro corriere passa all’indirizzo che indichi e ritira il kit, con spedizione assicurata. In alternativa puoi restituirlo tu.',
-    img: '../img/valigetta.jpg',
+    img: '../img/ritiro-domicilio.jpg',
     bullets: [],
     variants: [{ key: '1', label: 'Ritiro', price: 26.99 }],
   },
