@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>Equistasi · Ufficio (novità, pop-up, negozi)</title>
+  <title>Equistasi · Pannello di gestione</title>
   <!-- Pagina per l'ufficio: gestisce le novità che compaiono nell'app (tabella Supabase «news», immagini nel bucket «news»).
        Accesso con l'account Supabase dell'ufficio; può scrivere solo chi è in news_editors. Non entra nelle app per iPhone/Android. -->
   <style>
@@ -60,14 +60,50 @@
     .door textarea { min-height: 70px; }
     .checks.col, #p-aud, #p-freq { flex-direction: column; align-items: flex-start; }
     @media (max-width: 800px) { .layout, .row { grid-template-columns: 1fr; } }
+    /* ── struttura: menu laterale + contenuto ── */
+    main.wide { max-width: 1320px; }
+    .shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 24px; align-items: start; }
+    .side { position: sticky; top: 16px; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 10px; }
+    .side .grp { font-size: .72rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); margin: 16px 10px 6px; }
+    .side .grp:first-of-type { margin-top: 6px; }
+    .side .tab, .side .ext { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 0; border-radius: 10px; padding: 9px 10px; background: none; color: var(--txt); font-size: .95rem; text-decoration: none; }
+    .side .tab:hover, .side .ext:hover { background: #f0f2f8; }
+    .side .tab.on { background: var(--navy); color: #fff; }
+    .side .ico { width: 22px; text-align: center; flex: none; }
+    .side .ext::after { content: "↗"; margin-left: auto; color: var(--muted); font-size: .8rem; }
+    .side .cnt { margin-left: auto; background: #fff3e6; color: #8a4300; border-radius: 999px; font-size: .72rem; font-weight: 700; padding: 1px 8px; }
+    .side .tab.on .cnt { background: rgba(255,255,255,.2); color: #fff; }
+    .side hr { border: 0; border-top: 1px solid var(--border); margin: 10px 6px; }
+    .side-toggle { display: none; }
+    .page-head { margin: 2px 0 16px; }
+    .page-head .crumb { font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+    .page-head h2 { margin: 2px 0 4px; font-size: 1.5rem; }
+    .page-head p { margin: 0; color: var(--muted); max-width: 760px; }
+    .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .tile { display: block; text-align: left; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; cursor: pointer; color: var(--txt); text-decoration: none; }
+    .tile:hover { border-color: var(--navy); }
+    .tile .n { font-size: 1.8rem; font-weight: 800; color: var(--navy); line-height: 1.1; }
+    .tile .l { font-size: .88rem; color: var(--muted); }
+    .tile.warn .n { color: #b45309; }
+    .home-sec { font-size: .8rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 8px 0 8px; }
+    .seo-score { font-size: 2.4rem; font-weight: 800; color: var(--navy); }
+    .seo-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+    .seo-table td, .seo-table th { padding: 8px 6px; border-top: 1px solid var(--border); vertical-align: top; text-align: left; }
+    @media (max-width: 900px) {
+      .shell { grid-template-columns: 1fr; gap: 12px; }
+      .side { position: static; }
+      .side-toggle { display: flex; width: 100%; justify-content: space-between; align-items: center; font-weight: 600; }
+      .side nav { display: none; margin-top: 8px; }
+      .side.open nav { display: block; }
+    }
   </style>
 </head>
 <body>
-<header><h1>Equistasi · Ufficio</h1><div class="who" id="who"></div></header>
-<main>
+<header><h1>Equistasi <span style="font-weight:400;opacity:.8">· Pannello di gestione</span></h1><div class="who" id="who"></div></header>
+<main class="wide">
   <div class="card" id="login" hidden>
     <h2 style="margin-top:0">Accesso ufficio</h2>
-    <p class="muted">Entra con l'account dell'ufficio per gestire le novità che compaiono nell'app.</p>
+    <p class="muted">Entra con l'account dell'ufficio per gestire il sito, lo shop e l'app.</p>
     <form id="login-f">
       <label for="em">Email</label><input type="email" id="em" autocomplete="username" required />
       <label for="pw">Password</label><input type="password" id="pw" autocomplete="current-password" required />
@@ -98,16 +134,56 @@
   </div>
 
   <div id="panel" hidden>
-    <div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-left:4px solid #FADC00">
-      <div><b>🎓 Equistasi Academy</b><div class="muted">Crea credenziali gratuite (omaggio), rigenera password, revoca accessi.</div></div>
-      <a class="btn" href="academy.html" style="background:var(--navy);border-color:var(--navy);color:#fff">Crea credenziali omaggio ›</a>
+   <div class="shell">
+    <aside class="side" id="side">
+      <button type="button" class="side-toggle" id="side-toggle" aria-expanded="false"><span id="side-cur">🏠 Panoramica</span><span>☰ Sezioni</span></button>
+      <nav aria-label="Sezioni del pannello">
+        <button type="button" class="tab on" data-tab="home" data-title="Panoramica" data-desc="Quello che c’è da fare oggi e lo stato del sito e dello shop."><span class="ico">🏠</span>Panoramica</button>
+        <div class="grp">Gestione del sito</div>
+        <button type="button" class="tab" data-tab="az" data-group="Gestione del sito" data-title="L’azienda" data-desc="Testi e foto della pagina «L’azienda» del sito: sezioni, ordine, marchi."><span class="ico">🏭</span>L’azienda</button>
+        <button type="button" class="tab" data-tab="news" data-group="Gestione del sito" data-title="Novità" data-desc="Novità mostrate sul sito e nell’app: scegli dove pubblicarle, quando e per quanto tempo."><span class="ico">📰</span>Novità</button>
+        <button type="button" class="tab" data-tab="st" data-group="Gestione del sito" data-title="Negozi e farmacie" data-desc="Punti vendita mostrati sulla mappa «Dove acquistare» del sito e nell’app."><span class="ico">🏪</span>Negozi e farmacie</button>
+        <button type="button" class="tab" data-tab="seo" data-group="Gestione del sito" data-title="SEO del sito" data-desc="Come il sito si presenta a Google: controllo automatico di ogni pagina, aggiornato a ogni pubblicazione."><span class="ico">🔎</span>SEO del sito</button>
+        <a class="ext" href="../sito/" target="_blank" rel="noopener"><span class="ico">🌐</span>Apri il sito</a>
+        <div class="grp">Gestione shop</div>
+        <button type="button" class="tab" data-tab="or" data-group="Gestione shop" data-title="Ordini" data-desc="Ordini pagati sul sito, spedizioni, noleggi, dati per la fattura e carrelli abbandonati."><span class="ico">🧾</span>Ordini<span class="cnt" id="nav-or" hidden></span></button>
+        <button type="button" class="tab" data-tab="sc" data-group="Gestione shop" data-title="Codici sconto" data-desc="Crea e disattiva i codici sconto che i clienti inseriscono nel carrello."><span class="ico">🏷️</span>Codici sconto</button>
+        <button type="button" class="tab" data-tab="sp" data-group="Gestione shop" data-title="Prezzi Stripe" data-desc="Collega i prodotti del sito ai prezzi creati su Stripe."><span class="ico">💳</span>Prezzi Stripe</button>
+        <button type="button" class="tab" data-tab="ct" data-group="Gestione shop" data-title="Contratti e consensi" data-desc="Contratto di noleggio, condizioni di vendita e informativa privacy accettati al pagamento, con l’archivio dei consensi."><span class="ico">📄</span>Contratti e consensi</button>
+        <a class="ext" href="https://dashboard.stripe.com/" target="_blank" rel="noopener"><span class="ico">📈</span>Dashboard Stripe</a>
+        <div class="grp">App e Academy</div>
+        <button type="button" class="tab" data-tab="pop" data-group="App e Academy" data-title="Pop-up e calendario dell’Avvento" data-desc="Messaggi che compaiono nell’app all’apertura e calendario dell’Avvento."><span class="ico">🎁</span>Pop-up e Avvento</button>
+        <button type="button" class="tab" data-tab="pts" data-group="App e Academy" data-title="Foto dei punti di applicazione" data-desc="Foto che l’app mostra per ogni punto di applicazione del dispositivo."><span class="ico">📍</span>Punti di applicazione</button>
+        <a class="ext" href="academy.html"><span class="ico">🎓</span>Accessi Academy</a>
+        <a class="ext" href="../statistiche.html"><span class="ico">📊</span>Statistiche dell’app</a>
+      </nav>
+    </aside>
+    <section class="content" id="content">
+    <div class="page-head"><div class="crumb" id="ph-crumb"></div><h2 id="ph-title">Panoramica</h2><p id="ph-desc">Quello che c’è da fare oggi e lo stato del sito e dello shop.</p></div>
+    <div id="tab-home">
+      <div class="home-sec">Da fare</div>
+      <div class="tiles">
+        <button type="button" class="tile" data-go="or" data-f="da"><div class="n" id="h-ship">–</div><div class="l">Ordini da spedire</div></button>
+        <button type="button" class="tile" data-go="or" data-f="abb"><div class="n" id="h-abb">–</div><div class="l">Carrelli abbandonati (30 giorni)</div></button>
+        <button type="button" class="tile" data-go="or" data-f="noleggio"><div class="n" id="h-rent">–</div><div class="l">Noleggi attivi</div></button>
+      </div>
+      <div class="home-sec">Shop</div>
+      <div class="tiles">
+        <button type="button" class="tile" data-go="or" data-f="pagato"><div class="n" id="h-inc">–</div><div class="l">Incassato negli ultimi 30 giorni</div></button>
+        <button type="button" class="tile" data-go="or" data-f="pagato"><div class="n" id="h-ord">–</div><div class="l">Ordini pagati negli ultimi 30 giorni</div></button>
+        <button type="button" class="tile" data-go="sc"><div class="n">🏷️</div><div class="l">Crea un codice sconto</div></button>
+      </div>
+      <div class="home-sec">Sito</div>
+      <div class="tiles">
+        <button type="button" class="tile" data-go="seo"><div class="n" id="h-seo">–</div><div class="l" id="h-seo-l">SEO del sito</div></button>
+        <button type="button" class="tile" data-go="news"><div class="n" id="h-news">–</div><div class="l">Novità pubblicate sul sito</div></button>
+        <button type="button" class="tile" data-go="st"><div class="n" id="h-st">–</div><div class="l">Negozi e farmacie in elenco</div></button>
+      </div>
     </div>
-    <div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-left:4px solid #488cc5">
-      <div><b>📊 Utilizzo dell'app</b><div class="muted">Quante persone usano l'app ogni settimana, per tipo di dispositivo e sistema. Dati anonimi; serve il codice delle statistiche.</div></div>
-      <a class="btn" href="../statistiche.html" style="background:var(--navy);border-color:var(--navy);color:#fff">Apri le statistiche ›</a>
+    <div id="tab-seo" hidden>
+      <div class="card" id="seo-box"><p class="muted">Caricamento…</p></div>
     </div>
-    <div class="tabs" role="tablist"><button type="button" class="tab on" data-tab="news">📰 Novità</button><button type="button" class="tab" data-tab="pop">🎁 Pop-up e calendario dell'Avvento</button><button type="button" class="tab" data-tab="pts">📍 Foto dei punti di applicazione</button><button type="button" class="tab" data-tab="st">🏪 Negozi e farmacie</button><button type="button" class="tab" data-tab="or">🧾 Ordini del sito</button><button type="button" class="tab" data-tab="ct">📄 Contratti e consensi</button><button type="button" class="tab" data-tab="az">🏭 L’azienda</button><button type="button" class="tab" data-tab="sp">💳 Prezzi Stripe</button><button type="button" class="tab" data-tab="sc">🏷️ Codici sconto</button></div>
-    <div class="layout" id="tab-news">
+    <div class="layout" id="tab-news" hidden>
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
           <h2 style="margin:0">Novità</h2><button class="primary" id="new">+ Nuova</button>
@@ -419,7 +495,7 @@
           <button type="button" id="o-reload">↻ Aggiorna</button>
         </div>
         <p class="muted" style="margin:6px 0 10px">Pagamenti fatti sul sito con Stripe (acquisto e noleggio). I dati di pagamento e le ricevute sono anche nella dashboard di Stripe.
-          Un carrello è «abbandonato» quando il cliente apre il pagamento e non lo conclude entro 2 ore: se ha dato il consenso alle email riceve in automatico un promemoria con il link per completare l’acquisto.</p>
+          Un carrello è «abbandonato» quando il cliente apre il pagamento e non lo conclude entro 2 ore: se nel carrello ha chiesto il promemoria riceve in automatico un’email con il link per completare l’acquisto.</p>
         <div class="row">
           <input type="text" id="o-q" placeholder="Cerca nome, email, città…" aria-label="Cerca" />
           <select id="o-f" aria-label="Stato">
@@ -435,6 +511,8 @@
         <p class="muted">Seleziona un ordine.</p>
       </div>
     </div>
+    </section>
+   </div>
   </div>
 </main>
 <script>
@@ -477,11 +555,12 @@
   function logout() { saveSess(null); $('panel').hidden = true; $('login').hidden = false; $('who').innerHTML = ''; }
   async function start() {
     $('login').hidden = true; $('panel').hidden = false;
-    $('who').innerHTML = esc(sess.email) + ' · <a href="academy.html" style="color:#fff">Accessi Academy</a> · <a href="#" id="out" style="color:#fff">Esci</a>';
+    $('who').innerHTML = esc(sess.email) + ' · <a href="#" id="out" style="color:#fff">Esci</a>';
     $('out').onclick = function (e) { e.preventDefault(); logout(); };
     var ok = await api('/rest/v1/rpc/is_news_editor', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(function () { return false; });
     if (!ok) { $('panel').innerHTML = '<div class="card"><h2 style="margin-top:0">Account non abilitato</h2><p>Questo account non può gestire le novità. Chiedi di essere aggiunto all\'elenco dell\'ufficio.</p></div>'; return; }
     await loadList(); edit(null);
+    window.EqNav.start();
   }
 
   $('login-f').addEventListener('submit', async function (e) {
@@ -622,20 +701,28 @@
   };
 
   window.EqAdmin = { api: api, esc: esc, SB: SB, statusOf: function () {} };
-  document.querySelectorAll('.tab').forEach(function (b) {
-    b.onclick = function () {
-      document.querySelectorAll('.tab').forEach(function (x) { x.classList.toggle('on', x === b); });
-      $('tab-news').hidden = b.dataset.tab !== 'news'; $('tab-pop').hidden = b.dataset.tab !== 'pop'; $('tab-pts').hidden = b.dataset.tab !== 'pts'; $('tab-st').hidden = b.dataset.tab !== 'st'; $('tab-or').hidden = b.dataset.tab !== 'or'; $('tab-ct').hidden = b.dataset.tab !== 'ct'; $('tab-az').hidden = b.dataset.tab !== 'az'; $('tab-sp').hidden = b.dataset.tab !== 'sp'; $('tab-sc').hidden = b.dataset.tab !== 'sc';
-      if (b.dataset.tab === 'pop' && window.EqPopAdmin) window.EqPopAdmin.load();
-      if (b.dataset.tab === 'pts' && window.EqPtsAdmin) window.EqPtsAdmin.load();
-      if (b.dataset.tab === 'st' && window.EqStoresAdmin) window.EqStoresAdmin.load();
-      if (b.dataset.tab === 'or' && window.EqOrdersAdmin) window.EqOrdersAdmin.load();
-      if (b.dataset.tab === 'ct' && window.EqContractsAdmin) window.EqContractsAdmin.load();
-      if (b.dataset.tab === 'az' && window.EqAziendaAdmin) window.EqAziendaAdmin.load();
-      if (b.dataset.tab === 'sp' && window.EqPrezziAdmin) window.EqPrezziAdmin.load();
-      if (b.dataset.tab === 'sc' && window.EqScontiAdmin) window.EqScontiAdmin.load();
-    };
+  var LOADERS = { pop: 'EqPopAdmin', pts: 'EqPtsAdmin', st: 'EqStoresAdmin', or: 'EqOrdersAdmin', ct: 'EqContractsAdmin', az: 'EqAziendaAdmin', sp: 'EqPrezziAdmin', sc: 'EqScontiAdmin', seo: 'EqSeoAdmin', home: 'EqHomeAdmin' };
+  var HASH = { home: 'panoramica', az: 'azienda', news: 'novita', st: 'negozi', seo: 'seo', or: 'ordini', sc: 'sconti', sp: 'prezzi', ct: 'contratti', pop: 'popup', pts: 'punti' };
+  function go(key, noHash) {
+    var b = document.querySelector('.side .tab[data-tab="' + key + '"]') || document.querySelector('.side .tab[data-tab="home"]'); key = b.dataset.tab;
+    document.querySelectorAll('.side .tab').forEach(function (x) { x.classList.toggle('on', x === b); if (x === b) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
+    document.querySelectorAll('#content > [id^="tab-"]').forEach(function (el) { el.hidden = el.id !== 'tab-' + key; });
+    $('ph-crumb').textContent = b.dataset.group || ''; $('ph-title').textContent = b.dataset.title; $('ph-desc').textContent = b.dataset.desc || '';
+    $('side-cur').textContent = b.querySelector('.ico').textContent + '  ' + b.dataset.title; $('side').classList.remove('open'); $('side-toggle').setAttribute('aria-expanded', 'false');
+    if (!noHash && location.hash !== '#' + HASH[key]) history.replaceState(null, '', '#' + HASH[key]);
+    var L = window[LOADERS[key]]; if (L) L.load();
+    window.scrollTo(0, 0);
+  }
+  function fromHash() { var h = location.hash.slice(1); for (var k in HASH) if (HASH[k] === h) return k; return 'home'; }
+  document.querySelectorAll('.side .tab').forEach(function (b) { b.onclick = function () { go(b.dataset.tab); }; });
+  $('side-toggle').onclick = function () { var o = $('side').classList.toggle('open'); this.setAttribute('aria-expanded', String(o)); };
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-go]'); if (!t) return;
+    if (t.dataset.f && $('o-f')) $('o-f').value = t.dataset.f;
+    go(t.dataset.go);
   });
+  window.addEventListener('hashchange', function () { if (!$('panel').hidden) go(fromHash(), true); });
+  window.EqNav = { go: go, start: function () { go(fromHash()); } };
   // ── password dimenticata: email con link (Supabase), poi nuova password su questa pagina ──
   var show = function (id) { ['login-f', 'forgot-f', 'reset-f'].forEach(function (f) { $(f).hidden = f !== id; }); };
   $('forgot').onclick = function (e) { e.preventDefault(); $('fem').value = $('em').value; $('forgot-msg').textContent = ''; $('paste-msg').textContent = ''; $('paste-box').hidden = false; show('forgot-f'); };
@@ -1199,6 +1286,54 @@
     for (var i = 0; i < todo.length; i++) await save(todo[i], sugg(todo[i]).id);
   };
   window.EqPrezziAdmin = { load: function () { if (!D) load(); } };
+})();
+</script>
+<script>
+/* Panoramica (cose da fare e numeri principali) e SEO del sito (rapporto sito/seo.json scritto a ogni build) */
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var A = function () { return window.EqAdmin; };
+  var eur = function (c) { return new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(c / 100); };
+  var SEO = null;
+  async function seoData() { if (!SEO) { var r = await fetch('../sito/seo.json', { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); SEO = await r.json(); } return SEO; }
+  async function home() {
+    var mese = Date.now() - 30 * 864e5;
+    try {
+      var o = await A().api('/rest/v1/orders?select=status,shipped_at,created_at,paid_at,amount_total,rent_status&order=created_at.desc&limit=1000') || [];
+      var da = o.filter(function (x) { return x.status === 'pagato' && !x.shipped_at; }).length;
+      var abb = o.filter(function (x) { return Date.parse(x.created_at) > mese && (x.status === 'abbandonato' || (x.status === 'aperto' && Date.now() - Date.parse(x.created_at) > 2 * 3600 * 1000)); }).length;
+      var pag = o.filter(function (x) { return x.status === 'pagato' && Date.parse(x.paid_at || x.created_at) > mese; });
+      $('h-ship').textContent = da; $('h-ship').parentNode.classList.toggle('warn', da > 0);
+      $('h-abb').textContent = abb;
+      $('h-rent').textContent = o.filter(function (x) { return x.rent_status === 'attivo'; }).length;
+      $('h-ord').textContent = pag.length; $('h-inc').textContent = eur(pag.reduce(function (a, x) { return a + (x.amount_total || 0); }, 0));
+      $('nav-or').hidden = !da; $('nav-or').textContent = da; $('nav-or').title = da + ' da spedire';
+    } catch (e) { $('h-ship').textContent = '?'; }
+    A().api('/rest/v1/news?select=id&audience=cs.{sito}&limit=1000').then(function (n) { $('h-news').textContent = (n || []).length; }).catch(function () {});
+    A().api('/rest/v1/stores?select=id&limit=5000').then(function (n) { $('h-st').textContent = (n || []).length; }).catch(function () {});
+    seoData().then(function (r) { $('h-seo').textContent = r.punteggio + '/100'; $('h-seo-l').textContent = 'SEO del sito · ' + (r.aperto_a_google ? 'visibile su Google' : 'ancora escluso da Google'); }).catch(function () {});
+  }
+  async function seo() {
+    var esc = A().esc, box = $('seo-box');
+    try {
+      var r = await seoData();
+      box.innerHTML = '<div style="display:flex;gap:24px;align-items:center;flex-wrap:wrap"><div><div class="seo-score">' + r.punteggio + '<span style="font-size:1rem;color:var(--muted)">/100</span></div><div class="muted">punteggio medio delle pagine pubbliche</div></div>' +
+        '<div>' + (r.aperto_a_google ? '<span class="badge b-pub">Visibile su Google</span>' : '<span class="badge b-wait">Escluso da Google (noindex)</span>') +
+        '<p class="muted" style="margin:6px 0 0">' + (r.aperto_a_google ? 'Le pagine pubbliche possono comparire nei risultati di ricerca. Carrello e conferma d’ordine restano sempre esclusi.' :
+          'Il sito è pronto per Google ma è ancora escluso, come avete chiesto. Quando volete renderlo pubblico basta chiederlo: si apre con un solo interruttore e si invia la mappa del sito a Google.') + '</p>' +
+        '<p class="muted" style="margin:4px 0 0">Ultimo controllo: ' + esc(new Date(r.generato).toLocaleString('it-IT', { dateStyle: 'medium', timeStyle: 'short' })) + ' (si ripete a ogni pubblicazione del sito).</p></div></div>' +
+        '<table class="seo-table" style="margin-top:16px"><tr><th>Pagina</th><th>Come appare su Google</th><th>Punteggio</th><th>Da migliorare</th></tr>' +
+        r.pagine.map(function (p) {
+          var note = p.problemi.map(function (x) { return '<div class="err">✗ ' + esc(x) + '</div>'; }).concat(p.avvisi.map(function (x) { return '<div class="muted">! ' + esc(x) + '</div>'; })).join('') || '<span class="okmsg">✓ Tutto a posto</span>';
+          return '<tr><td><b>' + esc(p.pagina) + '</b>' + (p.privata ? '<div class="muted">privata, mai su Google</div>' : '') + '</td>' +
+            '<td style="max-width:420px"><div style="color:#1a0dab;font-size:1rem">' + esc(p.titolo) + '</div><div style="color:#006621;font-size:.8rem">' + esc(p.url) + '</div><div class="muted">' + esc(p.descrizione) + '</div></td>' +
+            '<td><b>' + p.punteggio + '</b></td><td>' + note + '</td></tr>';
+        }).join('') + '</table>' +
+        '<p class="muted" style="margin-top:12px">«Poco testo» riguarda le pagine che si riempiono dall’admin (novità, negozi, azienda): più contenuti pubblicate, più Google ha da leggere.</p>';
+    } catch (e) { box.innerHTML = '<p class="err">Rapporto SEO non disponibile: ' + esc(e.message) + '</p>'; }
+  }
+  window.EqHomeAdmin = { load: home };
+  window.EqSeoAdmin = { load: seo };
 })();
 </script>
 <script>

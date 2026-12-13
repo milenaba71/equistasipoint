@@ -31,3 +31,9 @@ for (const name of ['index', 'prodotti', 'professionisti']) {
   await page.close();
 }
 await browser.close(); server.close();
+
+// Controllo SEO di tutte le pagine (scrive sito/seo.json per /admin/ → Gestione del sito → SEO)
+const { seoCheck } = await import('./seo_check.mjs');
+const seo = await seoCheck();
+console.log(`SEO medio ${seo.punteggio}/100 · ${seo.aperto_a_google ? 'aperto a Google' : 'escluso da Google (noindex)'}` +
+  seo.pagine.filter((x) => x.problemi.length).map((x) => `\n  ✗ ${x.pagina}: ${x.problemi.join(' · ')}`).join(''));
