@@ -1,0 +1,166 @@
+{
+ "generato": "2026-12-13T20:06:16.477Z",
+ "aperto_a_google": false,
+ "punteggio": 98,
+ "pagine": [
+  {
+   "pagina": "azienda",
+   "url": "https://app.equistasi.com/sito/azienda.html",
+   "titolo": "L’azienda Equistasi®: chi siamo, laboratorio e ricerca",
+   "descrizione": "Chi è Equistasi: il laboratorio dove i dispositivi vengono controllati e calibrati, la ricerca con clinici e università, la sede di Gorgonzola (MI).",
+   "h1": "Equistasi, dalla ricerca al dispositivo",
+   "indicizzata": false,
+   "privata": false,
+   "dati_strutturati": [
+    "Organization",
+    "WebSite",
+    "WebPage/AboutPage",
+    "BreadcrumbList"
+   ],
+   "parole": 234,
+   "punteggio": 95,
+   "problemi": [],
+   "avvisi": [
+    "Poco testo leggibile da Google (234 parole)"
+   ]
+  },
+  {
+   "pagina": "carrello",
+   "url": "https://app.equistasi.com/sito/carrello.html",
+   "titolo": "Il tuo ordine – Equistasi®",
+   "descrizione": "Riepilogo dell’ordine Equistasi® e pagamento sicuro con Stripe.",
+   "h1": "Il tuo ordine",
+   "indicizzata": false,
+   "privata": true,
+   "dati_strutturati": [
+    "Organization",
+    "WebSite",
+    "WebPage"
+   ],
+   "parole": 27,
+   "punteggio": 100,
+   "problemi": [],
+   "avvisi": []
+  },
+  {
+   "pagina": "grazie",
+   "url": "https://app.equistasi.com/sito/grazie.html",
+   "titolo": "Grazie per il tuo ordine – Equistasi®",
+   "descrizione": "Conferma dell’ordine Equistasi®.",
+   "h1": "Stiamo controllando il pagamento…",
+   "indicizzata": false,
+   "privata": true,
+   "dati_strutturati": [
+    "Organization",
+    "WebSite",
+    "WebPage"
+   ],
+   "parole": 12,
+   "punteggio": 100,
+   "problemi": [],
+   "avvisi": []
+  },
+  {
+   "pagina": "index",
+   "url": "https://app.equistasi.com/sito/",
+   "titolo": "Equistasi® – Dispositivo medico per equilibrio e dolore",
+   "descrizione": "Equistasi® è il dispositivo medico a vibrazione meccanica focale per Parkinson, sclerosi multipla, atassie, dolore e sport. Noleggio e acquisto online.",
+   "h1": "Il movimento\nci rende noi.",
+   "indicizzata": false,
+   "privata": false,
+   "dati_strutturati": [
+    "Organization",
+    "WebSite",
+    "WebPage",
+    "FAQPage",
+    "ItemList"
+   ],
+   "parole": 907,
+   "punteggio": 100,
+   "problemi": [],
+   "avvisi": []
+  },
+  {
+   "pagina": "negozi",
+   "url": "https://app.equistasi.com/sito/negozi.html",
+   "titolo": "Dove acquistare Equistasi®: farmacie e negozi sulla mappa",
+   "descrizione": "Trova la farmacia, la sanitaria o il centro più vicino dove acquistare Equistasi®. Cerca per città o CAP, oppure usa la tua posizione.",
+   "h1": "Dove acquistare Equistasi®",
+   "indicizzata": false,
+   "privata": false,
+   "dati_strutturati": [
+    "Organization",
+    "WebSite",
+    "WebPage",
+    "BreadcrumbList"
+   ],
+   "parole": 70,
+   "punteggio": 95,
+   "problemi": [],
+   "avvisi": [
+    "Poco testo leggibile da Google (70 parole)"
+   ]
+  },
+  {
+   "pagina": "novita",
+   "url": "https://app.equistasi.com/sito/novita.html",
+   "titolo": "Novità Equistasi®: eventi, studi e aggiornamenti",
+   "descrizione": "Le ultime novità di Equistasi®: eventi, nuovi studi, corsi e aggiornamenti su dispositivi e app.",
+   "h1": "Novità Equistasi®",
+   "indicizzata": false,
+   "privata": false,
+   "dati_strutturati": [
+    "Organization",
+    "WebSite",
+    "WebPage",
+    "BreadcrumbList"
+   ],
+   "parole": 16,
+   "punteggio": 95,
+   "problemi": [],
+   "avvisi": [
+    "Poco testo leggibile da Google (16 parole)"
+   ]
+  },
+  {
+   "pagina": "prodotti",
+   "url": "https://app.equistasi.com/sito/prodotti.html",
+   "titolo": "Prodotti Equistasi®: noleggio, Silicon, Pro_Gel e accessori",
+   "descrizione": "Noleggia 4 dispositivi Equistasi® da 134 € o acquista Silicon e Pro_Gel, singoli o in kit da 3. Cerotti, taschine, custodie e servizi. Pagamento sicuro.",
+   "h1": "Prodotti Equistasi®: noleggio, dispositivi e accessori",
+   "indicizzata": false,
+   "privata": false,
+   "dati_strutturati": [
+    "Organization",
+    "WebSite",
+    "WebPage",
+    "BreadcrumbList",
+    "ItemList"
+   ],
+   "parole": 623,
+   "punteggio": 100,
+   "problemi": [],
+   "avvisi": []
+  },
+  {
+   "pagina": "professionisti",
+   "url": "https://app.equistasi.com/sito/professionisti.html",
+   "titolo": "Equistasi® per professionisti: studi, protocolli, corsi",
+   "descrizione": "17 studi su Equistasi® (Parkinson, sclerosi multipla, atassie, dolore, sport), meccanismo d’azione, protocolli FPF, MSD, MTP, Academy e Noleggio Prof.",
+   "h1": "Equistasi® per professionisti sanitari: studi clinici, protocolli, formazione.",
+   "indicizzata": false,
+   "privata": false,
+   "dati_strutturati": [
+    "Organization",
+    "WebSite",
+    "WebPage/MedicalWebPage",
+    "BreadcrumbList",
+    "ItemList"
+   ],
+   "parole": 2178,
+   "punteggio": 100,
+   "problemi": [],
+   "avvisi": []
+  }
+ ]
+}

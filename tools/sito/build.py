@@ -19,6 +19,11 @@ import re
 import subprocess
 
 BASE = 'https://app.equistasi.com/sito/'
+# Google: False = sito escluso dai motori di ricerca (noindex) finché non è pronto per il pubblico.
+# Per aprirlo mettere True, rilanciare il build e togliere il # davanti a «Sitemap:» in robots.txt.
+# Carrello e pagina «grazie» restano sempre noindex.
+INDEX = False
+PRIVATE = ('carrello', 'grazie')
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SRC = pathlib.Path(__file__).resolve().parent
 OUT = ROOT / 'sito'
@@ -97,6 +102,58 @@ def azienda():
     code = 'const window={};' + js + ';const rows=JSON.parse(process.argv[1]);' \
            'console.log(JSON.stringify({html: window.renderAzienda(rows), rows: rows.length ? rows : window.AZIENDA_DEFAULT}))'
     return json.loads(subprocess.run(['node', '-e', code, json.dumps(rows)], capture_output=True, text=True, check=True).stdout)
+
+
+def img_sizes(html):
+    try:
+        from PIL import Image
+    except ImportError:
+        return html
+
+    def fix(m):
+        tag = m.group(0)
+        if ' width=' in tag or ' height=' in tag:
+            return tag
+        src = re.search(r'src="(\.\./img/[^"?#]+)"', tag)
+        f = OUT / src.group(1) if src else None
+        if not f or not f.exists():
+            return tag
+        try:
+            w, h = Image.open(f).size
+        except Exception:
+            return tag
+        return tag[:-2].rstrip() + f' width="{w}" height="{h}" />' if tag.endswith('/>') else tag[:-1] + f' width="{w}" height="{h}">'
+    return re.sub(r'<img\b[^>]*>', fix, html)
+
+
+def news_rows():
+    """Novità pubblicate per il sito (le stesse che mostra dati.js), scritte nell'HTML perché Google le legga."""
+    import urllib.request
+    try:
+        req = urllib.request.Request(SUPA + '/rest/v1/news?select=id,title,body,image_url,link_url,link_label,publish_at&audience=cs.{sito}&order=publish_at.desc&limit=60',
+                                     headers={'apikey': SUPA_KEY})
+        return json.loads(urllib.request.urlopen(req, timeout=8).read())
+    except Exception as e:
+        print('novità: non lette (' + type(e).__name__ + ')')
+        return None
+
+
+def news_html(rows, big):
+    import datetime
+    import html as H
+    mesi = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre']
+    out = []
+    for n in rows:
+        d = datetime.datetime.fromisoformat(n['publish_at'].replace('Z', '+00:00'))
+        img = n.get('image_url') or ''
+        link = n.get('link_url') or ''
+        out.append(f'<article class="card news{" big" if big else ""}" id="n-{H.escape(str(n["id"]))}">'
+                   + (f'<img src="{H.escape(img)}" alt="" loading="lazy" />' if img.startswith('https://') else '')
+                   + f'<div class="body"><time class="small muted" datetime="{H.escape(n["publish_at"])}">{d.day} {mesi[d.month - 1]} {d.year}</time>'
+                   + f'<h3>{H.escape(n["title"])}</h3>' + (f'<p class="muted">{H.escape(n["body"])}</p>' if n.get('body') else '')
+                   + (f'<a class="btn dark" href="{H.escape(link)}" target="_blank" rel="noopener">{H.escape(n.get("link_label") or "Scopri di più")} ↗</a>' if link.startswith('https://') else '')
+                   + '</div></article>')
+    return ''.join(out)
 
 
 def crumbs(name, url):
@@ -192,6 +249,16 @@ def build():
             graph.append(crumbs('L’azienda', url))
         elif name in ('negozi', 'novita'):
             graph.append(crumbs('Dove acquistare' if name == 'negozi' else 'Novità', url))
+            if name == 'novita':
+                rows = news_rows()
+                if rows:
+                    body = body.replace('<div class="grid g3" data-news="0"><p class="muted">Caricamento delle novità…</p></div>',
+                                        '<div class="grid g3" data-news="0">' + news_html(rows, True) + '</div>')
+                    graph.append({'@type': 'ItemList', 'name': 'Novità Equistasi', 'itemListElement': [
+                        {'@type': 'ListItem', 'position': i + 1, 'item': {'@type': 'NewsArticle', 'headline': n['title'][:110], 'datePublished': n['publish_at'],
+                                                                         'url': url + '#n-' + str(n['id']), **({'image': n['image_url']} if (n.get('image_url') or '').startswith('https://') else {}),
+                                                                         **({'articleBody': n['body']} if n.get('body') else {}), 'publisher': {'@id': ORG['@id']}}}
+                        for i, n in enumerate(rows)]})
         elif name == 'prodotti':
             graph.append(crumbs('Prodotti', url))
             graph.append({'@type': 'ItemList', 'name': 'Prodotti Equistasi', 'itemListElement': [
@@ -205,12 +272,11 @@ def build():
                 {'@type': 'ListItem', 'position': i + 1, 'item': pub_ld(p)} for i, p in enumerate(x for x in pp if x['area'] != 'base')]})
         body = body.replace('{{PUBS}}', '')
         ld = json.dumps({'@context': 'https://schema.org', '@graph': graph}, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
-        h = head.replace('{{TITLE}}', title).replace('{{DESC}}', desc).replace('{{BADGE}}', badge) \
+        robots = 'index,follow,max-image-preview:large,max-snippet:-1' if INDEX and name not in PRIVATE else 'noindex,nofollow'
+        h = head.replace('{{ROBOTS}}', robots).replace('{{TITLE}}', title).replace('{{DESC}}', desc).replace('{{BADGE}}', badge) \
                 .replace('{{URL}}', url).replace('{{LD}}', ld).replace('{{HEROIMG}}', hero)
         for k in (1, 2, 3, 4, 5, 6):
             h = h.replace('{{N%d}}' % k, ' aria-current="page"' if nav == k else '')
-        if name in ('carrello', 'grazie'):
-            pass  # tutto il sito è già noindex (vedi head.html)
         if name == 'professionisti':
             h = h.replace('<a href="index.html" class="brand"', '<a href="professionisti.html" class="brand"')
         LEAFLET = 'https://unpkg.com/leaflet@1.9.4/dist/'
@@ -218,11 +284,11 @@ def build():
         extra = {'professionisti': '  <script src="js/pubblicazioni.js"></script>\n',
                  'negozi': f'  <script src="{LEAFLET}leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>\n  <script src="js/dati.js"></script>\n',
                  'index': '  <script src="js/dati.js"></script>\n', 'azienda': '  <script src="js/azienda.js"></script>\n', 'novita': '  <script src="js/dati.js"></script>\n'}.get(name, '')
-        (OUT / f'{name}.html').write_text(h + body + foot.replace('{{EXTRA}}\n', extra))
+        (OUT / f'{name}.html').write_text(img_sizes(h + body + foot.replace('{{EXTRA}}\n', extra)))
         if prio:
             sitemap.append((url, prio))
     xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + \
-          ''.join(f'  <url><loc>{u}</loc><changefreq>monthly</changefreq><priority>{p}</priority></url>\n' for u, p in sitemap) + '</urlset>\n'
+          ''.join(f'  <url><loc>{u}</loc><lastmod>{__import__("datetime").date.today().isoformat()}</lastmod><changefreq>monthly</changefreq><priority>{p}</priority></url>\n' for u, p in sitemap) + '</urlset>\n'
     (OUT / 'sitemap.xml').write_text(xml)
     print('ok:', ', '.join(p[0] for p in pages), '+ sitemap.xml')
 

@@ -23,6 +23,16 @@ python3 tools/sito/build.py && node tools/sito/prerender.mjs
 ```
 `prerender.mjs` scrive nell'HTML le schede prodotto e le pubblicazioni, così i motori di ricerca le leggono anche senza JavaScript.
 
+## SEO (regola fissa: ogni modifica al sito deve mantenerla al massimo)
+- Alla fine di `prerender.mjs` gira `tools/sito/seo_check.mjs`: controlla ogni pagina (titolo ≤ 60 caratteri, descrizione 120–160,
+  un solo H1, ordine dei titoli, canonical, JSON-LD valido, immagini con `alt` e dimensioni, link interni, quantità di testo)
+  e scrive `sito/seo.json`, che l'ufficio vede in `/admin/` → Gestione del sito → SEO del sito. Ogni pagina nuova o modificata
+  deve uscire senza problemi (✗); gli avvisi (!) vanno risolti quando possibile.
+- Il build aggiunge da solo larghezza e altezza alle immagini locali, scrive nell'HTML le novità (lette da Supabase) e la data
+  `lastmod` nella sitemap.
+- Google: `INDEX = False` in `build.py` tiene il sito escluso (noindex). Per aprirlo: `INDEX = True`, build, e togliere il `#`
+  davanti a `Sitemap:` in `/robots.txt`. Carrello e «grazie» restano sempre noindex.
+
 ## Catalogo e pagamento (Stripe)
 `js/catalogo.js`: prodotti e prezzi (ripresi dallo shop Shopify il 13.12.2026; lo shop verrà rifatto), costo di spedizione (`SITE.shipping`).
 Il build genera da qui `supabase/functions/sito-checkout/catalogo.ts`: **dopo ogni cambio di prezzo rilanciare il build e ripubblicare la funzione**.
