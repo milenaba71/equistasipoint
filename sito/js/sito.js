@@ -287,7 +287,7 @@
       const r = await fetch(SITE.checkoutApi, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', apikey: SITE.supabaseKey },
-        body: JSON.stringify({ action: 'checkout', items: Cart.read().map(({ id, v, qty }) => ({ id, v, qty })), back: location.href.split(/[?#]/)[0],
+        body: JSON.stringify({ action: 'checkout', items: Cart.read().map(({ id, v, qty }) => ({ id, v, qty })), back: location.href.split(/[?#]/)[0], promemoria: !!($('#co-promemoria') || {}).checked,
           consenso: { contratto_id: d0.contratto && d0.contratto.id, privacy_id: d0.privacy && d0.privacy.id, caselle: Object.fromEntries((d0.caselle || []).map((c) => [c.key, !!CONS[c.key]])) } }),
       });
       const d = await r.json().catch(() => ({}));
@@ -331,6 +331,7 @@
         <p class="small muted">Prezzi IVA inclusa. Indirizzo e dati per la fattura (anche codice fiscale o partita IVA) si inseriscono nella pagina di pagamento.</p>
         ${rent ? `<p class="note small" style="margin:0 0 12px">Il noleggio (${esc(items.find((l) => l.product.rent).variant.label)}) <b>si rinnova automaticamente</b> allo stesso prezzo alla fine del periodo, finché non restituisci i dispositivi: per chiuderlo contatta Equistasi prima della data di rinnovo.</p>` : ''}
         <div id="co-terms">${termsHtml(rent)}</div>
+        <label class="check"><input type="checkbox" id="co-promemoria" /> <span>Facoltativo: se non completo il pagamento, mandatemi una email per ricordarmelo.</span></label>
         <label class="check"><input type="checkbox" id="co-ok" /> <span>Ho letto che Equistasi® è un dispositivo medico da usare secondo le istruzioni d’uso e che in caso di dubbi mi rivolgo al medico o al farmacista.</span></label>
         <button class="btn primary block" id="co-pay" type="button">Paga in modo sicuro →</button>
         <p class="small" id="co-err" role="alert" style="color:#b42318;margin:10px 0 0" hidden></p>

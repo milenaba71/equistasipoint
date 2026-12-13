@@ -13,10 +13,13 @@
 // Il noleggio si paga solo se c'è un contratto di noleggio attivo. Ogni accettazione diventa una riga di public.consents con un
 // ID digitale (EQ-AAAAMMGG-XXXXXX), l'impronta SHA-256 del PDF, il testo delle caselle, IP, browser e ora; poi i dati del cliente.
 // Azioni (POST JSON, nessun login: il cliente compra come ospite):
-//   {action:"checkout", items:[{id, v, qty}], back}  → {url}  pagina di pagamento Stripe
+//   {action:"checkout", items:[{id, v, qty}], back, promemoria}  → {url}  (promemoria: casella facoltativa del carrello)  pagina di pagamento Stripe
 //   {action:"status", session_id}                     → {paid, tipo, totale}  per la pagina «grazie»
 //   {action:"terms", noleggio}                        → {contratto, privacy, caselle}  documenti da accettare e testo delle caselle
 //   checkout con consenso: {..., consenso: {contratto_id, privacy_id, caselle: {contratto, clausole, privacy}}}
+//   {action:"promemoria", order_id}  (login admin)  → {esito}  invia di nuovo l'email del carrello abbandonato
+// Carrelli abbandonati: la sessione Stripe scade dopo 2 ore; con l'evento checkout.session.expired l'ordine diventa
+// «abbandonato» e, se il cliente ha spuntato nel carrello la casella del promemoria, parte un promemoria con il link per completare l'acquisto.
 // I prezzi NON arrivano dal browser: si ricalcolano da catalogo.ts (generato da sito/js/catalogo.js con tools/sito/build.py).
 // Acquisto → Checkout in modalità payment. Noleggio → modalità subscription: un abbonamento che si rinnova ogni N giorni
 // (N = durata scelta) finché l'ufficio non lo chiude al rientro dei dispositivi; gli altri prodotti si pagano una volta sola.
@@ -157,8 +160,19 @@ export function sessione(rs: Riga[], back: string, orderId: string, consenso = "
     "custom_fields[0][label][type]": "custom",
     "custom_fields[0][label][custom]": "Codice fiscale (per la fattura)",
     "custom_fields[0][type]": "text",
-    "custom_fields[0][optional]": "true",
+    "custom_fields[0][optional]": "false",
+    "custom_fields[0][text][minimum_length]": "11",
     "custom_fields[0][text][maximum_length]": "16",
+    "custom_fields[1][key]": "sdi_pec",
+    "custom_fields[1][label][type]": "custom",
+    "custom_fields[1][label][custom]": "Solo aziende: codice SDI o PEC per la fattura elettronica",
+    "custom_fields[1][type]": "text",
+    "custom_fields[1][optional]": "true",
+    "custom_fields[1][text][maximum_length]": "80",
+    // carrello abbandonato: dopo 2 ore la sessione scade e Stripe crea un link per riprendere il pagamento (valido 30 giorni)
+    expires_at: String(Math.floor(Date.now() / 1000) + 2 * 3600),
+    "after_expiration[recovery][enabled]": "true",
+    "after_expiration[recovery][allow_promotion_codes]": "true",
   };
   if (ship) P["shipping_address_collection[allowed_countries][0]"] = "IT";
   let i = 0;
@@ -254,7 +268,7 @@ export function emailOrdine(o: any, c: any) {
 <tr><td></td><td><b>Totale pagato</b></td><td align="right"><b>${eur(o.amount_total)}</b></td></tr></table>
 <h3>Cliente</h3><p>${h(o.name)}<br>${h(o.email)} · ${h(o.phone)}</p>
 <h3>Spedizione</h3><p>${h(o.shipping?.name || "")}<br>${h(indirizzo(o.shipping))}</p>
-<h3>Fatturazione</h3><p>${h(indirizzo(o.billing))}${o.codice_fiscale ? "<br>Codice fiscale: " + h(o.codice_fiscale) : ""}${tax ? "<br>P. IVA: " + h(tax) : ""}</p>
+<h3>Dati per la fattura</h3><p>${o.company ? "<b>" + h(o.company) + "</b><br>" : ""}${h(o.name)}<br>${h(indirizzo(o.billing))}${o.codice_fiscale ? "<br>Codice fiscale: " + h(o.codice_fiscale) : ""}${tax ? "<br>P. IVA: " + h(tax) : ""}${o.sdi_pec ? "<br>SDI / PEC: " + h(o.sdi_pec) : ""}</p>
 ${c ? `<h3>Consensi</h3><p>ID digitale <b>${h(c.code)}</b> · accettato il ${new Date(c.accepted_at).toLocaleString("it-IT", { timeZone: "Europe/Rome" })}<br>
 ${c.contract_title ? `Contratto: <a href="${h(c.contract_url)}">${h(c.contract_title)}</a> v. ${h(c.contract_version)}<br>` : ""}
 ${c.privacy_version ? `Informativa privacy v. ${h(c.privacy_version)}<br>` : ""}IP ${h(c.ip)}</p>` : ""}
@@ -288,14 +302,71 @@ async function inviaEmail(orderId: string) {
   if (env("MAIL_FROM") && o.email) await mail(o.email, "Il tuo ordine Equistasi", emailCliente(o, c), from).catch((e) => console.error(e));
 }
 
+// ───────── Carrelli abbandonati ─────────
+// Sessione scaduta senza pagamento: si salvano email, link per riprendere il pagamento e consenso; poi il promemoria.
+// deno-lint-ignore no-explicit-any
+async function abbandonato(s: any) {
+  const cd = s.customer_details || {};
+  const { data: o } = await admin.from("orders").update({
+    status: "abbandonato",
+    email: cd.email || null, name: cd.name || null, phone: cd.phone || null,
+    recovery_url: s.after_expiration?.recovery?.url || null,
+  }).eq("stripe_session", s.id).eq("status", "aperto").select("id").maybeSingle();
+  await admin.from("consents").update({ status: "non_concluso" }).eq("stripe_session", s.id).eq("status", "in_attesa");
+  if (o?.id) await promemoria(o.id, false).catch((e) => console.error(e));
+}
+export function emailPromemoria(o: { items?: { qty: number; nome: string; variante: string; prezzo: number }[]; recovery_url: string; name?: string }) {
+  const righe = (o.items || []).map((i) => `<li>${i.qty}× ${h(i.nome)}${i.variante && i.variante !== i.nome ? " · " + h(i.variante) : ""} — ${eur(i.prezzo * i.qty)}</li>`).join("");
+  return `<div style="font-family:Arial,sans-serif;color:#29235C;max-width:640px">
+<h2>${o.name ? h(String(o.name).split(" ")[0]) + ", h" : "H"}ai lasciato qualcosa nel carrello</h2>
+<p>Il tuo ordine Equistasi non è stato completato. Puoi riprenderlo da dove eri rimasto:</p>
+<ul>${righe}</ul>
+<p><a href="${h(o.recovery_url)}" style="display:inline-block;background:#EDC16C;color:#29235C;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:bold">Completa l’acquisto</a></p>
+<p style="color:#555">Hai domande sul noleggio o su quale dispositivo scegliere? Rispondi a questa email o chiamaci al +39 02 95138354.</p>
+<p style="color:#888;font-size:12px">Ricevi questa email perché nel carrello hai chiesto di ricevere un promemoria se non completavi l’acquisto. Il link resta valido 30 giorni.</p></div>`;
+}
+// Invia il promemoria: solo con email, link valido, consenso del cliente e un mittente verificato (MAIL_FROM)
+async function promemoria(id: string, manuale: boolean): Promise<string> {
+  const { data: o } = await admin.from("orders").select("*").eq("id", id).maybeSingle();
+  if (!o) return "ordine";
+  if (o.status !== "abbandonato") return "non_abbandonato";
+  if (!o.email || !o.recovery_url) return "senza_email";
+  if (!o.promo_consent) return "senza_consenso";
+  if (!env("RESEND_API_KEY") || !env("MAIL_FROM")) return "email_non_configurata";
+  if (o.recovery_sent_at && (!manuale || Date.now() - Date.parse(o.recovery_sent_at) < 24 * 3600 * 1000)) return "gia_inviato";
+  try {
+    await mail(o.email, "Hai lasciato qualcosa nel carrello Equistasi", emailPromemoria(o), env("MAIL_FROM"));
+    await admin.from("orders").update({ recovery_sent_at: new Date().toISOString(), recovery_error: null }).eq("id", id);
+    return "inviato";
+  } catch (e) {
+    await admin.from("orders").update({ recovery_error: String(e).slice(0, 300) }).eq("id", id);
+    return "errore";
+  }
+}
+async function editore(req: Request) {
+  const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  const { data: u } = await admin.auth.getUser(token);
+  const email = (u?.user?.email || "").toLowerCase();
+  if (!email) return "login";
+  const { data: ed } = await admin.from("news_editors").select("email").ilike("email", email).maybeSingle();
+  return ed || email === "info@equistasi.com" ? "" : "non autorizzato";
+}
+
 // Sessione Stripe → aggiornamento della riga ordine (e del consenso)
 // deno-lint-ignore no-explicit-any
 async function aggiorna(s: any, stato?: string) {
-  const id = s.client_reference_id || s.metadata?.ordine;
-  if (!id || s.metadata?.origine !== "sito") return;
+  // un pagamento ripreso dal link del promemoria è una nuova sessione: si ritrova l'ordine da quella scaduta
+  const sess = s.recovered_from ? [s.id, s.recovered_from] : [s.id];
+  let id = s.metadata?.origine === "sito" ? (s.client_reference_id || s.metadata?.ordine) : "";
+  if (!id && s.recovered_from) {
+    const { data: o } = await admin.from("orders").select("id").eq("stripe_session", s.recovered_from).maybeSingle();
+    id = o?.id || "";
+  }
+  if (!id) return;
   const cd = s.customer_details || {};
   const sh = s.collected_information?.shipping_details || s.shipping_details || null;
-  const cf = (s.custom_fields || []).find((f: { key: string }) => f.key === "codice_fiscale")?.text?.value || null;
+  const campo = (k: string) => (s.custom_fields || []).find((f: { key: string }) => f.key === k)?.text?.value || null;
+  const cf = campo("codice_fiscale") ? String(campo("codice_fiscale")).toUpperCase().replace(/\s+/g, "") : null;
   const paid = s.payment_status === "paid" || s.payment_status === "no_payment_required";
   const st = stato || (paid ? "pagato" : "in_attesa");
   const { error } = await admin.from("orders").update({
@@ -308,13 +379,17 @@ async function aggiorna(s: any, stato?: string) {
     stripe_subscription: typeof s.subscription === "string" ? s.subscription : s.subscription?.id || null,
     stripe_payment_intent: typeof s.payment_intent === "string" ? s.payment_intent : null,
     rent_status: s.mode === "subscription" ? "attivo" : null,
-  }).eq("id", id).eq("stripe_session", s.id);
+    company: cd.business_name || (cd.tax_ids?.length ? cd.name : null) || null,
+    sdi_pec: campo("sdi_pec"),
+    stripe_session: s.id,
+  }).eq("id", id).in("stripe_session", sess);
   if (error) throw new Error(error.message);
   if (s.metadata?.consenso) {
     await admin.from("consents").update({
       status: st === "pagato" || st === "in_attesa" ? "confermato" : "non_concluso", confirmed_at: new Date().toISOString(),
       name: cd.name || null, email: cd.email || null, phone: cd.phone || null, codice_fiscale: cf, address: cd.address || null,
-    }).eq("code", s.metadata.consenso).eq("stripe_session", s.id);
+      stripe_session: s.id,
+    }).eq("code", s.metadata.consenso).in("stripe_session", sess);
   }
   if (st === "pagato") await inviaEmail(id);
 }
@@ -336,10 +411,8 @@ Deno.serve(async (req) => {
     try {
       if (ev.type === "checkout.session.completed" || ev.type === "checkout.session.async_payment_succeeded") await aggiorna(o);
       else if (ev.type === "checkout.session.async_payment_failed") await aggiorna(o, "fallito");
-      else if (ev.type === "checkout.session.expired") {
-        await admin.from("orders").update({ status: "abbandonato" }).eq("stripe_session", o.id).eq("status", "aperto");
-        await admin.from("consents").update({ status: "non_concluso" }).eq("stripe_session", o.id).eq("status", "in_attesa");
-      } else if (ev.type === "customer.subscription.deleted" && o.metadata?.origine === "sito") {
+      else if (ev.type === "checkout.session.expired") await abbandonato(o);
+      else if (ev.type === "customer.subscription.deleted" && o.metadata?.origine === "sito") {
         await admin.from("orders").update({ rent_status: "chiuso" }).eq("stripe_subscription", o.id);
       }
     } catch (e) { console.error(e); return new Response(String(e), { status: 500 }); }
@@ -347,7 +420,7 @@ Deno.serve(async (req) => {
   }
 
   if (!origin || !origins().includes(origin)) return reply({ error: "origin" }, 403, origin);
-  let body: { action?: string; items?: unknown; back?: string; session_id?: string; noleggio?: boolean;
+  let body: { action?: string; items?: unknown; back?: string; session_id?: string; noleggio?: boolean; order_id?: string; promemoria?: boolean;
     consenso?: { contratto_id?: string; privacy_id?: string; caselle?: Record<string, boolean> } };
   try { body = await req.json(); } catch { return reply({ error: "json" }, 400, origin); }
 
@@ -361,13 +434,10 @@ Deno.serve(async (req) => {
 
     if (!env("STRIPE_SECRET_KEY")) return reply({ error: "config" }, 503, origin);
 
-    if (body.action === "stripe_catalogo") {
-      const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
-      const { data: u } = await admin.auth.getUser(token);
-      const email = (u?.user?.email || "").toLowerCase();
-      if (!email) return reply({ error: "login" }, 401, origin);
-      const { data: ed } = await admin.from("news_editors").select("email").ilike("email", email).maybeSingle();
-      if (!ed && email !== "info@equistasi.com") return reply({ error: "non autorizzato" }, 403, origin);
+    if (body.action === "stripe_catalogo" || body.action === "promemoria") {
+      const no = await editore(req);
+      if (no) return reply({ error: no }, no === "login" ? 401 : 403, origin);
+      if (body.action === "promemoria") return reply({ esito: await promemoria(String(body.order_id || ""), true) }, 200, origin);
       return reply(await catalogoStripe(), 200, origin);
     }
 
@@ -395,7 +465,7 @@ Deno.serve(async (req) => {
       }
 
       const { data: ord, error } = await admin.from("orders").insert({
-        status: "aperto", tipo,
+        status: "aperto", tipo, promo_consent: body.promemoria === true,
         items: rs.map(({ id, v, qty, nome, variante, prezzo }) => ({ id, v, qty, nome, variante, prezzo })),
       }).select("id").single();
       if (error) throw new Error(error.message);
