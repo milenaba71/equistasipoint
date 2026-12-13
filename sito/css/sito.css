@@ -336,10 +336,10 @@ footer li { margin-bottom: 8px; }
 
 /* Campagna (solo immagini) */
 .camp { background: #0f1438; padding: 48px 0; }
-.camp-gal { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.camp-gal { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
 .camp-fig { margin: 0; border-radius: 18px; overflow: hidden; background: #1a1f4a; }
 .camp-fig img { width: 100%; height: 100%; aspect-ratio: 4 / 5; object-fit: cover; display: block; }
-.camp-fig.big { grid-column: span 2; grid-row: span 2; }
+.camp-fig.big { grid-column: span 2; }
 @media (max-width: 860px) {
   .camp-gal { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px; padding-bottom: 8px; }
   .camp-fig, .camp-fig.big { flex: 0 0 78%; scroll-snap-align: center; }
