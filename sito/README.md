@@ -9,6 +9,8 @@ Online su `https://app.equistasi.com/sito/` (usa le immagini di `../img` e `../e
 | `index.html` | Utenti: cos'è, per chi (dolore / neurologia / sport), come funziona, test «Trova il tuo Equistasi», prodotti, app, FAQ |
 | `prodotti.html` | Catalogo con confronto Silicone / Gel / Kit, aggiunta al carrello |
 | `carrello.html` | Riepilogo ordine → pagamento sullo shop ufficiale |
+| `negozi.html` | «Dove acquistare»: farmacie, sanitarie e centri su mappa (OpenStreetMap), ricerca per città/CAP, «Vicino a me» |
+| `novita.html` | Novità del sito (anche le ultime 3 in home) |
 | `professionisti.html` | Area professionisti sanitari: meccanismo d'azione, evidenze cliniche, pubblicazioni filtrabili, protocolli (FPF, MSD, MTP, neuro), Academy, Noleggio Prof. Avviso d'ingresso «Sei un professionista sanitario?» |
 
 ## Come si aggiorna
@@ -33,3 +35,12 @@ Se nello shop cambia un prezzo o un prodotto va aggiornato anche qui e rilanciat
   Product con Offer e prezzi (home, prodotti), MedicalWebPage + ScholarlyArticle (professionisti).
 - `sito/sitemap.xml` e `/robots.txt` (alla radice del sito app.equistasi.com).
 - Se il sito va su un altro dominio: cambiare `BASE` in `tools/sito/build.py`, rilanciare il build e aggiornare `robots.txt`.
+
+## Novità e negozi: si gestiscono da admin
+Pannello ufficio: `https://app.equistasi.com/admin/` (stesso accesso delle novità dell'app, solo account in `news_editors`).
+- **Novità**: nel modulo «Dove si vede» spuntare «Sul sito web». Si può togliere «Nell'app» per una novità solo del sito.
+  Sul sito compaiono subito (tabella `news`, audience `sito`).
+- **Negozi e farmacie** (scheda 🏪): aggiungi, modifica, nascondi, metti in evidenza; importa ed esporta CSV (anche da Excel);
+  «Trova dall'indirizzo» / «Trova le coordinate mancanti» mettono il punto sulla mappa (OpenStreetMap Nominatim, una ricerca al secondo).
+  Tabella `stores`, migrazione `supabase/migrations/20261213120000_sito_negozi.sql` (già applicata al database).
+- Il sito legge i dati con la chiave pubblica (`SITE.supabaseKey` in `js/catalogo.js`); può leggere solo ciò che è pubblicato.

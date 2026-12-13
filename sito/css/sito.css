@@ -286,3 +286,24 @@ footer li { margin-bottom: 8px; }
 .breadcrumb a { color: rgba(255, 255, 255, .85); text-decoration: none; }
 .variant { flex-wrap: wrap; border-radius: 18px; }
 .variant button { white-space: nowrap; }
+
+/* ───── Novità ───── */
+.news { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+.news img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.news .body { padding: 20px 22px 22px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.news .body p { white-space: pre-line; margin: 0 0 8px; }
+.news .body .btn { margin-top: auto; align-self: flex-start; }
+.news h3 { margin: 0; }
+
+/* ───── Dove acquistare ───── */
+.st-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 20px; align-items: start; }
+.st-list { display: grid; gap: 12px; max-height: 640px; overflow: auto; padding: 2px 6px 2px 2px; }
+#st-map { height: 640px; border-radius: 20px; box-shadow: var(--shadow); position: sticky; top: 90px; z-index: 1; }
+.store { background: #fff; border-radius: 18px; box-shadow: var(--shadow); padding: 18px 20px; cursor: pointer; }
+.store h3 { margin: 2px 0 4px; font-size: 18px; }
+.store p { margin: 0 0 6px; }
+.store-a { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.store-a .btn { padding: 9px 14px; font-size: 14px; }
+.pin span { display: block; width: 28px; height: 28px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--indigo); border: 3px solid var(--yellow); box-shadow: 0 3px 8px rgba(0, 0, 0, .3); }
+.pin.feat span { background: var(--yellow); border-color: var(--indigo); }
+@media (max-width: 860px) { .st-grid { grid-template-columns: 1fr; } #st-map { height: 360px; position: static; order: -1; } .st-list { max-height: none; } }

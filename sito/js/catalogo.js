@@ -16,6 +16,9 @@ window.SITE = {
   contactEmail: 'info@equistasi.com',
   phone: '+39 02 95138354',
   currency: 'EUR',
+  // Novità e negozi: letti da Supabase (tabelle news e stores, gestite su /admin/). Chiave «publishable» pubblica, come nell'app.
+  supabaseUrl: 'https://lxnntieqcumhjnvfbbgu.supabase.co',
+  supabaseKey: 'sb_publishable_TYFg4ICPgE_FSTCCYPf4Zg_AyvuPXrO',
   checkoutUrl(items) {
     const parts = items.filter((i) => i.variant && i.variant.vid).map((i) => i.variant.vid + ':' + i.qty);
     return parts.length ? this.shopUrl + '/cart/' + parts.join(',') : this.shopUrl;

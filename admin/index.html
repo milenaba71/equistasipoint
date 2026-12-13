@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>Equistasi Point · Novità (ufficio)</title>
+  <title>Equistasi · Ufficio (novità, pop-up, negozi)</title>
   <!-- Pagina per l'ufficio: gestisce le novità che compaiono nell'app (tabella Supabase «news», immagini nel bucket «news»).
        Accesso con l'account Supabase dell'ufficio; può scrivere solo chi è in news_editors. Non entra nelle app per iPhone/Android. -->
   <style>
@@ -63,7 +63,7 @@
   </style>
 </head>
 <body>
-<header><h1>Equistasi Point · Novità</h1><div class="who" id="who"></div></header>
+<header><h1>Equistasi · Ufficio</h1><div class="who" id="who"></div></header>
 <main>
   <div class="card" id="login" hidden>
     <h2 style="margin-top:0">Accesso ufficio</h2>
@@ -106,7 +106,7 @@
       <div><b>📊 Utilizzo dell'app</b><div class="muted">Quante persone usano l'app ogni settimana, per tipo di dispositivo e sistema. Dati anonimi; serve il codice delle statistiche.</div></div>
       <a class="btn" href="../statistiche.html" style="background:var(--navy);border-color:var(--navy);color:#fff">Apri le statistiche ›</a>
     </div>
-    <div class="tabs" role="tablist"><button type="button" class="tab on" data-tab="news">📰 Novità</button><button type="button" class="tab" data-tab="pop">🎁 Pop-up e calendario dell'Avvento</button><button type="button" class="tab" data-tab="pts">📍 Foto dei punti di applicazione</button></div>
+    <div class="tabs" role="tablist"><button type="button" class="tab on" data-tab="news">📰 Novità</button><button type="button" class="tab" data-tab="pop">🎁 Pop-up e calendario dell'Avvento</button><button type="button" class="tab" data-tab="pts">📍 Foto dei punti di applicazione</button><button type="button" class="tab" data-tab="st">🏪 Negozi e farmacie</button></div>
     <div class="layout" id="tab-news">
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
@@ -125,7 +125,13 @@
             <div><label for="f-link">Link (https://…)</label><input type="text" inputmode="url" id="f-link" placeholder="https://www.instagram.com/p/…" /></div>
             <div><label for="f-label">Testo del pulsante</label><input type="text" id="f-label" maxlength="40" placeholder="Guarda il post" /></div>
           </div>
-          <label>Chi la vede</label>
+          <label>Dove si vede</label>
+          <div class="checks">
+            <label><input type="checkbox" id="f-inapp" checked /> Nell'app Equistasi Point</label>
+            <label><input type="checkbox" id="f-site" /> Sul sito web (pagina «Novità» e home del sito)</label>
+          </div>
+          <div id="f-appopts">
+          <label>Chi la vede nell'app</label>
           <div class="checks" id="f-aud">
             <label><input type="checkbox" value="all" checked /> Tutti i dispositivi</label>
             <label><input type="checkbox" value="silicon" /> Silicon</label>
@@ -134,6 +140,7 @@
             <label><input type="checkbox" value="rent" /> Noleggio privato</label>
           </div>
           <label style="display:flex;gap:8px;align-items:flex-start;font-weight:400;margin-top:6px"><input type="checkbox" id="f-public" style="width:auto;margin-top:3px" /> <span><b>Anche chi non ha ancora abbinato un dispositivo</b><br><span class="muted">La novità compare anche nella schermata «Attiva l'app». Senza questa spunta la vedono solo le persone con un dispositivo abbinato.</span></span></label>
+          </div>
           <div class="row">
             <div><label for="f-from">Visibile dal</label><input type="datetime-local" id="f-from" /></div>
             <div><label for="f-to">Scade il (facoltativo)</label><input type="datetime-local" id="f-to" /></div>
@@ -236,6 +243,76 @@
         </form>
       </div>
     </div>
+    <div class="layout" id="tab-st" hidden>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <h2 style="margin:0">Negozi e farmacie</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="s-import-btn">⬆︎ Importa CSV</button><button class="primary" id="s-new">+ Nuovo</button></div>
+        </div>
+        <p class="muted" style="margin:6px 0 10px">Compaiono sul sito nella pagina «Dove acquistare», con la mappa. Le modifiche si vedono subito.</p>
+        <div class="row">
+          <input type="text" id="s-q" placeholder="Cerca nome, città, CAP…" aria-label="Cerca" />
+          <select id="s-kf" aria-label="Tipo"><option value="">Tutti i tipi</option></select>
+        </div>
+        <p class="muted" id="s-count" style="margin:10px 0 0"></p>
+        <div id="s-list" style="margin-top:4px;max-height:70vh;overflow:auto"></div>
+        <div class="actions"><button type="button" id="s-geo-all">📍 Trova le coordinate mancanti</button><button type="button" id="s-export">⬇︎ Esporta CSV</button></div>
+        <p id="s-geo-msg" class="muted"></p>
+        <details class="card" id="s-import" style="margin-top:12px">
+          <summary><b>Importa da CSV o Excel</b></summary>
+          <p class="muted">Una riga per punto vendita, con la prima riga di intestazione. Colonne riconosciute (separate da <b>;</b> o <b>,</b>):
+            <code>nome; tipo; indirizzo; cap; citta; provincia; regione; telefono; email; sito; prodotti; note; lat; lng</code>.
+            Tipo: farmacia, parafarmacia, sanitaria, negozio, centro. Prodotti: silicon, progel, noleggio, accessori (separati da spazio o |).
+            Da Excel: «Salva con nome» → CSV (separato da punto e virgola).</p>
+          <input type="file" id="s-file" accept=".csv,text/csv,text/plain" />
+          <textarea id="s-csv" placeholder="oppure incolla qui le righe" style="min-height:90px;margin-top:8px"></textarea>
+          <div class="actions"><button type="button" id="s-parse">Controlla</button><button type="button" class="primary" id="s-do-import" disabled>Importa</button></div>
+          <p id="s-imp-msg" class="muted"></p>
+        </details>
+      </div>
+      <form class="card" id="s-ed" novalidate>
+        <h2 style="margin:0" id="s-ed-title">Nuovo punto vendita</h2>
+        <label for="s-name">Nome *</label><input type="text" id="s-name" maxlength="140" required placeholder="Farmacia Centrale" />
+        <div class="row">
+          <div><label for="s-kind">Tipo</label><select id="s-kind"></select></div>
+          <div><label for="s-phone">Telefono</label><input type="text" id="s-phone" maxlength="40" inputmode="tel" /></div>
+        </div>
+        <label for="s-address">Indirizzo</label><input type="text" id="s-address" maxlength="200" placeholder="Via Roma, 1" />
+        <div class="row">
+          <div><label for="s-cap">CAP</label><input type="text" id="s-cap" maxlength="10" inputmode="numeric" /></div>
+          <div><label for="s-city">Città</label><input type="text" id="s-city" maxlength="80" /></div>
+        </div>
+        <div class="row">
+          <div><label for="s-prov">Provincia (sigla)</label><input type="text" id="s-prov" maxlength="4" placeholder="MI" style="text-transform:uppercase" /></div>
+          <div><label for="s-region">Regione</label><select id="s-region"><option value=""></option></select></div>
+        </div>
+        <div class="row">
+          <div><label for="s-email">Email</label><input type="email" id="s-email" maxlength="120" /></div>
+          <div><label for="s-web">Sito web</label><input type="text" id="s-web" inputmode="url" placeholder="https://…" /></div>
+        </div>
+        <label>Cosa si trova</label>
+        <div class="checks" id="s-prod">
+          <label><input type="checkbox" value="silicon" /> Silicon</label>
+          <label><input type="checkbox" value="progel" /> Pro_Gel</label>
+          <label><input type="checkbox" value="noleggio" /> Noleggio</label>
+          <label><input type="checkbox" value="accessori" /> Cerotti e accessori</label>
+        </div>
+        <label for="s-notes">Note per il pubblico</label><input type="text" id="s-notes" maxlength="300" placeholder="Es. su prenotazione, consulenza con il farmacista" />
+        <label>Posizione sulla mappa</label>
+        <div class="row">
+          <input type="number" id="s-lat" step="any" placeholder="Latitudine" aria-label="Latitudine" />
+          <input type="number" id="s-lng" step="any" placeholder="Longitudine" aria-label="Longitudine" />
+        </div>
+        <div class="actions" style="margin-top:8px"><button type="button" id="s-geo">📍 Trova dall'indirizzo</button><a class="btn" id="s-maplink" href="#" target="_blank" rel="noopener" hidden>Controlla su OpenStreetMap ↗</a></div>
+        <p class="muted" id="s-geo-one" style="margin:6px 0 0"></p>
+        <div class="checks" style="margin-top:14px">
+          <label><input type="checkbox" id="s-pub" checked /> <b>Visibile sul sito</b></label>
+          <label><input type="checkbox" id="s-feat" /> In evidenza (in cima alla lista)</label>
+        </div>
+        <div class="actions"><button class="primary" id="s-save">Salva</button><button type="button" class="danger" id="s-del" hidden>Elimina</button></div>
+        <p id="s-msg"></p>
+      </form>
+    </div>
   </div>
 </main>
 <script>
@@ -244,7 +321,7 @@
   var KEY = 'sb_publishable_TYFg4ICPgE_FSTCCYPf4Zg_AyvuPXrO';
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-  var AUD = { all: 'Tutti (con dispositivo)', silicon: 'Silicon', gel: 'Gel', prof: 'Noleggio prof', rent: 'Noleggio privato', public: 'anche senza dispositivo' };
+  var AUD = { all: 'Tutti (con dispositivo)', silicon: 'Silicon', gel: 'Gel', prof: 'Noleggio prof', rent: 'Noleggio privato', public: 'anche senza dispositivo', sito: '🌐 sito web' };
   var sess = null, items = [], cur = null, newImg = null, imgUrl = '';
 
   // ── sessione (solo per questa scheda del browser) ──
@@ -325,8 +402,26 @@
 
   // ── modulo ──
   var local = function (t) { if (!t) return ''; var d = new Date(t); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
-  function audSet(list) { [].forEach.call($('f-aud').querySelectorAll('input'), function (c) { c.checked = list.indexOf(c.value) >= 0; }); $('f-public').checked = list.indexOf('public') >= 0; }
-  function audGet() { var v = [].filter.call($('f-aud').querySelectorAll('input'), function (c) { return c.checked; }).map(function (c) { return c.value; }); v = v.indexOf('all') >= 0 || !v.length ? ['all'] : v; return $('f-public').checked ? v.concat('public') : v; }
+  // audience: all | silicon | gel | prof | rent (app), public (schermata «Attiva l'app»), sito (sito web /sito/)
+  var APPAUD = ['all', 'silicon', 'gel', 'prof', 'rent'];
+  function audSet(list) {
+    var inApp = list.some(function (a) { return APPAUD.indexOf(a) >= 0; });
+    $('f-inapp').checked = inApp; $('f-site').checked = list.indexOf('sito') >= 0; $('f-appopts').hidden = !inApp;
+    [].forEach.call($('f-aud').querySelectorAll('input'), function (c) { c.checked = inApp ? list.indexOf(c.value) >= 0 : c.value === 'all'; });
+    $('f-public').checked = list.indexOf('public') >= 0;
+  }
+  function audGet() {
+    var out = [];
+    if ($('f-inapp').checked) {
+      var v = [].filter.call($('f-aud').querySelectorAll('input'), function (c) { return c.checked; }).map(function (c) { return c.value; });
+      out = v.indexOf('all') >= 0 || !v.length ? ['all'] : v;
+      if ($('f-public').checked) out.push('public');
+    }
+    if ($('f-site').checked) out.push('sito');
+    return out.length ? out : ['all'];
+  }
+  $('f-inapp').addEventListener('change', function () { $('f-appopts').hidden = !$('f-inapp').checked; preview(); });
+  $('f-site').addEventListener('change', preview);
   $('f-aud').addEventListener('change', function (e) {
     if (e.target.value === 'all' && e.target.checked) audSet(['all']);
     else if (e.target.value !== 'all' && e.target.checked) $('f-aud').querySelector('input[value=all]').checked = false;
@@ -389,7 +484,7 @@
         ? await api('/rest/v1/news?id=eq.' + cur.id, { method: 'PATCH', headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: JSON.stringify(row) })
         : await api('/rest/v1/news', { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: JSON.stringify(row) });
       cur = saved && saved[0]; await loadList(); edit(cur);
-      msg.className = 'okmsg'; msg.textContent = row.published ? 'Salvata e pubblicata: nell\'app compare entro un\'ora.' : 'Salvata come bozza.';
+      msg.className = 'okmsg'; msg.textContent = row.published ? 'Salvata e pubblicata' + (row.audience.some(function (a) { return APPAUD.indexOf(a) >= 0; }) ? ': nell\'app compare entro un\'ora' : '') + (row.audience.indexOf('sito') >= 0 ? (row.audience.length > 1 ? ', sul sito subito.' : ': sul sito compare subito.') : '.') : 'Salvata come bozza.';
     } catch (err) { msg.className = 'err'; msg.textContent = 'Non salvata: ' + err.message; }
     $('save').disabled = false;
   });
@@ -408,9 +503,10 @@
   document.querySelectorAll('.tab').forEach(function (b) {
     b.onclick = function () {
       document.querySelectorAll('.tab').forEach(function (x) { x.classList.toggle('on', x === b); });
-      $('tab-news').hidden = b.dataset.tab !== 'news'; $('tab-pop').hidden = b.dataset.tab !== 'pop'; $('tab-pts').hidden = b.dataset.tab !== 'pts';
+      $('tab-news').hidden = b.dataset.tab !== 'news'; $('tab-pop').hidden = b.dataset.tab !== 'pop'; $('tab-pts').hidden = b.dataset.tab !== 'pts'; $('tab-st').hidden = b.dataset.tab !== 'st';
       if (b.dataset.tab === 'pop' && window.EqPopAdmin) window.EqPopAdmin.load();
       if (b.dataset.tab === 'pts' && window.EqPtsAdmin) window.EqPtsAdmin.load();
+      if (b.dataset.tab === 'st' && window.EqStoresAdmin) window.EqStoresAdmin.load();
     };
   });
   // ── password dimenticata: email con link (Supabase), poi nuova password su questa pagina ──
@@ -757,6 +853,171 @@
     } catch (err) { $('t-msg').className = 'err'; $('t-msg').textContent = 'Non eliminata: ' + err.message; }
   };
   window.EqPtsAdmin = { load: load };
+})();
+</script>
+<script>
+/* Negozi e farmacie del sito (tabella Supabase «stores»): pagina /sito/negozi.html. Usa api/esc della pagina (window.EqAdmin).
+   Coordinate dall'indirizzo con OpenStreetMap Nominatim (gratuito: al massimo una ricerca al secondo). */
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var A = function () { return window.EqAdmin; };
+  var KINDS = { farmacia: 'Farmacia', parafarmacia: 'Parafarmacia', sanitaria: 'Sanitaria / ortopedia', negozio: 'Negozio', centro: 'Centro di fisioterapia / clinica' };
+  var PRODS = { silicon: 'Silicon', progel: 'Pro_Gel', noleggio: 'Noleggio', accessori: 'Accessori' };
+  var REGIONS = ['Abruzzo', 'Basilicata', 'Calabria', 'Campania', 'Emilia-Romagna', 'Friuli-Venezia Giulia', 'Lazio', 'Liguria', 'Lombardia', 'Marche', 'Molise', 'Piemonte', 'Puglia', 'Sardegna', 'Sicilia', 'Toscana', 'Trentino-Alto Adige', 'Umbria', "Valle d'Aosta", 'Veneto'];
+  var FIELDS = 'id,name,kind,address,cap,city,province,region,country,phone,email,website,products,notes,lat,lng,featured,published,updated_at,updated_by';
+  var list = [], cur = null, loaded = false, parsed = [];
+  var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  var https = function (u) { u = (u || '').trim(); if (!u) return ''; if (/^http:\/\//i.test(u)) u = 'https://' + u.slice(7); if (!/^https:\/\//i.test(u)) u = 'https://' + u.replace(/^\/+/, ''); return u; };
+
+  $('s-kind').innerHTML = Object.keys(KINDS).map(function (k) { return '<option value="' + k + '">' + KINDS[k] + '</option>'; }).join('');
+  $('s-kf').innerHTML += Object.keys(KINDS).map(function (k) { return '<option value="' + k + '">' + KINDS[k] + '</option>'; }).join('');
+  $('s-region').innerHTML += REGIONS.map(function (r) { return '<option>' + r + '</option>'; }).join('');
+
+  async function load() {
+    try { list = await A().api('/rest/v1/stores?select=' + FIELDS + '&order=featured.desc,city.asc,name.asc') || []; loaded = true; }
+    catch (e) { $('s-list').innerHTML = '<p class="err">Non riesco a leggere i negozi: ' + A().esc(e.message) + '. Serve la migrazione 20261213120000_sito_negozi.sql.</p>'; return; }
+    render(); if (!cur) edit(null);
+  }
+  function render() {
+    var esc = A().esc; var q = $('s-q').value.trim().toLowerCase(); var k = $('s-kf').value;
+    var rows = list.filter(function (s) { return (!k || s.kind === k) && (!q || [s.name, s.city, s.cap, s.province, s.address, s.region].join(' ').toLowerCase().indexOf(q) >= 0); });
+    var noGeo = list.filter(function (s) { return s.lat == null; }).length;
+    $('s-count').textContent = list.length + ' punti vendita' + (rows.length !== list.length ? ' · ' + rows.length + ' trovati' : '') + (noGeo ? ' · ' + noGeo + ' senza posizione sulla mappa' : '');
+    $('s-list').innerHTML = rows.map(function (s) {
+      return '<div class="list-item' + (cur && cur.id === s.id ? ' sel' : '') + '" data-id="' + s.id + '"><div class="ph" style="display:grid;place-items:center;font-size:24px">' + (s.kind === 'farmacia' || s.kind === 'parafarmacia' ? '💊' : s.kind === 'centro' ? '🩺' : '🏪') + '</div><div><b>' + esc(s.name) + '</b>' +
+        '<span class="muted">' + (s.published ? '' : '<span class="badge b-draft">Nascosto</span>') + (s.featured ? '<span class="badge b-wait">In evidenza</span>' : '') + (s.lat == null ? '<span class="badge b-exp">Senza mappa</span>' : '') +
+        esc(KINDS[s.kind] || s.kind) + ' · ' + esc([s.address, s.cap, s.city, s.province && '(' + s.province + ')'].filter(Boolean).join(' ')) + '</span></div></div>';
+    }).join('') || '<p class="muted">Nessun punto vendita.</p>';
+  }
+  $('s-q').addEventListener('input', render); $('s-kf').addEventListener('change', render);
+  $('s-list').addEventListener('click', function (e) { var el = e.target.closest('[data-id]'); if (!el) return; edit(list.find(function (s) { return s.id === el.dataset.id; })); render(); });
+  $('s-new').onclick = function () { edit(null); render(); $('s-name').focus(); };
+
+  function maplink() { var la = $('s-lat').value, ln = $('s-lng').value; $('s-maplink').hidden = !(la && ln); if (la && ln) $('s-maplink').href = 'https://www.openstreetmap.org/?mlat=' + la + '&mlon=' + ln + '#map=17/' + la + '/' + ln; }
+  function edit(s) {
+    cur = s;
+    $('s-ed-title').textContent = s ? 'Modifica punto vendita' : 'Nuovo punto vendita';
+    $('s-name').value = s ? s.name : ''; $('s-kind').value = s ? s.kind : 'farmacia';
+    $('s-address').value = s ? s.address : ''; $('s-cap').value = s ? s.cap : ''; $('s-city').value = s ? s.city : '';
+    $('s-prov').value = s ? s.province : ''; $('s-region').value = s ? s.region : ''; $('s-phone').value = s ? s.phone : '';
+    $('s-email').value = s ? s.email : ''; $('s-web').value = s ? s.website : ''; $('s-notes').value = s ? s.notes : '';
+    $('s-lat').value = s && s.lat != null ? s.lat : ''; $('s-lng').value = s && s.lng != null ? s.lng : '';
+    [].forEach.call($('s-prod').querySelectorAll('input'), function (c) { c.checked = !!(s && (s.products || []).indexOf(c.value) >= 0); });
+    $('s-pub').checked = s ? s.published : true; $('s-feat').checked = !!(s && s.featured);
+    $('s-del').hidden = !s; $('s-msg').textContent = ''; $('s-geo-one').textContent = ''; maplink();
+  }
+  $('s-lat').addEventListener('input', maplink); $('s-lng').addEventListener('input', maplink);
+
+  // ── coordinate dall'indirizzo (OpenStreetMap) ──
+  async function geocode(s) {
+    var q = { street: s.address, postalcode: s.cap, city: s.city, county: s.province, country: s.country || 'IT' };
+    var url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=' + (s.country || 'it').toLowerCase() + '&' +
+      Object.keys(q).filter(function (k) { return q[k] && k !== 'country'; }).map(function (k) { return k + '=' + encodeURIComponent(q[k]); }).join('&');
+    var r = await fetch(url, { headers: { 'Accept-Language': 'it' } }); var d = r.ok ? await r.json() : [];
+    if (!d.length && s.city) { await sleep(1100); r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=' + encodeURIComponent([s.address, s.cap, s.city, 'Italia'].filter(Boolean).join(', '))); d = r.ok ? await r.json() : []; }
+    return d.length ? { lat: Math.round(+d[0].lat * 1e6) / 1e6, lng: Math.round(+d[0].lon * 1e6) / 1e6, label: d[0].display_name } : null;
+  }
+  $('s-geo').onclick = async function () {
+    var m = $('s-geo-one'); m.className = 'muted'; m.textContent = 'Cerco…';
+    try {
+      var g = await geocode({ address: $('s-address').value.trim(), cap: $('s-cap').value.trim(), city: $('s-city').value.trim(), province: $('s-prov').value.trim() });
+      if (!g) { m.className = 'err'; m.textContent = 'Indirizzo non trovato: controlla via, CAP e città, oppure scrivi le coordinate a mano.'; return; }
+      $('s-lat').value = g.lat; $('s-lng').value = g.lng; maplink(); m.textContent = 'Trovato: ' + g.label + '. Controlla sulla mappa e salva.';
+    } catch (e) { m.className = 'err'; m.textContent = 'Ricerca non riuscita: ' + e.message; }
+  };
+  $('s-geo-all').onclick = async function () {
+    var todo = list.filter(function (s) { return s.lat == null && (s.address || s.city); }); var m = $('s-geo-msg'); var ok = 0;
+    if (!todo.length) { m.textContent = 'Tutti i punti vendita hanno già la posizione.'; return; }
+    this.disabled = true;
+    for (var i = 0; i < todo.length; i++) {
+      m.textContent = 'Cerco ' + (i + 1) + ' di ' + todo.length + ': ' + todo[i].name + '…';
+      try { var g = await geocode(todo[i]); if (g) { await A().api('/rest/v1/stores?id=eq.' + todo[i].id, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lat: g.lat, lng: g.lng }) }); ok++; } } catch (e) { /* si passa al successivo */ }
+      await sleep(1100);
+    }
+    m.textContent = 'Posizione trovata per ' + ok + ' su ' + todo.length + '. Quelli rimasti vanno corretti a mano.'; this.disabled = false; await load();
+  };
+
+  function rowFromForm() {
+    var lat = $('s-lat').value, lng = $('s-lng').value;
+    return { name: $('s-name').value.trim(), kind: $('s-kind').value, address: $('s-address').value.trim(), cap: $('s-cap').value.trim(), city: $('s-city').value.trim(),
+      province: $('s-prov').value.trim().toUpperCase(), region: $('s-region').value, phone: $('s-phone').value.trim(), email: $('s-email').value.trim(), website: https($('s-web').value),
+      products: [].filter.call($('s-prod').querySelectorAll('input'), function (c) { return c.checked; }).map(function (c) { return c.value; }),
+      notes: $('s-notes').value.trim(), lat: lat === '' ? null : +lat, lng: lng === '' ? null : +lng, published: $('s-pub').checked, featured: $('s-feat').checked };
+  }
+  $('s-ed').addEventListener('submit', async function (e) {
+    e.preventDefault(); var m = $('s-msg'); var row = rowFromForm();
+    if (!row.name) { m.className = 'err'; m.textContent = 'Scrivi il nome.'; $('s-name').focus(); return; }
+    m.className = 'muted'; m.textContent = 'Salvataggio…'; $('s-save').disabled = true;
+    try {
+      var saved = cur
+        ? await A().api('/rest/v1/stores?id=eq.' + cur.id, { method: 'PATCH', headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: JSON.stringify(row) })
+        : await A().api('/rest/v1/stores', { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: JSON.stringify(row) });
+      cur = saved && saved[0]; await load(); edit(cur); render();
+      m.className = 'okmsg'; m.textContent = row.published ? 'Salvato: sul sito si vede subito' + (row.lat == null ? ' (senza mappa finché non aggiungi la posizione).' : '.') : 'Salvato come nascosto.';
+    } catch (err) { m.className = 'err'; m.textContent = 'Non salvato: ' + err.message; }
+    $('s-save').disabled = false;
+  });
+  $('s-del').onclick = async function () {
+    if (!cur || !confirm('Eliminare «' + cur.name + '»? Sparisce dal sito.')) return;
+    try { await A().api('/rest/v1/stores?id=eq.' + cur.id, { method: 'DELETE' }); cur = null; await load(); edit(null); }
+    catch (err) { $('s-msg').className = 'err'; $('s-msg').textContent = 'Non eliminato: ' + err.message; }
+  };
+
+  // ── CSV: importa ed esporta ──
+  function splitCsv(text) {
+    var first = text.split(/\r?\n/)[0] || ''; var sep = (first.match(/;/g) || []).length >= (first.match(/,/g) || []).length ? ';' : ',';
+    var rows = [], row = [], f = '', q = false;
+    for (var i = 0; i < text.length; i++) {
+      var c = text[i];
+      if (q) { if (c === '"' && text[i + 1] === '"') { f += '"'; i++; } else if (c === '"') q = false; else f += c; }
+      else if (c === '"') q = true; else if (c === sep) { row.push(f); f = ''; } else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; } else f += c;
+    }
+    if (f || row.length) { row.push(f); rows.push(row); }
+    return rows.filter(function (r) { return r.some(function (x) { return x.trim(); }); });
+  }
+  var ALIAS = { nome: 'name', name: 'name', 'ragione sociale': 'name', tipo: 'kind', tipologia: 'kind', indirizzo: 'address', via: 'address', cap: 'cap', citta: 'city', 'città': 'city', comune: 'city', provincia: 'province', prov: 'province', regione: 'region', telefono: 'phone', tel: 'phone', email: 'email', 'e-mail': 'email', sito: 'website', 'sito web': 'website', web: 'website', prodotti: 'products', note: 'notes', lat: 'lat', latitudine: 'lat', lng: 'lng', lon: 'lng', longitudine: 'lng' };
+  function kindOf(v) { v = (v || '').toLowerCase(); if (/para/.test(v)) return 'parafarmacia'; if (/farmac/.test(v)) return 'farmacia'; if (/sanit|ortop/.test(v)) return 'sanitaria'; if (/centro|fisio|clinic|studio/.test(v)) return 'centro'; return v ? 'negozio' : 'farmacia'; }
+  function parse() {
+    var m = $('s-imp-msg'); var rows = splitCsv($('s-csv').value); parsed = [];
+    if (rows.length < 2) { m.className = 'err'; m.textContent = 'Servono la riga di intestazione e almeno un punto vendita.'; $('s-do-import').disabled = true; return; }
+    var head = rows[0].map(function (h) { return ALIAS[h.trim().toLowerCase()] || ''; });
+    if (head.indexOf('name') < 0) { m.className = 'err'; m.textContent = 'Manca la colonna «nome».'; $('s-do-import').disabled = true; return; }
+    rows.slice(1).forEach(function (r) {
+      var o = {}; head.forEach(function (k, i) { if (k) o[k] = (r[i] || '').trim(); });
+      if (!o.name) return;
+      parsed.push({ name: o.name.slice(0, 140), kind: kindOf(o.kind), address: (o.address || '').slice(0, 200), cap: (o.cap || '').slice(0, 10), city: (o.city || '').slice(0, 80),
+        province: (o.province || '').toUpperCase().slice(0, 4), region: (o.region || '').slice(0, 40), phone: (o.phone || '').slice(0, 40), email: (o.email || '').slice(0, 120), website: https(o.website),
+        products: (o.products || '').toLowerCase().split(/[\s|,]+/).map(function (p) { return p.replace('pro_gel', 'progel'); }).filter(function (p) { return PRODS[p]; }),
+        notes: (o.notes || '').slice(0, 300), lat: o.lat ? +o.lat.replace(',', '.') : null, lng: o.lng ? +o.lng.replace(',', '.') : null, published: true });
+    });
+    var dup = parsed.filter(function (p) { return list.some(function (s) { return s.name.toLowerCase() === p.name.toLowerCase() && s.city.toLowerCase() === p.city.toLowerCase(); }); }).length;
+    m.className = 'muted'; m.textContent = parsed.length + ' punti vendita pronti da importare' + (dup ? ' (' + dup + ' hanno già lo stesso nome e città: verranno aggiunti di nuovo)' : '') + '.';
+    $('s-do-import').disabled = !parsed.length;
+  }
+  $('s-parse').onclick = parse;
+  $('s-file').addEventListener('change', function () {
+    var f = this.files[0]; if (!f) return; var rd = new FileReader();
+    rd.onload = function () { var t = rd.result; if (/�/.test(t)) { var r2 = new FileReader(); r2.onload = function () { $('s-csv').value = r2.result; parse(); }; r2.readAsText(f, 'windows-1252'); } else { $('s-csv').value = t; parse(); } };
+    rd.readAsText(f, 'utf-8');
+  });
+  $('s-do-import').onclick = async function () {
+    var m = $('s-imp-msg'); this.disabled = true; m.textContent = 'Importazione…';
+    try {
+      for (var i = 0; i < parsed.length; i += 200) await A().api('/rest/v1/stores', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(parsed.slice(i, i + 200)) });
+      m.className = 'okmsg'; m.textContent = 'Importati ' + parsed.length + ' punti vendita. Ora premi «Trova le coordinate mancanti» per metterli sulla mappa.';
+      parsed = []; $('s-csv').value = ''; $('s-file').value = ''; await load();
+    } catch (err) { m.className = 'err'; m.textContent = 'Importazione non riuscita: ' + err.message; this.disabled = false; }
+  };
+  $('s-import-btn').onclick = function () { $('s-import').open = true; $('s-import').scrollIntoView({ behavior: 'smooth' }); };
+  $('s-export').onclick = function () {
+    var cols = ['name', 'kind', 'address', 'cap', 'city', 'province', 'region', 'phone', 'email', 'website', 'products', 'notes', 'lat', 'lng'];
+    var headIt = ['nome', 'tipo', 'indirizzo', 'cap', 'citta', 'provincia', 'regione', 'telefono', 'email', 'sito', 'prodotti', 'note', 'lat', 'lng'];
+    var cell = function (v) { v = Array.isArray(v) ? v.join(' ') : v == null ? '' : String(v); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var csv = '﻿' + headIt.join(';') + '\n' + list.map(function (s) { return cols.map(function (c) { return cell(s[c]); }).join(';'); }).join('\n');
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'negozi-equistasi.csv'; a.click();
+  };
+
+  window.EqStoresAdmin = { load: function () { if (!loaded) load(); } };
 })();
 </script>
 </body>

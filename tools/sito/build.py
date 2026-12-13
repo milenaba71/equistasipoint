@@ -110,6 +110,12 @@ def build():
          'Shop', 2, '../img/dispositivo.jpg', 0.9),
         ('carrello', 'Il tuo ordine – Equistasi®', 'Riepilogo dell’ordine Equistasi® e pagamento sicuro sullo shop ufficiale.',
          'Shop', 0, '../img/logo.png', None),
+        ('negozi', 'Dove acquistare Equistasi®: farmacie e negozi sulla mappa',
+         'Trova la farmacia, la sanitaria o il centro più vicino dove acquistare Equistasi®. Cerca per città o CAP, oppure usa la tua posizione.',
+         'Shop', 4, '../img/kit.jpg', 0.8),
+        ('novita', 'Novità Equistasi®: eventi, studi e aggiornamenti',
+         'Le ultime novità di Equistasi®: eventi, nuovi studi, corsi e aggiornamenti su dispositivi e app.',
+         'Shop', 5, '../img/laboratorio.jpg', 0.7),
         ('professionisti', 'Equistasi® per professionisti: studi, protocolli, corsi',
          '17 studi su Equistasi® (Parkinson, sclerosi multipla, atassie, dolore, sport), meccanismo d’azione, protocolli FPF, MSD, MTP, Academy e Noleggio Prof.',
          'Professionisti', 3, '../img/percorso-fpf.jpg', 0.9),
@@ -125,6 +131,8 @@ def build():
             graph.append({'@type': 'ItemList', 'name': 'Dispositivi Equistasi', 'itemListElement': [
                 {'@type': 'ListItem', 'position': i + 1, 'item': product_ld(p)} for i, p in enumerate(x for x in prods if x['group'] == 'dispositivi')]})
             body = body.replace('{{FAQ}}', faq_html())
+        elif name in ('negozi', 'novita'):
+            graph.append(crumbs('Dove acquistare' if name == 'negozi' else 'Novità', url))
         elif name == 'prodotti':
             graph.append(crumbs('Prodotti', url))
             graph.append({'@type': 'ItemList', 'name': 'Prodotti Equistasi', 'itemListElement': [
@@ -140,13 +148,17 @@ def build():
         ld = json.dumps({'@context': 'https://schema.org', '@graph': graph}, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
         h = head.replace('{{TITLE}}', title).replace('{{DESC}}', desc).replace('{{BADGE}}', badge) \
                 .replace('{{URL}}', url).replace('{{LD}}', ld).replace('{{HEROIMG}}', hero)
-        for k in (1, 2, 3):
+        for k in (1, 2, 3, 4, 5):
             h = h.replace('{{N%d}}' % k, ' aria-current="page"' if nav == k else '')
         if name == 'carrello':
             h = h.replace('content="index,follow,max-image-preview:large"', 'content="noindex,follow"')
         if name == 'professionisti':
             h = h.replace('<a href="index.html" class="brand"', '<a href="professionisti.html" class="brand"')
-        extra = '  <script src="js/pubblicazioni.js"></script>\n' if name == 'professionisti' else ''
+        LEAFLET = 'https://unpkg.com/leaflet@1.9.4/dist/'
+        h = h.replace('{{HEADEXTRA}}', f'  <link rel="stylesheet" href="{LEAFLET}leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />\n' if name == 'negozi' else '')
+        extra = {'professionisti': '  <script src="js/pubblicazioni.js"></script>\n',
+                 'negozi': f'  <script src="{LEAFLET}leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>\n  <script src="js/dati.js"></script>\n',
+                 'index': '  <script src="js/dati.js"></script>\n', 'novita': '  <script src="js/dati.js"></script>\n'}.get(name, '')
         (OUT / f'{name}.html').write_text(h + body + foot.replace('{{EXTRA}}\n', extra))
         if prio:
             sitemap.append((url, prio))
