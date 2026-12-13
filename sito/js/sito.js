@@ -129,7 +129,9 @@
   const QUIZ = [
     { k: 'per', q: 'Per chi cerchi Equistasi®?', o: [['me', '🙋', 'Per me'], ['fam', '🤝', 'Per un familiare'], ['pro', '🩺', 'Sono un professionista sanitario']] },
     { k: 'need', q: 'Qual è l’esigenza principale?', o: [['neuro', '🧠', 'Equilibrio e cammino (Parkinson, sclerosi multipla, atassie)'], ['dolore', '💢', 'Dolore muscolare o articolare'], ['sport', '🏃', 'Sport e performance']] },
-    { k: 'bal', q: 'Hai problemi di equilibrio?', o: [['si', '🧍', 'Sì, ho problemi di equilibrio'], ['no', '👍', 'No']] },
+    { k: 'cond', q: 'Di quale condizione si tratta?', when: (a) => a.need === 'neuro', o: [['parkinson', '🧠', 'Parkinson'], ['sm', '🧬', 'Sclerosi multipla'], ['equilibrio', '🧍', 'Altri problemi di equilibrio (per esempio atassie)']] },
+    { k: 'dur', q: 'Da quanto tempo hai dolore?', when: (a) => a.need === 'dolore', o: [['recente', '⏱️', 'Da poco tempo'], ['cronico', '📅', 'Da mesi o più']] },
+    { k: 'bal', q: 'Hai problemi di equilibrio?', when: (a) => a.need !== 'neuro', o: [['si', '🧍', 'Sì, ho problemi di equilibrio'], ['no', '👍', 'No']] },
     { k: 'mode', q: 'Vuoi prima provarlo o acquistarlo?', o: [['rent', '🗓️', 'Provarlo: noleggio di 4 dispositivi'], ['buy', '🛍️', 'Acquistarlo']] },
     { k: 'model', q: 'Quale dispositivo preferisci?', when: (a) => a.mode === 'buy', o: [['silicon', '♾️', 'Silicon: dura nel tempo, resiste all’acqua'], ['progel', '🪶', 'Pro_Gel: più accessibile, morbido']] },
   ];
@@ -152,7 +154,17 @@
       $$('.q-chip', box).forEach((c) => c.addEventListener('click', () => { i = +c.dataset.go; draw(); }));
     };
     const result = () => {
-      let id = 'noleggio'; let key = ans.bal === 'si' ? '41' : '30';
+      /* Durata del noleggio secondo il protocollo di applicazione (indicata da Equistasi) */
+      const neuro = ans.need === 'neuro';
+      const balance = neuro ? ans.cond === 'equilibrio' : ans.bal === 'si';
+      let key = '30'; let note = '';
+      if (balance) { key = '41'; note = 'Per i problemi di equilibrio consigliamo il noleggio da 41 giorni, in linea con il protocollo di applicazione.'; }
+      else if (neuro && ans.cond === 'parkinson') note = 'Per il Parkinson consigliamo il noleggio da 30 giorni, in linea con il protocollo di applicazione.';
+      else if (neuro && ans.cond === 'sm') note = 'Per la sclerosi multipla consigliamo il noleggio da 30 giorni: copre le 4 settimane del protocollo di applicazione.';
+      else if (ans.need === 'dolore' && ans.dur === 'recente') { key = '10'; note = 'Per un dolore recente può bastare il noleggio da 10 giorni; per un dolore che dura da mesi consigliamo 30 giorni.'; }
+      else if (ans.need === 'dolore') note = 'Per un dolore che dura da mesi consigliamo il noleggio da 30 giorni, in linea con il protocollo di applicazione.';
+      else if (ans.need === 'sport') note = 'Per lo sport consigliamo il noleggio da 30 giorni: con Elvy confronti i risultati a 15 e 30 giorni.';
+      let id = 'noleggio';
       if (ans.mode === 'buy') { id = ans.model === 'progel' ? 'progel' : 'silicon'; key = '3'; }
       if (ans.mode === 'buy' && ans.need === 'sport' && ans.model !== 'progel') id = 'silicon';
       const p = PRODUCT(id); const v = VARIANT(p, key);
@@ -174,7 +186,7 @@
             <span class="eyebrow">Il nostro consiglio</span>
             <h3 style="font-size:26px">${esc(p.name)} · ${esc(v.label)}</h3>
             <p class="muted">${esc(p.short)}</p>
-            <ul>${p.bullets.map((b) => `<li>${esc(b)}</li>`).join('')}<li>${esc(why)}</li>${ans.bal === 'si' && id === 'noleggio' ? '<li>Per i problemi di equilibrio consigliamo il noleggio da 41 giorni, in linea con il protocollo di applicazione.</li>' : ''}<li>${esc(APP_TOOLS[id])} <a href="index.html#app-strumenti">Cosa apre l’app</a></li>
+            <ul>${p.bullets.map((b) => `<li>${esc(b)}</li>`).join('')}<li>${esc(why)}</li>${note && id === 'noleggio' ? `<li>${esc(note)}</li>` : ''}<li>${esc(APP_TOOLS[id])} <a href="index.html#app-strumenti">Cosa apre l’app</a></li>
               ${id !== 'noleggio' ? '<li>Si consiglia di usare almeno 3 dispositivi contemporaneamente, con un protocollo personalizzato.</li>' : ''}</ul>
             <div class="buy"><span class="price" data-price>${fmt(v.price)}</span>
               <button class="btn primary" data-add>Aggiungi al carrello</button>
