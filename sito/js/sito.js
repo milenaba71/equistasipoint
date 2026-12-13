@@ -163,7 +163,7 @@
       else if (neuro && ans.cond === 'sm') note = 'Per la sclerosi multipla consigliamo il noleggio da 30 giorni: copre le 4 settimane del protocollo di applicazione.';
       else if (ans.need === 'dolore' && ans.dur === 'recente') { key = '10'; note = 'Per un dolore recente può bastare il noleggio da 10 giorni; per un dolore che dura da mesi consigliamo 30 giorni.'; }
       else if (ans.need === 'dolore') note = 'Per un dolore che dura da mesi consigliamo il noleggio da 30 giorni, in linea con il protocollo di applicazione.';
-      else if (ans.need === 'sport') note = 'Per lo sport consigliamo il noleggio da 30 giorni: con Elvy confronti i risultati a 15 e 30 giorni.';
+      else if (ans.need === 'sport') note = 'Per lo sport consigliamo il noleggio da 30 giorni, in linea con il protocollo di applicazione.';
       let id = 'noleggio';
       if (ans.mode === 'buy') { id = ans.model === 'progel' ? 'progel' : 'silicon'; key = '3'; }
       if (ans.mode === 'buy' && ans.need === 'sport' && ans.model !== 'progel') id = 'silicon';
@@ -171,7 +171,7 @@
       const why = {
         dolore: 'Nell’app Equistasi Point tocchi dove senti dolore e vedi esattamente dove applicare il dispositivo.',
         neuro: 'Nell’app trovi protocolli e video dedicati alle patologie neurologiche, da seguire con il tuo medico o fisioterapista.',
-        sport: 'Con l’app Elvy misuri equilibrio, salti e corsa prima e dopo, e vedi i progressi a 15 e 30 giorni.',
+        sport: 'Per gli sportivi c’è anche Elvy, il dispositivo dedicato solo allo sport: con la sua app misuri equilibrio, salti e corsa prima e dopo.',
       }[ans.need];
       const APP_TOOLS = {
         progel: 'Nell’app, con Pro_Gel: guida all’applicazione, video, promemoria, test di equilibrio e salto.',

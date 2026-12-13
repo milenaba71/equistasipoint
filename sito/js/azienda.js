@@ -17,7 +17,7 @@
 
   root.AZIENDA_DEFAULT = [
     { kind: 'intro', eyebrow: 'L’azienda', title: 'Equistasi, dalla ricerca al dispositivo',
-      body: 'Equistasi è l’azienda dei dispositivi medici Equistasi®: piccoli dispositivi indossabili a vibrazione meccanica focale, pensati per supportare equilibrio, controllo posturale e qualità del movimento.\n\nCi trovi a Gorgonzola, alle porte di Milano.',
+      body: 'Equistasi è l’azienda dei dispositivi medici Equistasi®: piccoli dispositivi indossabili a vibrazione meccanica focale, pensati per supportare equilibrio, controllo posturale e qualità del movimento.\n\nLa nostra sede è a Gorgonzola, alle porte di Milano.',
       images: [{ url: '../img/laboratorio.jpg', alt: 'Il laboratorio Equistasi', caption: '' }] },
     { kind: 'numeri', eyebrow: '', title: 'Equistasi in numeri',
       body: '17 | studi pubblicati\n3 | studi randomizzati in doppio cieco\n1×2 cm | dimensioni del dispositivo\n0,17 g | peso del dispositivo', images: [] },
@@ -31,12 +31,12 @@
       body: '',
       images: [{ url: '../img/marchi/equistasi-bianco.png', alt: 'Equistasi', caption: 'Il dispositivo medico indossabile a vibrazione meccanica focale.' },
         { url: '../img/marchi/equix.png', alt: 'Equi-X', caption: '' },
-        { url: '../img/marchi/elvy.png', alt: 'Elvy', caption: 'L’app per lo sport: equilibrio, salti e corsa, prima e dopo.' }] },
+        { url: '../img/marchi/elvy.png', alt: 'Elvy', caption: 'Il dispositivo dedicato solo agli sportivi, con la sua app per misurare equilibrio, salti e corsa prima e dopo.' }] },
     { kind: 'testo', eyebrow: 'La ricerca', title: 'Un lavoro fatto insieme a clinici e università',
       body: 'Equistasi® è stato studiato in Parkinson, sclerosi multipla, atassie, dolore e sport. Gli studi pubblicati sono raccolti nell’area professionisti, con i link a PubMed.',
       images: [{ url: '../img/percorso-fpf.jpg', alt: 'Applicazione di Equistasi durante un protocollo', caption: '' }] },
-    { kind: 'testo', eyebrow: 'Dove siamo', title: 'Vieni a trovarci',
-      body: 'Equistasi\nVia C. Porta, 16 – 20064 Gorgonzola (MI)\nTelefono +39 02 95138354\ninfo@equistasi.com',
+    { kind: 'testo', eyebrow: 'Contatti', title: 'Scrivici o *chiamaci*',
+      body: 'La sede non è aperta al pubblico: per informazioni, acquisti e noleggi scrivi o telefona, ti risponde un nostro consulente.\n\nEquistasi · Via C. Porta, 16 – 20064 Gorgonzola (MI)\nTelefono +39 02 95138354\ninfo@equistasi.com',
       images: [] },
   ];
 
