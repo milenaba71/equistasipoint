@@ -168,6 +168,7 @@
         <div class="grp">Marketing</div>
         <button type="button" class="tab" data-tab="nl" data-group="Marketing" data-title="Newsletter" data-desc="Scrivi una newsletter, guarda l’anteprima, mandati una prova e inviala agli iscritti."><span class="ico">📧</span>Newsletter</button>
         <button type="button" class="tab" data-tab="nc" data-group="Marketing" data-title="Contatti newsletter" data-desc="Iscritti con consenso al marketing: dal sito, dagli ordini o importati da un file Excel o CSV."><span class="ico">👥</span>Contatti newsletter</button>
+        <button type="button" class="tab" data-tab="ag" data-group="Marketing" data-title="Accesso agenzia" data-desc="Crea l’accesso per l’agenzia che gestisce la newsletter: vede solo Newsletter e Contatti, nient’altro del pannello."><span class="ico">🔑</span>Accesso agenzia</button>
         <div class="grp">App e Academy</div>
         <button type="button" class="tab" data-tab="pop" data-group="App e Academy" data-title="Pop-up e calendario dell’Avvento" data-desc="Messaggi che compaiono nell’app all’apertura e calendario dell’Avvento."><span class="ico">🎁</span>Pop-up e Avvento</button>
         <button type="button" class="tab" data-tab="pts" data-group="App e Academy" data-title="Foto dei punti di applicazione" data-desc="Foto che l’app mostra per ogni punto di applicazione del dispositivo."><span class="ico">📍</span>Punti di applicazione</button>
@@ -576,6 +577,28 @@
         </div>
       </div>
     </div>
+    <div class="layout" id="tab-ag" hidden>
+      <div class="card">
+        <h2 style="margin:0">Accessi attivi</h2>
+        <div id="ag-list" style="margin-top:8px"><p class="muted">Caricamento…</p></div>
+      </div>
+      <div>
+        <form class="card" id="ag-f">
+          <h2 style="margin:0">Nuovo accesso</h2>
+          <p class="muted">L’agenzia entra da <b>app.equistasi.com/admin/</b> con la sua email e la password che compare qui sotto. Vede solo <b>Newsletter</b> e <b>Contatti newsletter</b>: non vede ordini, clienti, prescrizioni, prezzi né il resto del sito.</p>
+          <label for="ag-em">Email dell’agenzia *</label><input type="email" id="ag-em" required placeholder="nome@agenzia.it" />
+          <label for="ag-note">Nota <span class="muted">(facoltativa, es. nome dell’agenzia)</span></label><input type="text" id="ag-note" maxlength="120" />
+          <div class="actions"><button class="primary" id="ag-go">Crea accesso</button></div>
+          <p id="ag-msg"></p>
+        </form>
+        <div class="card" id="ag-pw" hidden>
+          <h2 style="margin:0">Credenziali da consegnare</h2>
+          <p class="muted">La password si vede <b>solo adesso</b>: copiala e mandala all’agenzia (meglio per telefono o in un messaggio separato dall’email). Se si perde, crea una nuova password dall’elenco.</p>
+          <pre id="ag-pw-t" style="white-space:pre-wrap;background:#eef1fb;border-radius:10px;padding:12px;font-size:.95rem"></pre>
+          <button type="button" id="ag-copy">📋 Copia</button>
+        </div>
+      </div>
+    </div>
     <div class="layout" id="tab-nl" hidden>
       <div>
       <div class="card">
@@ -662,7 +685,12 @@
     $('who').innerHTML = esc(sess.email) + ' · <a href="#" id="out" style="color:#fff">Esci</a>';
     $('out').onclick = function (e) { e.preventDefault(); logout(); };
     var ok = await api('/rest/v1/rpc/is_news_editor', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(function () { return false; });
-    if (!ok) { $('panel').innerHTML = '<div class="card"><h2 style="margin-top:0">Account non abilitato</h2><p>Questo account non può gestire le novità. Chiedi di essere aggiunto all\'elenco dell\'ufficio.</p></div>'; return; }
+    if (!ok) {
+      // agenzia: vede solo Newsletter e Contatti
+      var mk = await api('/rest/v1/rpc/is_marketing_editor', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(function () { return false; });
+      if (!mk) { $('panel').innerHTML = '<div class="card"><h2 style="margin-top:0">Account non abilitato</h2><p>Questo account non può usare il pannello. Chiedi all\'ufficio Equistasi di abilitarlo.</p></div>'; return; }
+      window.EqNav.soloMarketing(); window.EqNav.start(); return;
+    }
     await loadList(); edit(null);
     window.EqNav.start();
   }
@@ -825,9 +853,11 @@
   };
 
   window.EqAdmin = { api: api, esc: esc, SB: SB, statusOf: function () {} };
-  var LOADERS = { pop: 'EqPopAdmin', pts: 'EqPtsAdmin', st: 'EqStoresAdmin', or: 'EqOrdersAdmin', ct: 'EqContractsAdmin', az: 'EqAziendaAdmin', sp: 'EqPrezziAdmin', sc: 'EqScontiAdmin', seo: 'EqSeoAdmin', nl: 'EqNewsletterAdmin', nc: 'EqContattiAdmin', home: 'EqHomeAdmin' };
-  var HASH = { home: 'panoramica', az: 'azienda', news: 'novita', st: 'negozi', seo: 'seo', or: 'ordini', sc: 'sconti', sp: 'prezzi', ct: 'contratti', pop: 'popup', pts: 'punti', nl: 'newsletter', nc: 'contatti' };
+  var LOADERS = { pop: 'EqPopAdmin', pts: 'EqPtsAdmin', st: 'EqStoresAdmin', or: 'EqOrdersAdmin', ct: 'EqContractsAdmin', az: 'EqAziendaAdmin', sp: 'EqPrezziAdmin', sc: 'EqScontiAdmin', seo: 'EqSeoAdmin', nl: 'EqNewsletterAdmin', nc: 'EqContattiAdmin', ag: 'EqAgenziaAdmin', home: 'EqHomeAdmin' };
+  var HASH = { home: 'panoramica', az: 'azienda', news: 'novita', st: 'negozi', seo: 'seo', or: 'ordini', sc: 'sconti', sp: 'prezzi', ct: 'contratti', pop: 'popup', pts: 'punti', nl: 'newsletter', nc: 'contatti', ag: 'agenzia' };
+  var SOLO = null; // per l'agenzia: solo le sezioni di Marketing
   function go(key, noHash) {
+    if (SOLO && SOLO.indexOf(key) < 0) key = SOLO[0];
     var b = document.querySelector('.side .tab[data-tab="' + key + '"]') || document.querySelector('.side .tab[data-tab="home"]'); key = b.dataset.tab;
     document.querySelectorAll('.side .tab').forEach(function (x) { x.classList.toggle('on', x === b); if (x === b) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
     document.querySelectorAll('#content > [id^="tab-"]').forEach(function (el) { el.hidden = el.id !== 'tab-' + key; });
@@ -846,7 +876,12 @@
     go(t.dataset.go);
   });
   window.addEventListener('hashchange', function () { if (!$('panel').hidden) go(fromHash(), true); });
-  window.EqNav = { go: go, start: function () { go(fromHash()); } };
+  window.EqNav = { go: go, start: function () { go(fromHash()); },
+    soloMarketing: function () {
+      SOLO = ['nl', 'nc'];
+      document.querySelectorAll('.side nav > *').forEach(function (el) { el.hidden = !(el.dataset.tab && SOLO.indexOf(el.dataset.tab) >= 0) && el.textContent !== 'Marketing'; });
+      document.querySelectorAll('#content > [id^="tab-"]').forEach(function (el) { if (['tab-nl', 'tab-nc'].indexOf(el.id) < 0) el.remove(); });
+    } };
   // ── password dimenticata: email con link (Supabase), poi nuova password su questa pagina ──
   var show = function (id) { ['login-f', 'forgot-f', 'reset-f'].forEach(function (f) { $(f).hidden = f !== id; }); };
   $('forgot').onclick = function (e) { e.preventDefault(); $('fem').value = $('em').value; $('forgot-msg').textContent = ''; $('paste-msg').textContent = ''; $('paste-box').hidden = false; show('forgot-f'); };
@@ -2150,6 +2185,53 @@
   };
   window.EqNewsletter = { tags: tags };
   window.EqNewsletterAdmin = { load: async function () { if (window.EqContattiAdmin) window.EqContattiAdmin.load(); await load(); if (!cur) edit(null); } };
+})();
+</script>
+<script>
+/* Marketing → Accesso agenzia: account che vedono solo Newsletter e Contatti (funzione «newsletter», azioni agenzia_*) */
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var A = function () { return window.EqAdmin; };
+  var call = function (b) { return A().api('/functions/v1/newsletter', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }); };
+  var ERR = { email: 'Scrivi un’email valida.', ufficio: 'Questa email ha già l’accesso completo dell’ufficio.', non_creato_qui: 'Questo account esisteva già (per esempio dell’Academy): la password la cambia la persona con «Password dimenticata».' };
+  function creds(email, pw) {
+    $('ag-pw').hidden = false;
+    $('ag-pw-t').textContent = 'Pannello: https://app.equistasi.com/admin/\nEmail: ' + email + '\nPassword: ' + pw + '\n\nAl primo accesso si può cambiare la password con «Password dimenticata».';
+  }
+  async function load() {
+    var esc = A().esc;
+    try {
+      var d = await call({ action: 'agenzia_lista' });
+      $('ag-list').innerHTML = d.accessi.length ? d.accessi.map(function (a) {
+        return '<div class="list-item" style="cursor:default"><div class="ph" style="display:grid;place-items:center;font-size:22px">🔑</div><div style="flex:1;min-width:0"><b style="word-break:break-word">' + esc(a.email) + '</b><span class="muted">' + (a.note ? esc(a.note) + ' · ' : '') + 'dal ' + new Date(a.created_at).toLocaleDateString('it-IT') + (a.creato_qui ? '' : ' · account già esistente') + '</span></div>' +
+          '<span style="display:flex;gap:6px;flex-wrap:wrap">' + (a.creato_qui ? '<button type="button" data-pw="' + esc(a.email) + '">Nuova password</button>' : '') + '<button type="button" class="danger" data-rev="' + esc(a.email) + '">Togli accesso</button></span></div>';
+      }).join('') : '<p class="muted">Nessun accesso per agenzie.</p>';
+    } catch (e) { $('ag-list').innerHTML = '<p class="err">Errore: ' + esc(e.message) + '</p>'; }
+  }
+  $('ag-f').addEventListener('submit', async function (e) {
+    e.preventDefault(); var m = $('ag-msg'), b = $('ag-go'); b.disabled = true; m.className = 'muted'; m.textContent = 'Creazione…';
+    try {
+      var em = $('ag-em').value.trim().toLowerCase();
+      var d = await call({ action: 'agenzia_crea', email: em, note: $('ag-note').value });
+      if (d.password) { creds(d.email, d.password); m.className = 'okmsg'; m.textContent = '✓ Accesso creato.'; }
+      else { $('ag-pw').hidden = true; m.className = 'okmsg'; m.textContent = '✓ Accesso dato. Questa email aveva già un account: entra con la sua password (o con «Password dimenticata»).'; }
+      this.reset(); load();
+    } catch (err) { m.className = 'err'; m.textContent = ERR[err.message] || 'Errore: ' + err.message; }
+    b.disabled = false;
+  });
+  $('ag-list').addEventListener('click', async function (e) {
+    var p = e.target.closest('[data-pw]'), r = e.target.closest('[data-rev]');
+    try {
+      if (p && confirm('Creare una nuova password per ' + p.dataset.pw + '? Quella vecchia smette di funzionare.')) { var d = await call({ action: 'agenzia_password', email: p.dataset.pw }); creds(d.email, d.password); window.scrollTo(0, 0); }
+      if (r && confirm('Togliere l’accesso a ' + r.dataset.rev + '? Non potrà più entrare nel pannello.')) { await call({ action: 'agenzia_revoca', email: r.dataset.rev }); $('ag-pw').hidden = true; load(); }
+    } catch (err) { alert(ERR[err.message] || 'Errore: ' + err.message); }
+  });
+  $('ag-copy').onclick = function () {
+    var t = $('ag-pw-t').textContent, b = this;
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { b.textContent = '✓ Copiato'; setTimeout(function () { b.textContent = '📋 Copia'; }, 2000); })
+      .catch(function () { var r = document.createRange(); r.selectNodeContents($('ag-pw-t')); var s = getSelection(); s.removeAllRanges(); s.addRange(r); });
+  };
+  window.EqAgenziaAdmin = { load: load };
 })();
 </script>
 </body>
