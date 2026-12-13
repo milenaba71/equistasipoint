@@ -1,12 +1,13 @@
 // GENERATO da tools/sito/build.py a partire da sito/js/catalogo.js: non modificare a mano.
 type V = { label: string; cents: number; titolo: string };
-type P = { id: string; nome: string; noleggio: boolean; spedire: boolean; varianti: Record<string, V> };
+type P = { id: string; nome: string; noleggio: boolean; spedire: boolean; sped: string; varianti: Record<string, V> };
 export const CATALOGO: Record<string, P> = {
  "noleggio": {
   "id": "noleggio",
   "nome": "Noleggio Equistasi® · 4 dispositivi Silicon",
   "noleggio": true,
   "spedire": true,
+  "sped": "noleggio",
   "varianti": {
    "10": {
     "label": "10 giorni",
@@ -40,6 +41,7 @@ export const CATALOGO: Record<string, P> = {
   "nome": "Equistasi® Silicon",
   "noleggio": false,
   "spedire": true,
+  "sped": "assicurata",
   "varianti": {
    "1": {
     "label": "1 dispositivo",
@@ -58,6 +60,7 @@ export const CATALOGO: Record<string, P> = {
   "nome": "Equistasi® Pro_Gel",
   "noleggio": false,
   "spedire": true,
+  "sped": "assicurata",
   "varianti": {
    "1": {
     "label": "1 dispositivo",
@@ -76,6 +79,7 @@ export const CATALOGO: Record<string, P> = {
   "nome": "Cerotti impermeabili",
   "noleggio": false,
   "spedire": true,
+  "sped": "standard",
   "varianti": {
    "25": {
     "label": "25 pezzi",
@@ -99,6 +103,7 @@ export const CATALOGO: Record<string, P> = {
   "nome": "Cerotti in TNT",
   "noleggio": false,
   "spedire": true,
+  "sped": "standard",
   "varianti": {
    "25": {
     "label": "25 pezzi",
@@ -122,6 +127,7 @@ export const CATALOGO: Record<string, P> = {
   "nome": "Taschine di protezione Pro_Gel",
   "noleggio": false,
   "spedire": true,
+  "sped": "standard",
   "varianti": {
    "1": {
     "label": "120 taschine",
@@ -135,6 +141,7 @@ export const CATALOGO: Record<string, P> = {
   "nome": "Custodia in pelle",
   "noleggio": false,
   "spedire": true,
+  "sped": "standard",
   "varianti": {
    "1": {
     "label": "Custodia",
@@ -148,6 +155,7 @@ export const CATALOGO: Record<string, P> = {
   "nome": "Custodia in plastica con vani",
   "noleggio": false,
   "spedire": true,
+  "sped": "standard",
   "varianti": {
    "1": {
     "label": "Custodia",
@@ -160,7 +168,8 @@ export const CATALOGO: Record<string, P> = {
   "id": "equicare",
   "nome": "EQUICARE",
   "noleggio": false,
-  "spedire": true,
+  "spedire": false,
+  "sped": "standard",
   "varianti": {
    "1": {
     "label": "Opzione",
@@ -173,7 +182,8 @@ export const CATALOGO: Record<string, P> = {
   "id": "ritiro",
   "nome": "Ritiro a domicilio",
   "noleggio": false,
-  "spedire": true,
+  "spedire": false,
+  "sped": "standard",
   "varianti": {
    "1": {
     "label": "Ritiro",
@@ -187,6 +197,7 @@ export const CATALOGO: Record<string, P> = {
   "nome": "Servizio di calibrazione",
   "noleggio": false,
   "spedire": true,
+  "sped": "calibrazione",
   "varianti": {
    "1": {
     "label": "Per cliente",
@@ -200,6 +211,7 @@ export const CATALOGO: Record<string, P> = {
   "nome": "Corso Primary Equistasi®",
   "noleggio": false,
   "spedire": false,
+  "sped": "standard",
   "varianti": {
    "1": {
     "label": "Corso",
@@ -213,6 +225,7 @@ export const CATALOGO: Record<string, P> = {
   "nome": "Tutor Virtuale Equistasi®",
   "noleggio": false,
   "spedire": false,
+  "sped": "standard",
   "varianti": {
    "1": {
     "label": "Accesso",
@@ -222,4 +235,22 @@ export const CATALOGO: Record<string, P> = {
   }
  }
 };
-export const SPEDIZIONE = {"label": "Spedizione in Italia", "cents": 0};
+// Spese di spedizione: una riga per ogni tipo di spedizione presente nell ordine
+export const SPEDIZIONE: Record<string, { label: string; cents: number }> = {
+ "noleggio": {
+  "label": "Spedizione del noleggio (corriere espresso 24/48 ore)",
+  "cents": 2290
+ },
+ "assicurata": {
+  "label": "Spedizione assicurata dei dispositivi",
+  "cents": 2699
+ },
+ "standard": {
+  "label": "Spedizione standard degli accessori",
+  "cents": 899
+ },
+ "calibrazione": {
+  "label": "Ritiro per la calibrazione e spedizione dopo la calibrazione",
+  "cents": 5398
+ }
+};

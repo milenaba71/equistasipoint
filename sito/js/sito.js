@@ -42,7 +42,7 @@
   function lineHtml(l) {
     const p = l.product; const v = l.variant; const one = p.variants.length === 1;
     return `<div class="line">
-      <img src="${esc(p.img)}" alt="" width="64" height="64" />
+      <img src="${esc(v.img || p.img)}" alt="" width="64" height="64" />
       <div><b>${esc(p.name)}</b><span class="small muted">${one ? '' : esc(v.label) + ' · '}${fmt(v.price)}</span>
         <div style="display:flex;align-items:center;gap:10px;margin-top:6px">
           <span class="qty"><button data-q="${p.id}" data-v="${v.key}" data-d="-1" aria-label="Diminuisci">−</button><span>${l.qty}</span><button data-q="${p.id}" data-v="${v.key}" data-d="1" aria-label="Aumenta">+</button></span>
@@ -64,15 +64,18 @@
     const row = (p) => {
       const v = VARIANT(p);
       const sel = p.variants.length > 1 ? `<select data-av aria-label="${esc(p.pick || 'Variante')} ${esc(p.name)}">${p.variants.map((x) => `<option value="${x.key}"${x.key === v.key ? ' selected' : ''}>${esc(x.label)} · ${fmt(x.price)}</option>`).join('')}</select>` : `<span class="small muted">${fmt(v.price)}</span>`;
-      return `<div class="addon" data-aid="${p.id}"><img src="${esc(p.img)}" alt="" width="48" height="48" loading="lazy" /><div><b>${esc(p.name)}</b>${sel}</div><button type="button" class="btn" data-aadd aria-label="Aggiungi ${esc(p.name)}">+ Aggiungi</button></div>`;
+      return `<div class="addon" data-aid="${p.id}"><img src="${esc(v.img || p.img)}" alt="" width="48" height="48" loading="lazy" /><div><b>${esc(p.name)}</b>${sel}</div><button type="button" class="btn" data-aadd aria-label="Aggiungi ${esc(p.name)}">+ Aggiungi</button></div>`;
     };
     const acc = PRODUCTS.filter((p) => p.group === 'accessori');
     const cer = acc.filter((p) => p.id === 'cerotti' || p.id === 'tnt');
     return `${dev ? `<div class="addons addons-key"><p class="addons-t">🩹 Abbina i cerotti adesivi per applicare i dispositivi</p>
         <p class="small muted" style="margin:0 0 8px">Servono a fissare i dispositivi sulla pelle.${rent ? ' Nel noleggio ne trovi 10 impermeabili in omaggio: aggiungine altri per tutto il periodo.' : ''}</p>${cer.map(row).join('')}</div>` : ''}
+      ${rent && !items.some((l) => l.product.id === 'ritiro') ? `<div class="addons addons-key"><p class="addons-t">🚚 Ritiro a domicilio a fine noleggio</p>
+        <p class="small muted" style="margin:0 0 8px">${esc(PRODUCT('ritiro').short)}</p>${row(PRODUCT('ritiro'))}</div>` : ''}
       <div class="addons"><p class="addons-t">Tutti gli accessori</p>${acc.filter((p) => !dev || !cer.includes(p)).map(row).join('')}</div>`;
   }
   function bindAddons(root) {
+    $$('.addon [data-av]', root).forEach((s) => s.addEventListener('change', () => { const r = s.closest('.addon'); const p = PRODUCT(r.dataset.aid); const v = VARIANT(p, s.value); $('img', r).src = v.img || p.img; }));
     $$('.addon', root).forEach((r) => $('[data-aadd]', r).addEventListener('click', () => {
       const p = PRODUCT(r.dataset.aid); const sel = $('[data-av]', r); const v = VARIANT(p, sel ? sel.value : undefined);
       Cart.add(p.id, v.key, 1);
@@ -95,11 +98,17 @@
     renderCheckout();
   }
 
-  function shipNote(items) {
-    if (!items.some((l) => l.product.ship !== false)) return 'Prodotti digitali: nessuna spedizione.';
-    return SITE.shipping.price > 0 ? `${esc(SITE.shipping.label)}: ${fmt(SITE.shipping.price)}` : `${esc(SITE.shipping.label)} gratuita`;
+  /* Spese di spedizione: una tariffa per ogni tipo di spedizione presente nell'ordine (come su shop.equistasi.com) */
+  function shipLines(items) {
+    const kinds = [...new Set(items.filter((l) => l.product.ship !== false).map((l) => l.product.sped || 'standard'))];
+    return kinds.map((k) => SITE.shipping.tariffe[k] || SITE.shipping.tariffe.standard);
   }
-  function shipCost(items) { return items.some((l) => l.product.ship !== false) ? SITE.shipping.price : 0; }
+  function shipCost(items) { return shipLines(items).reduce((a, t) => a + t.price, 0); }
+  function shipNote(items) {
+    const ls = shipLines(items);
+    if (!ls.length) return 'Nessuna spedizione per questi prodotti.';
+    return `${esc(SITE.shipping.label)}: ${fmt(shipCost(items))} · calcolata nel riepilogo`;
+  }
 
   function toast(msg) { const t = $('#toast'); t.innerHTML = msg; t.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), 2600); }
 
@@ -109,7 +118,7 @@
     const sel = p.variants.length > 1 ? `<div class="variant" role="group" aria-label="${esc(p.pick || 'Variante')}">${p.variants.map((x) => `<button type="button" data-pv="${x.key}" aria-pressed="${x.key === v.key}">${esc(x.label)}</button>`).join('')}</div>` : '';
     return `<article class="card product" id="p-${p.id}" data-pid="${p.id}" data-key="${v.key}">
       ${reco ? '<span class="badge-reco">Consigliato per te</span>' : p.badge ? `<span class="badge-reco">${esc(p.badge)}</span>` : ''}
-      <div class="pic"><img src="${esc(p.img)}" alt="${esc(p.name)}" loading="lazy" width="600" height="450" /></div>
+      <div class="pic"><img src="${esc(v.img || p.img)}" alt="${esc(p.name)}" loading="lazy" width="600" height="450" /></div>
       <div class="body">
         <h3>${esc(p.name)}</h3>
         <p class="muted">${esc(p.short)}</p>
@@ -139,6 +148,7 @@
       card.dataset.key = v.key;
       $$('[data-pv]', card).forEach((b) => b.setAttribute('aria-pressed', String(b === pv)));
       $('[data-price]', card).textContent = fmt(v.price);
+      const im = $('.pic img', card); if (im) im.src = v.img || p.img;
       return;
     }
     const b = e.target.closest('[data-add]'); if (!b) return;
@@ -313,7 +323,7 @@
       <aside class="card summary">
         <h2 class="h3">3 · Paga in modo sicuro</h2>
         <div class="total" style="font-size:16px;font-weight:600"><span>Prodotti</span><span>${fmt(Cart.total())}</span></div>
-        <div class="total" style="font-size:16px;font-weight:600"><span>Spedizione</span><span>${shipCost(items) ? fmt(shipCost(items)) : items.some((l) => l.product.ship !== false) ? 'gratuita' : '—'}</span></div>
+        ${shipLines(items).length ? shipLines(items).map((t) => `<div class="total" style="font-size:15px;font-weight:600"><span>${esc(t.label)}</span><span>${fmt(t.price)}</span></div>`).join('') : '<div class="total" style="font-size:16px;font-weight:600"><span>Spedizione</span><span>—</span></div>'}
         <div class="total"><span>Totale</span><span>${fmt(Cart.total() + shipCost(items))}</span></div>
         <p class="small muted">Prezzi IVA inclusa. Indirizzo e dati per la fattura (anche codice fiscale o partita IVA) si inseriscono nella pagina di pagamento.</p>
         ${rent ? `<p class="note small" style="margin:0 0 12px">Il noleggio (${esc(items.find((l) => l.product.rent).variant.label)}) <b>si rinnova automaticamente</b> allo stesso prezzo alla fine del periodo, finché non restituisci i dispositivi: per chiuderlo contatta Equistasi prima della data di rinnovo.</p>` : ''}

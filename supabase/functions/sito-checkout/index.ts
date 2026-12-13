@@ -131,6 +131,11 @@ export function righe(items: unknown): Riga[] {
   return out;
 }
 
+export function speseSpedizione(rs: Riga[]): { label: string; cents: number }[] {
+  const tipi = [...new Set(rs.filter((r) => r.spedire).map((r) => CATALOGO[r.id]?.sped || "standard"))];
+  return tipi.map((t) => SPEDIZIONE[t] || SPEDIZIONE.standard).filter((t) => t && t.cents > 0);
+}
+
 // Parametri della sessione Stripe Checkout
 export function sessione(rs: Riga[], back: string, orderId: string, consenso = "", prezzi: Record<string, string> = {}): Record<string, string> {
   const rent = rs.find((r) => r.noleggio);
@@ -173,13 +178,14 @@ export function sessione(rs: Riga[], back: string, orderId: string, consenso = "
       P[k + "[price_data][recurring][interval_count]"] = String(r.giorni);
     }
   }
-  if (ship && SPEDIZIONE.cents > 0) {
-    // con il noleggio (subscription) Stripe non accetta shipping_options: la spedizione è una riga una tantum
+  // Spese di spedizione: una riga una tantum per ogni tipo di spedizione presente nell'ordine
+  // (con il noleggio, cioè subscription, Stripe non accetta shipping_options)
+  for (const t of speseSpedizione(rs)) {
     const k = `line_items[${i++}]`;
     P[k + "[quantity]"] = "1";
     P[k + "[price_data][currency]"] = "eur";
-    P[k + "[price_data][unit_amount]"] = String(SPEDIZIONE.cents);
-    P[k + "[price_data][product_data][name]"] = SPEDIZIONE.label;
+    P[k + "[price_data][unit_amount]"] = String(t.cents);
+    P[k + "[price_data][product_data][name]"] = t.label;
   }
   if (rent) {
     P["subscription_data[metadata][origine]"] = "sito";

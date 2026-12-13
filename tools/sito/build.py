@@ -70,14 +70,17 @@ def server_catalog(prods):
     for p in prods:
         multi = len(p['variants']) > 1
         cat[p['id']] = {'id': p['id'], 'nome': p['name'], 'noleggio': bool(p.get('rent')), 'spedire': p.get('ship', True) is not False,
+                        'sped': p.get('sped', 'standard'),
                         'varianti': {v['key']: {'label': v['label'], 'cents': round(v['price'] * 100),
                                                 'titolo': f"{p['name']} · {v['label']}" if multi else p['name']} for v in p['variants']}}
     out = ROOT / 'supabase' / 'functions' / 'sito-checkout' / 'catalogo.ts'
     out.write_text('// GENERATO da tools/sito/build.py a partire da sito/js/catalogo.js: non modificare a mano.\n'
                    'type V = { label: string; cents: number; titolo: string };\n'
-                   'type P = { id: string; nome: string; noleggio: boolean; spedire: boolean; varianti: Record<string, V> };\n'
+                   'type P = { id: string; nome: string; noleggio: boolean; spedire: boolean; sped: string; varianti: Record<string, V> };\n'
                    'export const CATALOGO: Record<string, P> = ' + json.dumps(cat, ensure_ascii=False, indent=1) + ';\n'
-                   'export const SPEDIZIONE = ' + json.dumps({'label': ship['label'], 'cents': round(ship['price'] * 100)}, ensure_ascii=False) + ';\n')
+                   '// Spese di spedizione: una riga per ogni tipo di spedizione presente nell ordine\n'
+                   'export const SPEDIZIONE: Record<string, { label: string; cents: number }> = ' + json.dumps(
+                       {k: {'label': t['label'], 'cents': round(t['price'] * 100)} for k, t in ship['tariffe'].items()}, ensure_ascii=False, indent=1) + ';\n')
 
 
 def azienda():

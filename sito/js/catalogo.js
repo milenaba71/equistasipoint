@@ -20,16 +20,26 @@ window.SITE = {
   supabaseKey: 'sb_publishable_TYFg4ICPgE_FSTCCYPf4Zg_AyvuPXrO',
   // Pagamento: funzione Supabase che crea la sessione Stripe Checkout
   checkoutApi: 'https://lxnntieqcumhjnvfbbgu.supabase.co/functions/v1/sito-checkout',
-  // Spedizione aggiunta da Stripe agli ordini con prodotti fisici (in euro; 0 = gratuita). DA CONFERMARE con l'ufficio.
-  shipping: { label: 'Spedizione in Italia', price: 0 },
+  // Spese di spedizione in Italia, come su shop.equistasi.com: una tariffa per ogni tipo di spedizione presente nell'ordine
+  // (ogni prodotto indica il suo tipo con «sped»; i prodotti con ship: false non si spediscono).
+  shipping: {
+    label: 'Spedizione in Italia',
+    tariffe: {
+      noleggio: { label: 'Spedizione del noleggio (corriere espresso 24/48 ore)', price: 22.90 },
+      assicurata: { label: 'Spedizione assicurata dei dispositivi', price: 26.99 },
+      standard: { label: 'Spedizione standard degli accessori', price: 8.99 },
+      calibrazione: { label: 'Ritiro per la calibrazione e spedizione dopo la calibrazione', price: 53.98 },
+    },
+  },
 };
 
 /* Ogni prodotto ha una o più varianti (key = codice della variante, usato anche dal pagamento Stripe).
-   ship: false = prodotto digitale, non serve la spedizione.  rent: true = noleggio (abbonamento Stripe). */
+   ship: false = prodotto digitale o servizio, non serve la spedizione.  sped = tipo di spedizione (vedi SITE.shipping.tariffe).
+   rent: true = noleggio (abbonamento Stripe).  Una variante può avere la sua immagine (img). */
 window.PRODUCTS = [
   /* ───── Dispositivi ───── */
   {
-    id: 'noleggio', group: 'dispositivi', rent: true, badge: 'Per iniziare',
+    id: 'noleggio', group: 'dispositivi', rent: true, sped: 'noleggio', badge: 'Per iniziare',
     name: 'Noleggio Equistasi® · 4 dispositivi Silicon',
     short: 'Il modo più semplice per iniziare: 4 dispositivi modello Silicon a noleggio, da restituire al termine del periodo scelto.',
     img: '../img/kit.jpg',
@@ -49,7 +59,7 @@ window.PRODUCTS = [
     def: '30',
   },
   {
-    id: 'silicon', group: 'dispositivi',
+    id: 'silicon', group: 'dispositivi', sped: 'assicurata',
     name: 'Equistasi® Silicon',
     short: 'Il dispositivo che dura nel tempo: sottile, morbido, resistente all’acqua e agli urti.',
     img: '../img/dispositivo.jpg',
@@ -66,7 +76,7 @@ window.PRODUCTS = [
     def: '3',
   },
   {
-    id: 'progel', group: 'dispositivi',
+    id: 'progel', group: 'dispositivi', sped: 'assicurata',
     name: 'Equistasi® Pro_Gel',
     short: 'La versione più accessibile: sottile e morbida, si adatta a ogni parte del corpo.',
     img: '../img/gel-kit.jpg',
@@ -85,7 +95,7 @@ window.PRODUCTS = [
 
   /* ───── Accessori e servizi ───── */
   {
-    id: 'cerotti', group: 'accessori',
+    id: 'cerotti', group: 'accessori', sped: 'standard',
     name: 'Cerotti impermeabili',
     short: 'Trasparenti, anallergici e resistenti all’acqua, con linguette per applicare il dispositivo con precisione.',
     img: '../img/cerotto.jpg',
@@ -99,21 +109,21 @@ window.PRODUCTS = [
     def: '50',
   },
   {
-    id: 'tnt', group: 'accessori',
+    id: 'tnt', group: 'accessori', sped: 'standard',
     name: 'Cerotti in TNT',
     short: 'In tessuto non tessuto con garza antiaderente, anallergici: per le applicazioni prolungate.',
-    img: '../img/cerotto-dispositivo.jpg',
+    img: '../img/cerotti-tnt.jpg',
     bullets: [],
     pick: 'Confezione',
     variants: [
-      { key: '25', label: '25 pezzi', price: 9.00 },
-      { key: '150', label: '6 × 25 pezzi', price: 54.00 },
-      { key: 'roll', label: '3 rocchetti da 5 m', price: 12.99 },
+      { key: '25', label: '25 pezzi', price: 9.00, img: '../img/cerotti-tnt.jpg' },
+      { key: '150', label: '6 × 25 pezzi', price: 54.00, img: '../img/cerotti-tnt-scatola.jpg' },
+      { key: 'roll', label: '3 rocchetti da 5 m', price: 12.99, img: '../img/cerotti-tnt-rocchetti.jpg' },
     ],
     def: '25',
   },
   {
-    id: 'taschine', group: 'accessori',
+    id: 'taschine', group: 'accessori', sped: 'standard',
     name: 'Taschine di protezione Pro_Gel',
     short: '120 taschine in TNT: evitano che l’adesivo del cerotto aderisca al dispositivo Pro_Gel e lo preservano nel tempo.',
     img: '../img/gel-busta.jpg',
@@ -121,7 +131,7 @@ window.PRODUCTS = [
     variants: [{ key: '1', label: '120 taschine', price: 11.60 }],
   },
   {
-    id: 'custodia-pelle', group: 'accessori',
+    id: 'custodia-pelle', group: 'accessori', sped: 'standard',
     name: 'Custodia in pelle',
     short: 'In pelle naturale, compatta: per portare Equistasi® sempre con te.',
     img: '../img/valigetta.jpg',
@@ -129,7 +139,7 @@ window.PRODUCTS = [
     variants: [{ key: '1', label: 'Custodia', price: 24.60 }],
   },
   {
-    id: 'custodia-plastica', group: 'accessori',
+    id: 'custodia-plastica', group: 'accessori', sped: 'standard',
     name: 'Custodia in plastica con vani',
     short: 'Trasparente, con vani dedicati per riporre i dispositivi in ordine.',
     img: '../img/gel-custodie.jpg',
@@ -137,7 +147,7 @@ window.PRODUCTS = [
     variants: [{ key: '1', label: 'Custodia', price: 12.49 }],
   },
   {
-    id: 'equicare', group: 'servizi',
+    id: 'equicare', group: 'servizi', ship: false,
     name: 'EQUICARE',
     short: 'Esonero dall’addebito dei danni accidentali ai dispositivi (dispositivo aperto, tagliato, danneggiato). Non copre dolo, smarrimento o furto.',
     img: '../img/valigetta.jpg',
@@ -145,15 +155,15 @@ window.PRODUCTS = [
     variants: [{ key: '1', label: 'Opzione', price: 70.00 }],
   },
   {
-    id: 'ritiro', group: 'servizi',
+    id: 'ritiro', group: 'servizi', ship: false,
     name: 'Ritiro a domicilio',
-    short: 'A fine noleggio un corriere ritira il kit al tuo indirizzo, con spedizione assicurata.',
+    short: 'Al termine del noleggio un nostro corriere passa all’indirizzo che indichi e ritira il kit, con spedizione assicurata. In alternativa puoi restituirlo tu.',
     img: '../img/valigetta.jpg',
     bullets: [],
     variants: [{ key: '1', label: 'Ritiro', price: 26.99 }],
   },
   {
-    id: 'calibrazione', group: 'servizi',
+    id: 'calibrazione', group: 'servizi', sped: 'calibrazione',
     name: 'Servizio di calibrazione',
     short: 'Verifica tecnica e controllo delle funzionalità di tutti i tuoi dispositivi nel laboratorio Equistasi. Silicon: prima calibrazione gratuita entro un anno.',
     img: '../img/laboratorio.jpg',
