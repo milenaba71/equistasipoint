@@ -102,7 +102,8 @@
     $$('[data-products], [data-group]').forEach((box) => {
       const only = box.dataset.products ? box.dataset.products.split(',') : null;
       const group = box.dataset.group;
-      let list = PRODUCTS.filter((p) => (!only || only.includes(p.id)) && (!group || p.group === group));
+      const skip = (box.dataset.exclude || '').split(',');
+      let list = PRODUCTS.filter((p) => (!only || only.includes(p.id)) && (!group || p.group === group) && !skip.includes(p.id));
       if (only) list.sort((a, b) => only.indexOf(a.id) - only.indexOf(b.id));
       if (reco) list = list.slice().sort((a, b) => (b.id === reco) - (a.id === reco));
       box.innerHTML = list.map((p) => productCard(p, p.id === reco, p.id === reco ? recoKey : null)).join('');

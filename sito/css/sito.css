@@ -621,3 +621,11 @@ footer::before { content: ""; position: absolute; left: 0; right: 0; top: -17px;
 .st-online h2 { margin: 0 0 12px; font-size: clamp(26px, 3.2vw, 38px); }
 .st-online .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 22px; }
 .st-online .btn.ghost { margin-left: 0; }
+
+/* Academy: schede di acquisto dei corsi */
+.acad-c { display: flex; flex-direction: column; gap: 10px; }
+.acad-c .tag { align-self: flex-start; }
+.acad-c h3 { margin: 4px 0 0; }
+.acad-p { margin: 0; font-size: 15px; } .acad-p b { font-size: 30px; letter-spacing: -.02em; color: var(--txt); margin-right: 6px; }
+.acad-c ul { margin: 6px 0 12px; }
+.acad-c > .btn, .acad-c > span[data-pid] { margin-top: auto; align-self: flex-start; }
