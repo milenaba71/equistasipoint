@@ -57,14 +57,37 @@
     $$('[data-rm]', root).forEach((b) => b.addEventListener('click', () => Cart.set(b.dataset.rm, b.dataset.v, 0)));
   }
 
+  /* Accessori nel carrello: cerotti per applicare i dispositivi + tutti gli accessori */
+  function addonsHtml(items) {
+    const dev = items.some((l) => l.product.group === 'dispositivi');
+    const rent = items.some((l) => l.product.id === 'noleggio');
+    const row = (p) => {
+      const v = VARIANT(p);
+      const sel = p.variants.length > 1 ? `<select data-av aria-label="${esc(p.pick || 'Variante')} ${esc(p.name)}">${p.variants.map((x) => `<option value="${x.key}"${x.key === v.key ? ' selected' : ''}>${esc(x.label)} · ${fmt(x.price)}</option>`).join('')}</select>` : `<span class="small muted">${fmt(v.price)}</span>`;
+      return `<div class="addon" data-aid="${p.id}"><img src="${esc(p.img)}" alt="" width="48" height="48" loading="lazy" /><div><b>${esc(p.name)}</b>${sel}</div><button type="button" class="btn" data-aadd aria-label="Aggiungi ${esc(p.name)}">+ Aggiungi</button></div>`;
+    };
+    const acc = PRODUCTS.filter((p) => p.group === 'accessori');
+    const cer = acc.filter((p) => p.id === 'cerotti' || p.id === 'tnt');
+    return `${dev ? `<div class="addons addons-key"><p class="addons-t">🩹 Abbina i cerotti adesivi per applicare i dispositivi</p>
+        <p class="small muted" style="margin:0 0 8px">Servono a fissare i dispositivi sulla pelle.${rent ? ' Nel noleggio ne trovi 10 impermeabili in omaggio: aggiungine altri per tutto il periodo.' : ''}</p>${cer.map(row).join('')}</div>` : ''}
+      <div class="addons"><p class="addons-t">Tutti gli accessori</p>${acc.filter((p) => !dev || !cer.includes(p)).map(row).join('')}</div>`;
+  }
+  function bindAddons(root) {
+    $$('.addon', root).forEach((r) => $('[data-aadd]', r).addEventListener('click', () => {
+      const p = PRODUCT(r.dataset.aid); const sel = $('[data-av]', r); const v = VARIANT(p, sel ? sel.value : undefined);
+      Cart.add(p.id, v.key, 1);
+      toast(`<b>✓</b> ${esc(p.name)}${p.variants.length > 1 ? ' · ' + esc(v.label) : ''} aggiunto`);
+    }));
+  }
+
   function paint() {
     const n = Cart.count();
     $$('[data-cart-count]').forEach((el) => { el.textContent = n; el.hidden = !n; });
     const body = $('#drawer-body'); const foot = $('#drawer-foot');
     if (body) {
       const items = Cart.items();
-      body.innerHTML = items.length ? items.map(lineHtml).join('') : `<div class="empty"><div style="font-size:40px">🛒</div><p>Il carrello è vuoto.</p><a class="btn dark" href="prodotti.html">Scopri i prodotti</a></div>`;
-      bindLines(body);
+      body.innerHTML = items.length ? items.map(lineHtml).join('') + addonsHtml(items) : `<div class="empty"><div style="font-size:40px">🛒</div><p>Il carrello è vuoto.</p><a class="btn dark" href="prodotti.html">Scopri i prodotti</a></div>`;
+      bindLines(body); bindAddons(body);
       foot.innerHTML = items.length ? `<div class="total"><span>Totale prodotti</span><span>${fmt(Cart.total())}</span></div>
         <a class="btn primary block" href="carrello.html">Vai al riepilogo e paga</a>
         <p class="small muted" style="text-align:center;margin:10px 0 0">${shipNote(items)}</p>` : '';
@@ -278,6 +301,7 @@
       <div class="card">
         <h2 class="h3">1 · Controlla il tuo ordine</h2>
         <div>${items.map(lineHtml).join('')}</div>
+        ${addonsHtml(items)}
         <h2 class="h3" style="margin-top:28px">2 · Dopo l’acquisto</h2>
         <ol class="muted" style="padding-left:20px;margin:0">
           <li>Ricevi i dispositivi a casa${rent ? ' (con 10 cerotti impermeabili in omaggio)' : ''}.</li>
@@ -300,7 +324,7 @@
         <ul class="trust"><li>Pagamento protetto da Stripe: carta, Apple Pay, Google Pay</li><li>I dati della carta non passano dal sito Equistasi</li><li>Assistenza: ${SITE.phone} · ${SITE.contactEmail}</li></ul>
       </aside>
     </div>`;
-    bindLines(box);
+    bindLines(box); bindAddons(box);
     loadTerms(rent);
     const ok = $('#co-ok'); const pay = $('#co-pay');
     const blocked = () => TERMS.rent !== rent || TERMS.loading || (rent && TERMS.data && !TERMS.data.noleggio_possibile);

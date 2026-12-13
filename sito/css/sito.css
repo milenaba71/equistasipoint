@@ -634,3 +634,14 @@ footer::before { content: ""; position: absolute; left: 0; right: 0; top: -17px;
 .q-text { display: flex; gap: 10px; flex-wrap: wrap; }
 .q-text input { flex: 1 1 260px; border: 2px solid var(--border); border-radius: 18px; padding: 16px; font: inherit; font-weight: 600; color: var(--indigo); background: #fff; }
 .q-text input:focus { outline: none; border-color: var(--sky); }
+
+/* Carrello: cerotti abbinati e accessori */
+.addons { margin-top: 16px; }
+.addons-key { background: rgba(237, 193, 108, .16); border: 1px solid rgba(237, 193, 108, .55); border-radius: 16px; padding: 14px 14px 6px; }
+.addons-t { font-weight: 800; color: var(--indigo); margin: 0 0 6px; }
+.addon { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.addons-key .addon:last-child, .addons .addon:last-child { border-bottom: 0; }
+.addon img { width: 48px; height: 48px; border-radius: 10px; object-fit: cover; }
+.addon b { display: block; color: var(--indigo); font-size: 14px; line-height: 1.25; }
+.addon select { margin-top: 4px; width: 100%; max-width: 100%; font: inherit; font-size: 13px; border: 1px solid var(--border); border-radius: 8px; padding: 4px 6px; background: #fff; color: var(--indigo); }
+.addon .btn { padding: 8px 12px; font-size: 13px; white-space: nowrap; }
