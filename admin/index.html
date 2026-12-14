@@ -188,7 +188,7 @@
         <button type="button" class="tab" data-tab="nc" data-group="Marketing" data-title="Contatti newsletter" data-desc="Iscritti con consenso al marketing: dal sito, dagli ordini o importati da un file Excel o CSV."><span class="ico">👥</span>Contatti newsletter</button>
         <button type="button" class="tab" data-tab="ag" data-group="Marketing" data-title="Accesso agenzia" data-desc="Crea l’accesso per l’agenzia che gestisce la newsletter: vede solo Newsletter e Contatti, nient’altro del pannello."><span class="ico">🔑</span>Accesso agenzia</button>
         <div class="grp">Utenti</div>
-        <button type="button" class="tab" data-tab="uf" data-group="Utenti" data-title="Utenti ufficio" data-desc="Chi entra nel pannello con l’accesso completo: crea un utente, dagli una nuova password o togli l’accesso."><span class="ico">👤</span>Utenti ufficio</button>
+        <button type="button" class="tab" data-tab="uf" data-group="Utenti" data-title="Utenti ufficio" data-desc="Chi entra nel pannello con l’accesso completo. Solo i super admin possono creare utenti, cambiare password, togliere l’accesso e nominare altri super admin."><span class="ico">👤</span>Utenti ufficio</button>
         <div class="grp">App e Academy</div>
         <button type="button" class="tab" data-tab="pop" data-group="App e Academy" data-title="Pop-up e calendario dell’Avvento" data-desc="Messaggi che compaiono nell’app all’apertura e calendario dell’Avvento."><span class="ico">🎁</span>Pop-up e Avvento</button>
         <button type="button" class="tab" data-tab="pts" data-group="App e Academy" data-title="Foto dei punti di applicazione" data-desc="Foto che l’app mostra per ogni punto di applicazione del dispositivo."><span class="ico">📍</span>Punti di applicazione</button>
@@ -624,6 +624,10 @@
         <div id="uf-list" style="margin-top:10px"><p class="muted">Caricamento…</p></div>
       </div>
       <div>
+        <div class="card" id="uf-no" hidden>
+          <h2 style="margin:0">Solo per i super admin</h2>
+          <p class="muted">Per creare un utente, cambiargli la password o togliergli l’accesso chiedi a un super admin (⭐ nell’elenco).</p>
+        </div>
         <form class="card" id="uf-f">
           <h2 style="margin:0">Nuovo utente</h2>
           <label for="uf-em">Email *</label><input type="email" id="uf-em" required placeholder="nome@equistasi.com" />
@@ -2490,7 +2494,8 @@
   var A = function () { return window.EqAdmin; };
   var call = function (b) { return A().api('/functions/v1/newsletter', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }); };
   var ERR = { email: 'Scrivi un’email valida.', te_stesso: 'Non puoi togliere l’accesso a te stesso.', principale: 'info@equistasi.com è l’account principale: resta sempre attivo.',
-    non_creato_qui: 'Questo account esisteva già (per esempio dell’Academy): la password la cambia la persona con «Password dimenticata».' };
+    non_creato_qui: 'Questo account esisteva già (per esempio dell’Academy): la password la cambia la persona con «Password dimenticata».',
+    solo_super: 'Solo un super admin può farlo.', ultimo_super: 'Deve restare almeno un super admin.', non_trovato: 'Utente non trovato.' };
   function creds(email, pw) {
     $('uf-pw').hidden = false;
     $('uf-pw-t').textContent = 'Pannello: https://app.equistasi.com/admin/\nEmail: ' + email + '\nPassword: ' + pw + '\n\nLa password si può cambiare in ogni momento con «Password dimenticata».';
@@ -2503,11 +2508,13 @@
         '<thead><tr><th style="text-align:left">Email</th><th style="text-align:left">Nome o ruolo</th><th style="text-align:left">Dal</th><th></th></tr></thead><tbody>' +
         d.utenti.map(function (u) {
           var me = u.email.toLowerCase() === d.io, main = u.email.toLowerCase() === 'info@equistasi.com';
-          return '<tr><td style="word-break:break-all;min-width:150px"><b>' + esc(u.email) + '</b>' + (me ? ' <span class="muted">(tu)</span>' : '') + '</td>' +
+          return '<tr><td style="word-break:break-all;min-width:150px"><b>' + esc(u.email) + '</b>' + (me ? ' <span class="muted">(tu)</span>' : '') + (u.super ? '<br><span class="tag" style="display:inline-block;margin-top:4px;font-size:.78rem;padding:2px 8px;border-radius:99px;background:#fff1d6">⭐ Super admin</span>' : '') + '</td>' +
             '<td>' + esc(u.note || '') + '</td><td class="muted" style="white-space:nowrap">' + new Date(u.created_at).toLocaleDateString('it-IT') + '</td>' +
-            '<td><div class="act">' + (u.creato_qui ? '<button type="button" data-pw="' + esc(u.email) + '">Nuova password</button> ' : '') +
-            (me || main ? '' : '<button type="button" class="danger" data-rev="' + esc(u.email) + '">Togli accesso</button>') + '</div></td></tr>';
+            '<td>' + (!d.super ? '' : '<div class="act">' + (u.creato_qui ? '<button type="button" data-pw="' + esc(u.email) + '">Nuova password</button> ' : '') +
+            (u.super ? (me ? '' : '<button type="button" data-su="0" data-em="' + esc(u.email) + '">Togli super admin</button>') : '<button type="button" data-su="1" data-em="' + esc(u.email) + '">⭐ Rendi super admin</button>') +
+            (me || main ? '' : '<button type="button" class="danger" data-rev="' + esc(u.email) + '">Togli accesso</button>') + '</div>') + '</td></tr>';
         }).join('') + '</tbody></table></div>';
+      $('uf-f').hidden = !d.super; $('uf-no').hidden = !!d.super; if (!d.super) $('uf-pw').hidden = true;
     } catch (e) { $('uf-list').innerHTML = '<p class="err">Errore: ' + esc(e.message) + '</p>'; }
   }
   $('uf-f').addEventListener('submit', async function (e) {
@@ -2521,8 +2528,12 @@
     b.disabled = false;
   });
   $('uf-list').addEventListener('click', async function (e) {
-    var p = e.target.closest('[data-pw]'), r = e.target.closest('[data-rev]');
+    var p = e.target.closest('[data-pw]'), r = e.target.closest('[data-rev]'), su = e.target.closest('[data-su]');
     try {
+      if (su) {
+        var on = su.dataset.su === '1';
+        if (confirm(on ? 'Rendere ' + su.dataset.em + ' super admin? Potrà creare e togliere utenti dell’ufficio, compreso te.' : 'Togliere il ruolo di super admin a ' + su.dataset.em + '? Resta utente dell’ufficio.')) { await call({ action: 'ufficio_super', email: su.dataset.em, super: on }); load(); }
+      }
       if (p && confirm('Creare una nuova password per ' + p.dataset.pw + '? Quella vecchia smette di funzionare.')) { var d = await call({ action: 'ufficio_password', email: p.dataset.pw }); creds(d.email, d.password); window.scrollTo(0, 0); }
       if (r && confirm('Togliere l’accesso al pannello a ' + r.dataset.rev + '?')) { await call({ action: 'ufficio_revoca', email: r.dataset.rev }); $('uf-pw').hidden = true; load(); }
     } catch (err) { alert(ERR[err.message] || 'Errore: ' + err.message); }
