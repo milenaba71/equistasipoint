@@ -68,6 +68,18 @@
     .where input { margin-top: 3px; }
     .where b { display: block; } .where small { color: var(--muted); font-size: .8rem; }
     @media (max-width: 600px) { .where { grid-template-columns: 1fr; } }
+    .tx-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .tx-bar select { width: auto; min-width: 200px; margin: 0; }
+    .tx-bar .sp { flex: 1; }
+    .tx-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; margin-top: 16px; }
+    .tx-frame { background: #e9ecf3; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; display: flex; justify-content: center; height: 76vh; position: relative; }
+    .tx-frame iframe { border: 0; background: #fff; display: block; position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+    .tx-frame.mob iframe { position: static; transform: none !important; width: 390px !important; height: 100% !important; }
+    #tx-side { position: sticky; top: 12px; }
+    #tx-side img.pv { width: 100%; max-height: 200px; object-fit: contain; background: #f2f4f8; border-radius: 10px; margin: 8px 0; }
+    #tx-side .st { display: inline-block; font-size: .8rem; padding: 2px 8px; border-radius: 99px; background: #eef1fb; }
+    #tx-side .st.mod { background: #fff1d6; } #tx-side .st.new { background: #ffe1cc; }
+    @media (max-width: 1000px) { .tx-wrap { grid-template-columns: 1fr; } #tx-side { position: static; } .tx-frame { height: 70vh; } }
     .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
     .seg button { border: 0; border-radius: 0; padding: 6px 12px; font-size: .88rem; }
     .seg button + button { border-left: 1px solid var(--border); }
@@ -154,6 +166,7 @@
       <nav aria-label="Sezioni del pannello">
         <button type="button" class="tab on" data-tab="home" data-title="Panoramica" data-desc="Quello che c’è da fare oggi e lo stato del sito e dello shop."><span class="ico">🏠</span>Panoramica</button>
         <div class="grp">Gestione del sito</div>
+        <button type="button" class="tab" data-tab="tx" data-group="Gestione del sito" data-title="Testi e immagini" data-desc="Scegli una pagina del sito, clicca su un testo per riscriverlo o su una foto per cambiarla, poi salva. Le modifiche sono online subito."><span class="ico">✏️</span>Testi e immagini</button>
         <button type="button" class="tab" data-tab="az" data-group="Gestione del sito" data-title="L’azienda" data-desc="Testi e foto della pagina «L’azienda» del sito: sezioni, ordine, marchi."><span class="ico">🏭</span>L’azienda</button>
         <button type="button" class="tab" data-tab="news" data-group="Gestione del sito" data-title="Novità · app e sito" data-desc="Per ogni novità scegli dove pubblicarla: solo nell’app Equistasi Point, solo sul sito, oppure in tutti e due. Poi da quando e fino a quando."><span class="ico">📰</span>Novità app e sito</button>
         <button type="button" class="tab" data-tab="st" data-group="Gestione del sito" data-title="Negozi e farmacie" data-desc="Punti vendita mostrati sulla mappa «Dove acquistare» del sito e nell’app."><span class="ico">🏪</span>Negozi e farmacie</button>
@@ -202,6 +215,26 @@
         <button type="button" class="tile" data-go="nc"><div class="n" id="h-nl">–</div><div class="l">Iscritti alla newsletter</div></button>
         <button type="button" class="tile" data-go="nl"><div class="n">📧</div><div class="l">Scrivi una newsletter</div></button>
       </div>
+    </div>
+    <div id="tab-tx" hidden>
+      <div class="card tx-bar">
+        <label for="tx-page" class="sr-only">Pagina</label>
+        <select id="tx-page">
+          <option value="index">🏠 Home</option><option value="prodotti">🛍️ Prodotti</option><option value="professionisti">🩺 Area professionisti</option>
+          <option value="negozi">🏪 Dove acquistare</option><option value="novita">📰 Novità</option><option value="carrello">🛒 Carrello</option>
+        </select>
+        <div class="seg" id="tx-vw" role="group" aria-label="Vista"><button type="button" data-vw="" class="on">🖥️ Computer</button><button type="button" data-vw="mob">📱 Telefono</button></div>
+        <span class="sp"></span>
+        <span id="tx-n" class="muted">Nessuna modifica da salvare</span>
+        <button type="button" id="tx-undo" disabled>Annulla</button>
+        <button type="button" class="primary" id="tx-save" disabled>Salva modifiche</button>
+      </div>
+      <p id="tx-msg" style="margin:10px 2px 0"></p>
+      <div class="tx-wrap">
+        <div class="tx-frame" id="tx-fr"><iframe id="tx-if" title="Anteprima modificabile della pagina"></iframe></div>
+        <aside class="card" id="tx-side"></aside>
+      </div>
+      <input type="file" id="tx-file" accept="image/jpeg,image/png,image/webp" hidden />
     </div>
     <div id="tab-seo" hidden>
       <div class="card" id="seo-box"><p class="muted">Caricamento…</p></div>
@@ -853,8 +886,8 @@
   };
 
   window.EqAdmin = { api: api, esc: esc, SB: SB, statusOf: function () {} };
-  var LOADERS = { pop: 'EqPopAdmin', pts: 'EqPtsAdmin', st: 'EqStoresAdmin', or: 'EqOrdersAdmin', ct: 'EqContractsAdmin', az: 'EqAziendaAdmin', sp: 'EqPrezziAdmin', sc: 'EqScontiAdmin', seo: 'EqSeoAdmin', nl: 'EqNewsletterAdmin', nc: 'EqContattiAdmin', ag: 'EqAgenziaAdmin', home: 'EqHomeAdmin' };
-  var HASH = { home: 'panoramica', az: 'azienda', news: 'novita', st: 'negozi', seo: 'seo', or: 'ordini', sc: 'sconti', sp: 'prezzi', ct: 'contratti', pop: 'popup', pts: 'punti', nl: 'newsletter', nc: 'contatti', ag: 'agenzia' };
+  var LOADERS = { pop: 'EqPopAdmin', pts: 'EqPtsAdmin', st: 'EqStoresAdmin', or: 'EqOrdersAdmin', ct: 'EqContractsAdmin', az: 'EqAziendaAdmin', sp: 'EqPrezziAdmin', sc: 'EqScontiAdmin', seo: 'EqSeoAdmin', nl: 'EqNewsletterAdmin', nc: 'EqContattiAdmin', ag: 'EqAgenziaAdmin', tx: 'EqTestiAdmin', home: 'EqHomeAdmin' };
+  var HASH = { home: 'panoramica', az: 'azienda', news: 'novita', st: 'negozi', seo: 'seo', or: 'ordini', sc: 'sconti', sp: 'prezzi', ct: 'contratti', pop: 'popup', pts: 'punti', nl: 'newsletter', nc: 'contatti', ag: 'agenzia', tx: 'testi' };
   var SOLO = null; // per l'agenzia: solo le sezioni di Marketing
   function go(key, noHash) {
     if (SOLO && SOLO.indexOf(key) < 0) key = SOLO[0];
@@ -2232,6 +2265,193 @@
       .catch(function () { var r = document.createRange(); r.selectNodeContents($('ag-pw-t')); var s = getSelection(); s.removeAllRanges(); s.addRange(r); });
   };
   window.EqAgenziaAdmin = { load: load };
+})();
+</script>
+<script>
+/* Gestione del sito → Testi e immagini: la pagina del sito in un riquadro, testi modificabili sul posto e foto sostituibili.
+   Le chiavi le calcola sito/js/testi.js (window.EqEdit nella pagina); le modifiche vanno nella tabella site_content. */
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var A = function () { return window.EqAdmin; };
+  var NOMI = { comune: 'menu e piè di pagina (tutte le pagine)', index: 'Home', prodotti: 'Prodotti', professionisti: 'Area professionisti', negozi: 'Dove acquistare', novita: 'Novità', carrello: 'Carrello' };
+  var page = 'index', W = null, E = null, saved = {}, pending = {}, sel = null, started = false;
+  var esc = function (t) { return A().esc(t); };
+  var norm = function (t) { return String(t || '').replace(/\s+/g, ' ').trim(); };
+  function msg(t, c) { $('tx-msg').className = c || 'muted'; $('tx-msg').textContent = t || ''; }
+  function count() {
+    var n = Object.keys(pending).length;
+    $('tx-n').textContent = n ? n + (n === 1 ? ' modifica da salvare' : ' modifiche da salvare') : 'Nessuna modifica da salvare';
+    $('tx-n').className = n ? '' : 'muted'; $('tx-save').disabled = !n; $('tx-undo').disabled = !n;
+  }
+  function item(key) { return E && E.items.find(function (x) { return x.key === key; }); }
+  function mark(it) { it.el.classList.toggle('tx-mod', !!(saved[it.key] && !(pending[it.key] && pending[it.key].del)) || !!(pending[it.key] && !pending[it.key].del)); }
+
+  async function loadSaved() {
+    var rows = await A().api('/rest/v1/site_content?select=key,page,kind,value,alt,updated_at,updated_by&page=in.(' + page + ',comune)');
+    saved = {}; (rows || []).forEach(function (r) { saved[r.key] = r; });
+  }
+
+  function side() {
+    var box = $('tx-side');
+    if (!sel) {
+      var mine = E ? E.items.filter(function (x) { return saved[x.key]; }).length : 0;
+      box.innerHTML = '<h2 style="margin:0">Come si usa</h2><ul class="muted" style="padding-left:18px;line-height:1.5">' +
+        '<li><b>Testi</b>: clicca su un testo (bordo tratteggiato) e scrivi. <b>Ctrl+B</b> grassetto, <b>Ctrl+I</b> corsivo, <b>Invio</b> va a capo.</li>' +
+        '<li><b>Foto</b>: clicca sulla foto, poi «Cambia immagine».</li>' +
+        '<li>I testi già modificati hanno lo sfondo giallo chiaro.</li>' +
+        '<li>Il <b>menu</b> e il <b>piè di pagina</b> sono uguali in tutte le pagine: cambiarli qui li cambia ovunque.</li>' +
+        '<li>Premi <b>Salva modifiche</b>: il sito si aggiorna subito.</li></ul>' +
+        '<p class="small muted">Non si modificano qui: schede, prezzi e varianti dei prodotti (sono legati ai pagamenti Stripe: chiedi a chi cura il sito), <a href="#novita">Novità</a>, <a href="#negozi">Negozi</a> e la pagina <a href="#azienda">L’azienda</a>, che hanno la loro sezione.</p>' +
+        (mine ? '<p class="small">In questa pagina ' + (mine === 1 ? 'c’è 1 elemento modificato' : 'ci sono ' + mine + ' elementi modificati') + '.</p>' : '');
+      return;
+    }
+    var it = sel, s = saved[it.key], p = pending[it.key];
+    var st = p ? (p.del ? '<span class="st new">Tornerà originale al salvataggio</span>' : '<span class="st new">Modificato · da salvare</span>') : s ? '<span class="st mod">Modificato il ' + new Date(s.updated_at).toLocaleDateString('it-IT') + (s.updated_by ? ' da ' + esc(s.updated_by) : '') + '</span>' : '<span class="st">Originale</span>';
+    var dove = '<p class="small muted" style="margin:6px 0 0">' + (it.page === 'comune' ? 'Vale per tutte le pagine (menu e piè di pagina)' : 'Pagina ' + esc(NOMI[it.page] || it.page)) + '</p>';
+    var changed = (s && !(p && p.del)) || (p && !p.del);
+    if (it.kind === 'img') {
+      box.innerHTML = '<h2 style="margin:0">📷 Immagine</h2>' + st + dove + '<img class="pv" src="' + esc(it.el.src) + '" alt="" />' +
+        '<button type="button" class="primary" id="tx-pick" style="width:100%">Cambia immagine</button>' +
+        '<p class="small muted">JPG, PNG o WebP. Meglio con le stesse proporzioni di quella attuale (' + (it.el.naturalWidth || '?') + '×' + (it.el.naturalHeight || '?') + '): la ridimensioniamo noi.</p>' +
+        '<label for="tx-alt">Descrizione della foto <span class="muted">(per Google e per chi non vede)</span></label><textarea id="tx-alt" rows="3">' + esc(it.el.getAttribute('alt') || '') + '</textarea>' +
+        (changed ? '<button type="button" id="tx-rev" style="width:100%;margin-top:8px">↺ Torna all’immagine originale</button>' : '');
+      $('tx-pick').onclick = function () { $('tx-file').click(); };
+      $('tx-alt').oninput = function () { it.el.alt = this.value; changeImg(it); };
+    } else {
+      box.innerHTML = '<h2 style="margin:0">✏️ Testo</h2>' + st + dove +
+        '<p class="small muted">Scrivi direttamente nella pagina. <b>Ctrl+B</b> grassetto, <b>Ctrl+I</b> corsivo, <b>Invio</b> a capo.</p>' +
+        (changed ? '<p class="small">Testo originale:</p><blockquote class="small" style="margin:0;padding:8px 10px;background:#f2f4f8;border-radius:8px">' + esc(norm(textOf(it.orig.html))) + '</blockquote><button type="button" id="tx-rev" style="width:100%;margin-top:8px">↺ Torna al testo originale</button>' : '');
+    }
+    if ($('tx-rev')) $('tx-rev').onclick = function () { revert(it); };
+  }
+  function textOf(html) { var d = document.createElement('div'); d.innerHTML = html; return d.textContent; }
+  function select(it) {
+    if (sel) sel.el.classList.remove('tx-on');
+    sel = it; if (it) it.el.classList.add('tx-on'); side();
+  }
+  function changeText(it) {
+    var v = E.clean(it.el.innerHTML);
+    var base = saved[it.key] ? E.clean(saved[it.key].value) : E.clean(it.orig.html);
+    if (v === base) delete pending[it.key];
+    else if (v === E.clean(it.orig.html)) pending[it.key] = { del: true };
+    else if (!norm(textOf(v))) pending[it.key] = { del: true };
+    else pending[it.key] = { kind: 'text', page: it.page, value: v, originale: norm(textOf(it.orig.html)).slice(0, 300) };
+    mark(it); count(); if (sel === it) side();
+  }
+  function changeImg(it) {
+    var src = it.el.getAttribute('src'), alt = it.el.getAttribute('alt') || '';
+    if (src === it.orig.src && alt === it.orig.alt) pending[it.key] = saved[it.key] ? { del: true } : undefined;
+    else pending[it.key] = { kind: 'img', page: it.page, value: src, alt: alt, originale: it.orig.src };
+    if (!pending[it.key]) delete pending[it.key];
+    var s = saved[it.key]; if (s && pending[it.key] && !pending[it.key].del && s.value === src && (s.alt || '') === alt) delete pending[it.key];
+    mark(it); count();
+  }
+  function revert(it) {
+    if (it.kind === 'text') it.el.innerHTML = it.orig.html;
+    else { it.el.setAttribute('src', it.orig.src); it.el.alt = it.orig.alt; if (it.orig.srcset) it.el.setAttribute('srcset', it.orig.srcset); }
+    if (saved[it.key]) pending[it.key] = { del: true }; else delete pending[it.key];
+    mark(it); count(); side();
+  }
+
+  function setup() {
+    var d = W.document;
+    var st = d.createElement('style');
+    st.textContent = '[data-ek]{outline:1px dashed rgba(47,123,246,.45);outline-offset:2px;cursor:text}[data-ek]:hover{outline:2px solid #2F7BF6}' +
+      'img[data-ek]{cursor:pointer}[data-ek].tx-on{outline:3px solid #F5A524!important}.tx-mod{background-color:rgba(245,165,36,.16)!important}img.tx-mod{box-shadow:0 0 0 4px rgba(245,165,36,.6)}' +
+      '[contenteditable]:focus{outline:3px solid #F5A524}.gate{display:none!important}';
+    d.head.appendChild(st);
+    E.items.forEach(function (it) { if (it.kind === 'text') { it.el.contentEditable = 'true'; it.el.spellcheck = true; } mark(it); });
+    // niente navigazione, carrello o pulsanti dentro l'anteprima: si modifica e basta
+    d.addEventListener('click', function (e) {
+      if (e.target.closest('a,button,[data-pick],[data-add],label')) e.preventDefault();
+      var el = e.target.closest('[data-ek]'); if (!el) return;
+      var it = item(el.dataset.ek); if (it && it !== sel) select(it);
+    }, true);
+    d.addEventListener('submit', function (e) { e.preventDefault(); }, true);
+    d.addEventListener('focusin', function (e) { var el = e.target.closest && e.target.closest('[data-ek]'); if (el) { var it = item(el.dataset.ek); if (it && it !== sel) select(it); } });
+    d.addEventListener('input', function (e) { var el = e.target.closest && e.target.closest('[data-ek]'); if (el) { var it = item(el.dataset.ek); if (it) changeText(it); } });
+    d.addEventListener('keydown', function (e) {
+      if (!e.target.closest || !e.target.closest('[contenteditable]')) return;
+      if (e.key === 'Enter') { e.preventDefault(); d.execCommand('insertLineBreak'); }
+      if ((e.ctrlKey || e.metaKey) && /^[uk]$/i.test(e.key)) e.preventDefault();
+    });
+    d.addEventListener('paste', function (e) { if (!e.target.closest || !e.target.closest('[contenteditable]')) return; e.preventDefault(); d.execCommand('insertText', false, (e.clipboardData || W.clipboardData).getData('text/plain')); });
+    d.addEventListener('drop', function (e) { e.preventDefault(); }, true);
+  }
+
+  async function open(p) {
+    if (Object.keys(pending).length && !confirm('Ci sono modifiche non salvate in questa pagina. Lasciarle perdere?')) { $('tx-page').value = page; return; }
+    page = p; pending = {}; sel = null; E = null; count(); msg('Caricamento della pagina…');
+    $('tx-side').innerHTML = '<p class="muted">Caricamento…</p>';
+    try { await loadSaved(); } catch (err) { msg('Errore: ' + err.message, 'err'); return; }
+    var f = $('tx-if');
+    f.onload = async function () {
+      try {
+        W = f.contentWindow; if (!W.EqEdit) throw new Error('pagina non modificabile');
+        await W.EqEdit.ready; E = W.EqEdit; setup(); msg(''); side();
+      } catch (err) { msg('Errore: ' + err.message, 'err'); }
+    };
+    f.src = '../sito/' + p + '.html?edit=' + Date.now();
+  }
+
+  function shrink(file) {
+    return new Promise(function (ok, ko) {
+      var u = URL.createObjectURL(file), im = new Image();
+      im.onload = function () {
+        var k = Math.min(1, 2000 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+        c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+        var png = file.type === 'image/png', g = c.getContext('2d');
+        if (!png) { g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); }
+        g.drawImage(im, 0, 0, c.width, c.height);
+        c.toBlob(function (b) { URL.revokeObjectURL(u); b ? ok({ blob: b, type: png ? 'image/png' : 'image/jpeg' }) : ko(new Error('immagine non leggibile')); }, png ? 'image/png' : 'image/jpeg', 0.86);
+      };
+      im.onerror = function () { URL.revokeObjectURL(u); ko(new Error('immagine non leggibile')); };
+      im.src = u;
+    });
+  }
+  $('tx-file').onchange = async function () {
+    var f = this.files[0], it = sel; this.value = '';
+    if (!f || !it || it.kind !== 'img') return;
+    msg('Caricamento dell’immagine…');
+    try {
+      var r = await shrink(f);
+      var name = 'pagine/' + it.page + '-' + Date.now().toString(36) + (r.type === 'image/png' ? '.png' : '.jpg');
+      await A().api('/storage/v1/object/sito/' + name, { method: 'POST', headers: { 'Content-Type': r.type, 'x-upsert': 'false' }, body: r.blob });
+      var url = A().SB + '/storage/v1/object/public/sito/' + name;
+      it.el.removeAttribute('srcset'); it.el.setAttribute('src', url);
+      changeImg(it); side(); msg('✓ Immagine caricata: premi «Salva modifiche» per pubblicarla.', 'okmsg');
+    } catch (err) { msg('Immagine non caricata: ' + err.message, 'err'); }
+  };
+
+  $('tx-save').onclick = async function () {
+    var keys = Object.keys(pending); if (!keys.length) return;
+    var b = this; b.disabled = true; msg('Salvataggio…');
+    var who = null; try { who = JSON.parse(sessionStorage.getItem('eq-admin')).email; } catch (e) {}
+    var up = keys.filter(function (k) { return !pending[k].del; }).map(function (k) { var p = pending[k]; return { key: k, page: p.page, kind: p.kind, value: p.value, alt: p.alt == null ? null : p.alt, originale: p.originale || null, updated_at: new Date().toISOString(), updated_by: who }; });
+    var del = keys.filter(function (k) { return pending[k].del; });
+    try {
+      if (up.length) await A().api('/rest/v1/site_content?on_conflict=key', { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(up) });
+      if (del.length) await A().api('/rest/v1/site_content?key=in.(' + del.map(function (k) { return '"' + k + '"'; }).join(',') + ')', { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+      pending = {}; await loadSaved(); E.items.forEach(mark); count(); side();
+      msg('✓ Salvato: ' + (keys.length === 1 ? '1 modifica è' : keys.length + ' modifiche sono') + ' già online.', 'okmsg');
+    } catch (err) { msg('Non salvato: ' + err.message, 'err'); b.disabled = false; }
+  };
+  $('tx-undo').onclick = function () { if (confirm('Annullare le modifiche non salvate?')) { pending = {}; open(page); } };
+  $('tx-page').onchange = function () { open(this.value); };
+  $('tx-vw').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-vw]'); if (!b) return;
+    this.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
+    $('tx-fr').classList.toggle('mob', b.dataset.vw === 'mob'); fit();
+  });
+  // Vista computer: la pagina è larga 1280 px come su un computer vero, rimpicciolita per stare nel riquadro
+  function fit() {
+    var fr = $('tx-fr'), f = $('tx-if'); if (!fr.clientWidth) return;
+    var k = Math.min(1, fr.clientWidth / 1280);
+    f.style.width = (fr.clientWidth < 1280 ? 1280 : fr.clientWidth) + 'px'; f.style.height = Math.round(fr.clientHeight / k) + 'px'; f.style.transform = 'scale(' + k + ')';
+  }
+  if (window.ResizeObserver) new ResizeObserver(fit).observe($('tx-fr')); else window.addEventListener('resize', fit);
+  window.addEventListener('beforeunload', function (e) { if (Object.keys(pending).length) { e.preventDefault(); e.returnValue = ''; } });
+  window.EqTestiAdmin = { load: function () { if (!started) { started = true; open(page); } } };
 })();
 </script>
 </body>
