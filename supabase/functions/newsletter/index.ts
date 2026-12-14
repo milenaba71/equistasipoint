@@ -11,6 +11,7 @@
 //   {action:"ufficio_lista" | "ufficio_crea" {email, note} | "ufficio_password" {email} | "ufficio_revoca" {email}}  (solo ufficio)
 //        utenti dell'ufficio (news_editors): vedono tutto l'admin. Lista: tutto l'ufficio; modifiche: solo i super admin
 //   {action:"ufficio_super", email, super:true|false}  (solo super admin)  dà o toglie il ruolo di super admin
+//   Le azioni dell'ufficio e dell'agenzia si registrano nella storia degli utenti (admin_log).
 //   {action:"invia", campaign_id}                (login admin o agenzia)     prepara i destinatari e invia il blocco successivo;
 //                                                                  l'admin richiama finché la risposta non dice finito
 //   POST …/newsletter?u=<token> con corpo «List-Unsubscribe=One-Click»: disiscrizione con un clic dai programmi di posta
@@ -62,6 +63,12 @@ async function ruolo(req: Request): Promise<{ email: string; ufficio: boolean; m
 async function isUfficio(email: string) {
   const { data } = await admin.from("news_editors").select("email").ilike("email", email).maybeSingle();
   return !!data || email === "info@equistasi.com";
+}
+// Storia degli utenti (admin_log, la leggono solo i super admin)
+// deno-lint-ignore no-explicit-any
+async function logga(email: string, azione: string, dettaglio: any) {
+  const { error } = await admin.from("admin_log").insert({ email, azione, tabella: "newsletter", dettaglio });
+  if (error) console.error("admin_log", error.message);
 }
 // password leggibile: niente caratteri che si confondono (0/O, 1/l/I)
 function password() {
@@ -317,12 +324,14 @@ Deno.serve(async (req) => {
       const r = await ruolo(req);
       if (!r.ufficio) return reply({ error: r.email ? "non autorizzato" : "login" }, r.email ? 403 : 401, origin);
       const out = await agenzia(body, r.email);
+      if (body.action !== "agenzia_lista" && !("error" in out)) await logga(r.email, body.action, { email: String(body.email || "").toLowerCase(), note: body.note || undefined });
       return reply(out, "error" in out ? 400 : 200, origin);
     }
     if (String(body.action || "").startsWith("ufficio_")) {
       const r = await ruolo(req);
       if (!r.ufficio) return reply({ error: r.email ? "non autorizzato" : "login" }, r.email ? 403 : 401, origin);
       const out = await utentiUfficio(body, r.email);
+      if (body.action !== "ufficio_lista" && !("error" in out)) await logga(r.email, body.action, { email: String(body.email || "").toLowerCase(), note: body.note || undefined, super: body.action === "ufficio_super" ? body.super === true : undefined });
       return reply(out, "error" in out ? 400 : 200, origin);
     }
     if (body.action === "prova" || body.action === "invia") {
@@ -337,9 +346,14 @@ Deno.serve(async (req) => {
         const { data: camp } = await admin.from("newsletter_campaigns").select("subject, html").eq("id", id).maybeSingle();
         if (!camp?.subject || !camp.html) return reply({ error: "vuota" }, 400, origin);
         await resend("emails", { from: env("MAIL_FROM"), to: [to], subject: "[Prova] " + camp.subject, html: personalizza(camp.html, { token: "00000000-0000-0000-0000-000000000000", name: "Mario Rossi" }) });
+        await logga(r.email, "newsletter_prova", { campagna: id, oggetto: camp.subject, a: to });
         return reply({ ok: true }, 200, origin);
       }
-      return reply(await invia(id), 200, origin);
+      const { data: prima } = await admin.from("newsletter_campaigns").select("status, subject").eq("id", id).maybeSingle();
+      const out = await invia(id);
+      // una riga sola: quando parte l'invio (non a ogni blocco)
+      if (prima?.status === "bozza" && !("error" in out) && !("occupato" in out)) await logga(r.email, "newsletter_invio", { campagna: id, oggetto: prima.subject, destinatari: (out as { totale?: number }).totale });
+      return reply(out, 200, origin);
     }
     return reply({ error: "action" }, 400, origin);
   } catch (e) {
