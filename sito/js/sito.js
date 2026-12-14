@@ -61,18 +61,24 @@
   function addonsHtml(items) {
     const dev = items.some((l) => l.product.group === 'dispositivi');
     const rent = items.some((l) => l.product.id === 'noleggio');
-    const row = (p) => {
-      const v = VARIANT(p);
+    const row = (p, key) => {
+      const v = VARIANT(p, key);
       const sel = p.variants.length > 1 ? `<select data-av aria-label="${esc(p.pick || 'Variante')} ${esc(p.name)}">${p.variants.map((x) => `<option value="${x.key}"${x.key === v.key ? ' selected' : ''}>${esc(x.label)} · ${fmt(x.price)}</option>`).join('')}</select>` : `<span class="small muted">${fmt(v.price)}</span>`;
       return `<div class="addon" data-aid="${p.id}"><img src="${esc(v.img || p.img)}" alt="" width="48" height="48" loading="lazy" /><div><b>${esc(p.name)}</b>${sel}</div><button type="button" class="btn" data-aadd aria-label="Aggiungi ${esc(p.name)}">+ Aggiungi</button></div>`;
     };
     const acc = PRODUCTS.filter((p) => p.group === 'accessori');
     const cer = acc.filter((p) => ['cerotti', 'tnt', 'tnt-rocchetti'].includes(p.id));
     const gel = items.some((l) => l.product.id === 'progel');
+    // kit acquistato nel carrello: EquiCare+ Acquisto con la variante giusta (Silicon se ci sono tutti e due)
+    const buyKit = items.some((l) => l.product.id === 'silicon') ? 'silicon' : gel ? 'gel' : '';
     return `${dev ? `<div class="addons addons-key"><p class="addons-t">🩹 Abbina i cerotti adesivi per applicare i dispositivi</p>
         <p class="small muted" style="margin:0 0 8px">Servono a fissare i dispositivi sulla pelle.${rent ? ' Nel noleggio ne trovi 10 impermeabili in omaggio: aggiungine altri per tutto il periodo.' : ''}</p>${cer.map(row).join('')}</div>` : ''}
       ${rent && !items.some((l) => l.product.id === 'ritiro') ? `<div class="addons addons-key"><p class="addons-t">🚚 Ritiro a domicilio a fine noleggio</p>
         <p class="small muted" style="margin:0 0 8px">${esc(PRODUCT('ritiro').short)}</p>${row(PRODUCT('ritiro'))}</div>` : ''}
+      ${rent && !items.some((l) => l.product.id === 'equicare') ? `<div class="addons addons-key"><p class="addons-t">🛟 Proteggi il noleggio con EquiCare+</p>
+        <p class="small muted" style="margin:0 0 8px">${esc(PRODUCT('equicare').short)}</p>${row(PRODUCT('equicare'))}</div>` : ''}
+      ${buyKit && !items.some((l) => l.product.id === 'equicare-acquisto') ? `<div class="addons addons-key"><p class="addons-t">🛟 Proteggi i tuoi dispositivi con EquiCare+</p>
+        <p class="small muted" style="margin:0 0 8px">${esc(PRODUCT('equicare-acquisto').short)}</p>${row(PRODUCT('equicare-acquisto'), buyKit)}</div>` : ''}
       ${gel ? `<div class="addons addons-key"><p class="addons-t">🛡️ Con Pro_Gel usa le taschine di protezione</p>
         <p class="small muted" style="margin:0 0 8px">${esc(PRODUCT('taschine').short)}</p>${row(PRODUCT('taschine'))}</div>` : ''}
       <div class="addons"><p class="addons-t">Tutti gli accessori</p>${acc.filter((p) => !(dev && cer.includes(p)) && !(gel && p.id === 'taschine')).map(row).join('')}</div>`;
@@ -225,7 +231,7 @@
         silicon: 'Nell’app, con Silicon: guida all’applicazione e tutti gli strumenti per te, da equilibrio e salto a sprint, postura e report PDF.',
         noleggio: 'Nell’app, con il noleggio: guida all’applicazione e tutti gli strumenti per te, da equilibrio e salto a sprint, postura e report PDF.',
       };
-      const extra = id === 'progel' ? ['taschine', 'cerotti'] : id === 'noleggio' ? ['equicare', 'ritiro'] : ['cerotti', 'custodia-pelle'];
+      const extra = id === 'progel' ? ['taschine', 'equicare-acquisto'] : id === 'noleggio' ? ['equicare', 'ritiro'] : ['equicare-acquisto', 'cerotti'];
       box.innerHTML = `<div class="quiz-progress"><i style="width:100%"></i></div>
         <div class="reco" data-pid="${p.id}" data-key="${v.key}">
           <img src="${esc(p.img)}" alt="${esc(p.name)}" width="220" height="220" />
@@ -240,7 +246,7 @@
               <a class="btn" href="prodotti.html?consigliato=${p.id}&v=${v.key}">Confronta</a>
             </div>
             <p class="small muted" style="margin:14px 0 6px">Spesso aggiunti insieme:</p>
-            <div style="display:flex;gap:8px;flex-wrap:wrap">${extra.map((x) => { const e = PRODUCT(x); const ev = VARIANT(e); return `<span data-pid="${e.id}" data-key="${ev.key}"><button class="btn" data-add style="padding:9px 14px;font-size:14px">+ ${esc(e.name)} · ${fmt(ev.price)}</button></span>`; }).join('')}</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">${extra.map((x) => { const e = PRODUCT(x); const ev = VARIANT(e, x === 'equicare-acquisto' ? (id === 'progel' ? 'gel' : 'silicon') : undefined); return `<span data-pid="${e.id}" data-key="${ev.key}"><button class="btn" data-add style="padding:9px 14px;font-size:14px">+ ${esc(e.name)} · ${fmt(ev.price)}</button></span>`; }).join('')}</div>
             <p class="small" style="margin:14px 0 0"><a href="#" id="q-restart">Rifai il test</a></p>
           </div>
         </div>`;
