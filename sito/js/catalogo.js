@@ -153,13 +153,37 @@ window.PRODUCTS = [
     bullets: [],
     variants: [{ key: '1', label: 'Custodia', price: 12.49 }],
   },
+  /* EquiCare+: testi dal regolamento del piano (EquiCare_Regolamento.pdf) */
   {
-    id: 'equicare', group: 'servizi', ship: false,
-    name: 'EQUICARE',
-    short: 'Esonero dall’addebito dei danni accidentali ai dispositivi (dispositivo aperto, tagliato, danneggiato). Non copre dolo, smarrimento o furto.',
+    id: 'equicare-acquisto', group: 'servizi', ship: false, badge: 'EquiCare+',
+    name: 'EquiCare+ Acquisto',
+    short: 'Piano di assistenza e protezione contro i danni accidentali per i dispositivi Equistasi® acquistati. Valido 24 mesi dall’acquisto, si sottoscrive entro 60 giorni e si paga una sola volta.',
     img: '../img/valigetta.jpg',
-    bullets: [],
-    variants: [{ key: '1', label: 'Opzione', price: 70.00 }],
+    bullets: [
+      'Assistenza prioritaria e fino a 3 consulenze di 40 minuti su appuntamento',
+      'Danni accidentali e da liquidi: cadute, urti, rotture del case esterno, previa valutazione tecnica',
+      'Franchigie per dispositivo: riparazione del case 25 €, sostituzione Gel 59 €, sostituzione Silicon 120 €',
+      'Copre un dispositivo alla volta del kit. Escluso: furto, smarrimento, danni intenzionali, manomissioni, uso non conforme',
+    ],
+    pick: 'Il tuo kit',
+    variants: [
+      { key: 'gel', label: 'Kit Pro_Gel', price: 70.00 },
+      { key: 'silicon', label: 'Kit Silicon', price: 99.00 },
+    ],
+    def: 'silicon',
+  },
+  {
+    id: 'equicare', group: 'servizi', ship: false, badge: 'EquiCare+',
+    name: 'EquiCare+ Noleggio',
+    short: 'Protezione per i dispositivi Equistasi® a noleggio: limita i costi in caso di danno accidentale. Costo fisso per tutto il noleggio, qualunque sia la durata, senza canoni aggiuntivi.',
+    img: '../img/valigetta.jpg',
+    bullets: [
+      'Valida per tutta la durata del contratto di noleggio',
+      'Cadute e urti, rotture del case esterno, contatto con liquidi e altri danni accidentali riparabili, previa valutazione tecnica',
+      'Franchigia di 50 € per ogni dispositivo riparato',
+      'Escluso: furto, smarrimento, danni intenzionali, manomissioni, uso non conforme',
+    ],
+    variants: [{ key: '1', label: 'Per tutto il noleggio', price: 70.00 }],
   },
   {
     id: 'ritiro', group: 'servizi', ship: false,

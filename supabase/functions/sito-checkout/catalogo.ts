@@ -173,17 +173,36 @@ export const CATALOGO: Record<string, P> = {
    }
   }
  },
+ "equicare-acquisto": {
+  "id": "equicare-acquisto",
+  "nome": "EquiCare+ Acquisto",
+  "noleggio": false,
+  "spedire": false,
+  "sped": "standard",
+  "varianti": {
+   "gel": {
+    "label": "Kit Pro_Gel",
+    "cents": 7000,
+    "titolo": "EquiCare+ Acquisto · Kit Pro_Gel"
+   },
+   "silicon": {
+    "label": "Kit Silicon",
+    "cents": 9900,
+    "titolo": "EquiCare+ Acquisto · Kit Silicon"
+   }
+  }
+ },
  "equicare": {
   "id": "equicare",
-  "nome": "EQUICARE",
+  "nome": "EquiCare+ Noleggio",
   "noleggio": false,
   "spedire": false,
   "sped": "standard",
   "varianti": {
    "1": {
-    "label": "Opzione",
+    "label": "Per tutto il noleggio",
     "cents": 7000,
-    "titolo": "EQUICARE"
+    "titolo": "EquiCare+ Noleggio"
    }
   }
  },
