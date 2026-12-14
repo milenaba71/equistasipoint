@@ -63,8 +63,19 @@
   document.querySelectorAll('body > .gate').forEach((g) => scan(g, PAGE));
   scan(document.querySelector('footer'), 'comune');
 
+  // Foto dei prodotti: catalogo:<prodotto> oppure catalogo:<prodotto>:<variante>
+  function prodotti(rows) {
+    const P = window.PRODUCTS || []; let n = 0;
+    (rows || []).forEach((r) => {
+      const m = /^catalogo:([\w-]+)(?::([\w-]+))?$/.exec(r.key); if (!m || r.kind !== 'img' || !/^https:\/\//.test(r.value)) return;
+      const p = P.find((x) => x.id === m[1]); if (!p) return;
+      if (m[2]) { const v = (p.variants || []).find((x) => x.key === m[2]); if (v) { v.img = r.value; n++; } } else { p.img = r.value; n++; }
+    });
+    if (n && window.EqSito) window.EqSito.refresh();
+  }
   function apply(rows) {
     const by = {}; (rows || []).forEach((r) => { by[r.key] = r; });
+    prodotti(rows);
     items.forEach((it) => {
       const r = by[it.key]; if (!r) return;
       if (it.kind === 'text') it.el.innerHTML = clean(r.value);
@@ -73,7 +84,7 @@
   }
 
   // Nel build (prerender) la rete esterna è bloccata: nell'HTML resta il testo originale, le modifiche arrivano nel browser
-  const ready = fetch(SITE.supabaseUrl + '/rest/v1/site_content?select=key,kind,value,alt&page=in.(' + encodeURIComponent(PAGE) + ',comune)', { headers: { apikey: SITE.supabaseKey } })
+  const ready = fetch(SITE.supabaseUrl + '/rest/v1/site_content?select=key,kind,value,alt&page=in.(' + encodeURIComponent(PAGE) + ',comune,catalogo)', { headers: { apikey: SITE.supabaseKey } })
     .then((r) => (r.ok ? r.json() : [])).catch(() => []).then((rows) => { apply(rows); return rows; });
 
   window.EqEdit = { page: PAGE, items, ready, clean, apply };

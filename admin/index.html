@@ -76,6 +76,14 @@
     .tx-frame iframe { border: 0; background: #fff; display: block; position: absolute; top: 0; left: 0; transform-origin: 0 0; }
     .tx-frame.mob iframe { position: static; transform: none !important; width: 390px !important; height: 100% !important; }
     #tx-side { position: sticky; top: 12px; }
+    .pc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+    .pc { border: 1px solid var(--border); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .pc img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; background: #f2f4f8; }
+    .pc.mod > img { box-shadow: 0 0 0 3px rgba(245,165,36,.7); }
+    .pc .vv { display: flex; gap: 8px; align-items: center; border-top: 1px dashed var(--border); padding-top: 8px; }
+    .pc .vv img { width: 56px; height: 56px; aspect-ratio: 1; flex: none; }
+    .pc .vv.mod img { box-shadow: 0 0 0 3px rgba(245,165,36,.7); }
+    .pc button { padding: 6px 10px; font-size: .85rem; }
     #tx-side img.pv { width: 100%; max-height: 200px; object-fit: contain; background: #f2f4f8; border-radius: 10px; margin: 8px 0; }
     #tx-side .st { display: inline-block; font-size: .8rem; padding: 2px 8px; border-radius: 99px; background: #eef1fb; }
     #tx-side .st.mod { background: #fff1d6; } #tx-side .st.new { background: #ffe1cc; }
@@ -233,7 +241,7 @@
         <label for="tx-page" class="sr-only">Pagina</label>
         <select id="tx-page">
           <option value="index">🏠 Home</option><option value="prodotti">🛍️ Prodotti</option><option value="professionisti">🩺 Area professionisti</option>
-          <option value="negozi">🏪 Dove acquistare</option><option value="novita">📰 Novità</option><option value="carrello">🛒 Carrello</option>
+          <option value="negozi">🏪 Dove acquistare</option><option value="novita">📰 Novità</option><option value="carrello">🛒 Carrello</option><option value="catalogo">🖼️ Foto dei prodotti</option>
         </select>
         <div class="seg" id="tx-vw" role="group" aria-label="Vista"><button type="button" data-vw="" class="on">🖥️ Computer</button><button type="button" data-vw="mob">📱 Telefono</button></div>
         <span class="sp"></span>
@@ -242,7 +250,8 @@
         <button type="button" class="primary" id="tx-save" disabled>Salva modifiche</button>
       </div>
       <p id="tx-msg" style="margin:10px 2px 0"></p>
-      <div class="tx-wrap">
+      <div class="card" id="tx-cat" hidden style="margin-top:16px"></div>
+      <div class="tx-wrap" id="tx-ed">
         <div class="tx-frame" id="tx-fr"><iframe id="tx-if" title="Anteprima modificabile della pagina"></iframe></div>
         <aside class="card" id="tx-side"></aside>
       </div>
@@ -2437,8 +2446,59 @@
     d.addEventListener('drop', function (e) { e.preventDefault(); }, true);
   }
 
+  // ── Foto dei prodotti: una foto per prodotto e, se serve, una per ogni variante (chiavi catalogo:<id>[:<variante>])
+  var CAT = null, catTarget = null;
+  async function catalogo() {
+    if (!CAT) {
+      var src = await (await fetch('../sito/js/catalogo.js?' + Date.now(), { cache: 'no-store' })).text();
+      var fake = {}; new Function('window', src)(fake); CAT = fake.PRODUCTS || [];
+    }
+    var rows = await A().api('/rest/v1/site_content?select=key,value,updated_at,updated_by&page=eq.catalogo');
+    var by = {}; (rows || []).forEach(function (r) { by[r.key] = r; });
+    var G = { dispositivi: 'Dispositivi', accessori: 'Accessori', servizi: 'Servizi', pro: 'Professionisti' };
+    var abs = function (u) { return /^https?:/.test(u) ? u : '../sito/' + u; };
+    $('tx-cat').innerHTML = '<p class="muted" style="margin-top:0">La foto cambia ovunque compare il prodotto: schede, carrello, test «Trova il tuo Equistasi». Meglio foto orizzontali 4:3; le ridimensioniamo noi. Le foto cambiate hanno il bordo arancione.</p><div class="pc-grid">' +
+      CAT.map(function (p) {
+        var k = 'catalogo:' + p.id, o = by[k];
+        var vv = (p.variants || []).length > 1 ? p.variants.map(function (v) {
+          var kv = k + ':' + v.key, ov = by[kv], img = ov ? ov.value : (v.img || (o ? o.value : p.img));
+          return '<div class="vv' + (ov ? ' mod' : '') + '"><img src="' + esc(abs(img)) + '" alt="" loading="lazy" /><div style="flex:1;min-width:0"><div class="small"><b>' + esc(v.label) + '</b></div>' +
+            '<button type="button" data-cf="' + esc(kv) + '">' + (ov || v.img ? 'Cambia' : 'Foto propria') + '</button>' + (ov ? ' <button type="button" data-cr="' + esc(kv) + '">↺</button>' : '') + '</div></div>';
+        }).join('') : '';
+        return '<div class="pc' + (o ? ' mod' : '') + '"><img src="' + esc(abs(o ? o.value : p.img)) + '" alt="" loading="lazy" />' +
+          '<div><span class="muted small">' + esc(G[p.group] || p.group) + '</span><br><b>' + esc(p.name) + '</b></div>' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="primary" data-cf="' + esc(k) + '">Cambia foto</button>' + (o ? '<button type="button" data-cr="' + esc(k) + '">↺ Originale</button>' : '') + '</div>' +
+          (o ? '<span class="small muted">Cambiata il ' + new Date(o.updated_at).toLocaleDateString('it-IT') + (o.updated_by ? ' da ' + esc(o.updated_by) : '') + '</span>' : '') + vv + '</div>';
+      }).join('') + '</div>';
+  }
+  $('tx-cat').addEventListener('click', async function (e) {
+    var f = e.target.closest('[data-cf]'), r = e.target.closest('[data-cr]');
+    if (f) { catTarget = f.dataset.cf; $('tx-file').click(); }
+    if (r && confirm('Tornare alla foto originale?')) {
+      try { await A().api('/rest/v1/site_content?key=eq.' + encodeURIComponent(r.dataset.cr), { method: 'DELETE', headers: { Prefer: 'return=minimal' } }); msg('✓ Foto originale ripristinata: è già online.', 'okmsg'); catalogo(); }
+      catch (err) { msg('Errore: ' + err.message, 'err'); }
+    }
+  });
+  async function catUpload(file) {
+    var key = catTarget; catTarget = null; if (!key) return;
+    msg('Caricamento della foto…');
+    try {
+      var r = await shrink(file), id = key.split(':')[1];
+      var name = 'pagine/prodotto-' + id + '-' + Date.now().toString(36) + (r.type === 'image/png' ? '.png' : '.jpg');
+      await A().api('/storage/v1/object/sito/' + name, { method: 'POST', headers: { 'Content-Type': r.type, 'x-upsert': 'false' }, body: r.blob });
+      var who = null; try { who = JSON.parse(sessionStorage.getItem('eq-admin')).email; } catch (x) {}
+      var p = CAT.find(function (x) { return x.id === id; });
+      await A().api('/rest/v1/site_content?on_conflict=key', { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify([{ key: key, page: 'catalogo', kind: 'img', value: A().SB + '/storage/v1/object/public/sito/' + name, alt: null, originale: p ? p.name : id, updated_at: new Date().toISOString(), updated_by: who }]) });
+      msg('✓ Foto salvata: è già online.', 'okmsg'); catalogo();
+    } catch (err) { msg('Foto non caricata: ' + err.message, 'err'); }
+  }
+
   async function open(p) {
     if (Object.keys(pending).length && !confirm('Ci sono modifiche non salvate in questa pagina. Lasciarle perdere?')) { $('tx-page').value = page; return; }
+    var cat = p === 'catalogo'; catTarget = null;
+    $('tx-cat').hidden = !cat; $('tx-ed').hidden = cat; $('tx-vw').hidden = cat; $('tx-save').hidden = cat; $('tx-undo').hidden = cat; $('tx-n').hidden = cat;
+    if (cat) { page = p; pending = {}; msg(''); $('tx-cat').innerHTML = '<p class="muted">Caricamento…</p>'; try { await catalogo(); } catch (err) { msg('Errore: ' + err.message, 'err'); } return; }
     page = p; pending = {}; sel = null; E = null; count(); msg('Caricamento della pagina…');
     $('tx-side').innerHTML = '<p class="muted">Caricamento…</p>';
     try { await loadSaved(); } catch (err) { msg('Errore: ' + err.message, 'err'); return; }
@@ -2469,6 +2529,7 @@
   }
   $('tx-file').onchange = async function () {
     var f = this.files[0], it = sel; this.value = '';
+    if (f && catTarget) return catUpload(f);
     if (!f || !it || it.kind !== 'img') return;
     msg('Caricamento dell’immagine…');
     try {
@@ -2586,7 +2647,7 @@
     newsletter_prova: '📧 Ha inviato una prova della newsletter', newsletter_invio: '🚀 Ha inviato la newsletter',
     sconto_crea: '🏷️ Ha creato il codice sconto', sconto_attiva: '🏷️ Ha riattivato un codice sconto', sconto_disattiva: '🏷️ Ha disattivato un codice sconto', promemoria_carrello: '🛒 Ha inviato il promemoria del carrello' };
   var CAMPI = { value: 'testo', title: 'titolo', body: 'testo', published: 'pubblicata', status: 'stato', shipped_at: 'spedito', office_notes: 'note ufficio', name: 'nome', price: 'prezzo', alt: 'descrizione foto', note: 'nota', super: 'super admin' };
-  var PAG = { index: 'Home', prodotti: 'Prodotti', professionisti: 'Area professionisti', negozi: 'Dove acquistare', novita: 'Novità', carrello: 'Carrello', comune: 'menu e piè di pagina' };
+  var PAG = { index: 'Home', prodotti: 'Prodotti', professionisti: 'Area professionisti', negozi: 'Dove acquistare', novita: 'Novità', carrello: 'Carrello', comune: 'menu e piè di pagina', catalogo: 'foto dei prodotti' };
   var rows = [], fine = false, PAGE = 100;
   function val(v) { if (v == null || v === '') return '—'; if (v === 'true') return 'sì'; if (v === 'false') return 'no'; if (/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(v)) { var d = new Date(v); if (!isNaN(d)) return d.toLocaleString('it-IT', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } return v; }
   function esc(t) { return A().esc(t == null ? '' : String(t)); }
