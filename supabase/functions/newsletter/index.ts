@@ -8,6 +8,8 @@
 //   {action:"prova", campaign_id, to}            (login admin)     invia una copia di prova
 //   {action:"agenzia_lista" | "agenzia_crea" {email, note} | "agenzia_password" {email} | "agenzia_revoca" {email}}  (solo ufficio)
 //        accessi dell'agenzia: vedono solo Marketing; la password generata si mostra una sola volta all'ufficio
+//   {action:"ufficio_lista" | "ufficio_crea" {email, note} | "ufficio_password" {email} | "ufficio_revoca" {email}}  (solo ufficio)
+//        utenti dell'ufficio (news_editors): vedono tutto l'admin
 //   {action:"invia", campaign_id}                (login admin o agenzia)     prepara i destinatari e invia il blocco successivo;
 //                                                                  l'admin richiama finché la risposta non dice finito
 //   POST …/newsletter?u=<token> con corpo «List-Unsubscribe=One-Click»: disiscrizione con un clic dai programmi di posta
@@ -111,6 +113,61 @@ async function agenzia(body: any, da: string) {
       return { ok: true, email, esistente: true };
     }
     const { error: e3 } = await admin.from("marketing_editors").insert({ email, note, created_by: da, creato_qui: true, user_id: cu.user?.id || null });
+    if (e3) throw new Error(e3.message);
+    return { ok: true, email, password: pw };
+  }
+  return { error: "action" };
+}
+
+// Utenti dell'ufficio (tabella news_editors: tutto l'admin). Solo l'ufficio li gestisce.
+const PRINCIPALE = "info@equistasi.com"; // sempre ufficio, non si toglie da qui
+// deno-lint-ignore no-explicit-any
+async function utentiUfficio(body: any, da: string) {
+  if (body.action === "ufficio_lista") {
+    const { data, error } = await admin.from("news_editors").select("email, note, created_at, created_by, creato_qui").order("created_at");
+    if (error) throw new Error(error.message);
+    return { utenti: data || [], io: da };
+  }
+  const email = String(body.email || "").trim().toLowerCase();
+  if (!EMAIL.test(email) || email.length > 200) return { error: "email" };
+  const { data: row } = await admin.from("news_editors").select("*").ilike("email", email).maybeSingle();
+
+  if (body.action === "ufficio_revoca") {
+    if (email === da) return { error: "te_stesso" };
+    if (email === PRINCIPALE) return { error: "principale" };
+    if (!row) return { ok: true };
+    await admin.from("news_editors").delete().eq("email", row.email);
+    if (row.creato_qui && row.user_id) await admin.auth.admin.deleteUser(row.user_id);
+    return { ok: true };
+  }
+  if (body.action === "ufficio_password") {
+    if (!row?.creato_qui || !row.user_id) return { error: "non_creato_qui" };
+    const pw = password();
+    const { error } = await admin.auth.admin.updateUserById(row.user_id, { password: pw });
+    if (error) throw new Error(error.message);
+    return { ok: true, email, password: pw };
+  }
+  if (body.action === "ufficio_crea") {
+    const note = String(body.note || "").trim().slice(0, 120);
+    if (row) { await admin.from("news_editors").update({ note }).eq("email", row.email); return { ok: true, email, esistente: true }; }
+    // se era un accesso dell'agenzia diventa ufficio: l'account resta lo stesso
+    const { data: mk } = await admin.from("marketing_editors").select("*").eq("email", email).maybeSingle();
+    if (mk) {
+      await admin.from("marketing_editors").delete().eq("email", email);
+      const { error } = await admin.from("news_editors").insert({ email, note: note || mk.note, created_by: da, creato_qui: !!mk.creato_qui, user_id: mk.user_id });
+      if (error) throw new Error(error.message);
+      return { ok: true, email, esistente: true };
+    }
+    const pw = password();
+    const { data: cu, error } = await admin.auth.admin.createUser({ email, password: pw, email_confirm: true, user_metadata: { ruolo: "ufficio" } });
+    if (error) {
+      // l'email ha già un account (per esempio dell'Academy): si dà l'accesso senza toccare la sua password
+      if (!/already|registered|exists/i.test(error.message)) throw new Error(error.message);
+      const { error: e2 } = await admin.from("news_editors").insert({ email, note, created_by: da, creato_qui: false });
+      if (e2) throw new Error(e2.message);
+      return { ok: true, email, esistente: true };
+    }
+    const { error: e3 } = await admin.from("news_editors").insert({ email, note, created_by: da, creato_qui: true, user_id: cu.user?.id || null });
     if (e3) throw new Error(e3.message);
     return { ok: true, email, password: pw };
   }
@@ -244,6 +301,12 @@ Deno.serve(async (req) => {
       const r = await ruolo(req);
       if (!r.ufficio) return reply({ error: r.email ? "non autorizzato" : "login" }, r.email ? 403 : 401, origin);
       const out = await agenzia(body, r.email);
+      return reply(out, "error" in out ? 400 : 200, origin);
+    }
+    if (String(body.action || "").startsWith("ufficio_")) {
+      const r = await ruolo(req);
+      if (!r.ufficio) return reply({ error: r.email ? "non autorizzato" : "login" }, r.email ? 403 : 401, origin);
+      const out = await utentiUfficio(body, r.email);
       return reply(out, "error" in out ? 400 : 200, origin);
     }
     if (body.action === "prova" || body.action === "invia") {
