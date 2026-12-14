@@ -80,6 +80,11 @@
     #tx-side .st { display: inline-block; font-size: .8rem; padding: 2px 8px; border-radius: 99px; background: #eef1fb; }
     #tx-side .st.mod { background: #fff1d6; } #tx-side .st.new { background: #ffe1cc; }
     @media (max-width: 1000px) { .tx-wrap { grid-template-columns: 1fr; } #tx-side { position: static; } .tx-frame { height: 70vh; } }
+    #tab-uf.layout { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
+    @media (max-width: 900px) { #tab-uf.layout { grid-template-columns: 1fr; } }
+    #uf-list .act { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+    #uf-list th, #uf-list td { padding: 9px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    #uf-list th { font-size: .8rem; color: var(--muted, #667); font-weight: 600; }
     .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
     .seg button { border: 0; border-radius: 0; padding: 6px 12px; font-size: .88rem; }
     .seg button + button { border-left: 1px solid var(--border); }
@@ -182,6 +187,8 @@
         <button type="button" class="tab" data-tab="nl" data-group="Marketing" data-title="Newsletter" data-desc="Scrivi una newsletter, guarda l’anteprima, mandati una prova e inviala agli iscritti."><span class="ico">📧</span>Newsletter</button>
         <button type="button" class="tab" data-tab="nc" data-group="Marketing" data-title="Contatti newsletter" data-desc="Iscritti con consenso al marketing: dal sito, dagli ordini o importati da un file Excel o CSV."><span class="ico">👥</span>Contatti newsletter</button>
         <button type="button" class="tab" data-tab="ag" data-group="Marketing" data-title="Accesso agenzia" data-desc="Crea l’accesso per l’agenzia che gestisce la newsletter: vede solo Newsletter e Contatti, nient’altro del pannello."><span class="ico">🔑</span>Accesso agenzia</button>
+        <div class="grp">Utenti</div>
+        <button type="button" class="tab" data-tab="uf" data-group="Utenti" data-title="Utenti ufficio" data-desc="Chi entra nel pannello con l’accesso completo: crea un utente, dagli una nuova password o togli l’accesso."><span class="ico">👤</span>Utenti ufficio</button>
         <div class="grp">App e Academy</div>
         <button type="button" class="tab" data-tab="pop" data-group="App e Academy" data-title="Pop-up e calendario dell’Avvento" data-desc="Messaggi che compaiono nell’app all’apertura e calendario dell’Avvento."><span class="ico">🎁</span>Pop-up e Avvento</button>
         <button type="button" class="tab" data-tab="pts" data-group="App e Academy" data-title="Foto dei punti di applicazione" data-desc="Foto che l’app mostra per ogni punto di applicazione del dispositivo."><span class="ico">📍</span>Punti di applicazione</button>
@@ -610,6 +617,28 @@
         </div>
       </div>
     </div>
+    <div class="layout" id="tab-uf" hidden>
+      <div class="card">
+        <h2 style="margin:0">Utenti dell’ufficio</h2>
+        <p class="muted" style="margin:4px 0 0">Vedono e modificano tutto il pannello: ordini, clienti, sito, prezzi, newsletter.</p>
+        <div id="uf-list" style="margin-top:10px"><p class="muted">Caricamento…</p></div>
+      </div>
+      <div>
+        <form class="card" id="uf-f">
+          <h2 style="margin:0">Nuovo utente</h2>
+          <label for="uf-em">Email *</label><input type="email" id="uf-em" required placeholder="nome@equistasi.com" />
+          <label for="uf-note">Nome o ruolo <span class="muted">(facoltativo)</span></label><input type="text" id="uf-note" maxlength="120" placeholder="es. Laura · spedizioni" />
+          <div class="actions"><button class="primary" id="uf-go">Crea utente</button></div>
+          <p id="uf-msg"></p>
+        </form>
+        <div class="card" id="uf-pw" hidden>
+          <h2 style="margin:0">Credenziali da consegnare</h2>
+          <p class="muted">La password si vede <b>solo adesso</b>: copiala e consegnala alla persona. Se si perde, premi «Nuova password» nell’elenco.</p>
+          <pre id="uf-pw-t" style="white-space:pre-wrap;background:#eef1fb;border-radius:10px;padding:12px;font-size:.95rem"></pre>
+          <button type="button" id="uf-copy">📋 Copia</button>
+        </div>
+      </div>
+    </div>
     <div class="layout" id="tab-ag" hidden>
       <div class="card">
         <h2 style="margin:0">Accessi attivi</h2>
@@ -886,8 +915,8 @@
   };
 
   window.EqAdmin = { api: api, esc: esc, SB: SB, statusOf: function () {} };
-  var LOADERS = { pop: 'EqPopAdmin', pts: 'EqPtsAdmin', st: 'EqStoresAdmin', or: 'EqOrdersAdmin', ct: 'EqContractsAdmin', az: 'EqAziendaAdmin', sp: 'EqPrezziAdmin', sc: 'EqScontiAdmin', seo: 'EqSeoAdmin', nl: 'EqNewsletterAdmin', nc: 'EqContattiAdmin', ag: 'EqAgenziaAdmin', tx: 'EqTestiAdmin', home: 'EqHomeAdmin' };
-  var HASH = { home: 'panoramica', az: 'azienda', news: 'novita', st: 'negozi', seo: 'seo', or: 'ordini', sc: 'sconti', sp: 'prezzi', ct: 'contratti', pop: 'popup', pts: 'punti', nl: 'newsletter', nc: 'contatti', ag: 'agenzia', tx: 'testi' };
+  var LOADERS = { pop: 'EqPopAdmin', pts: 'EqPtsAdmin', st: 'EqStoresAdmin', or: 'EqOrdersAdmin', ct: 'EqContractsAdmin', az: 'EqAziendaAdmin', sp: 'EqPrezziAdmin', sc: 'EqScontiAdmin', seo: 'EqSeoAdmin', nl: 'EqNewsletterAdmin', nc: 'EqContattiAdmin', ag: 'EqAgenziaAdmin', tx: 'EqTestiAdmin', uf: 'EqUfficioAdmin', home: 'EqHomeAdmin' };
+  var HASH = { home: 'panoramica', az: 'azienda', news: 'novita', st: 'negozi', seo: 'seo', or: 'ordini', sc: 'sconti', sp: 'prezzi', ct: 'contratti', pop: 'popup', pts: 'punti', nl: 'newsletter', nc: 'contatti', ag: 'agenzia', tx: 'testi', uf: 'utenti' };
   var SOLO = null; // per l'agenzia: solo le sezioni di Marketing
   function go(key, noHash) {
     if (SOLO && SOLO.indexOf(key) < 0) key = SOLO[0];
@@ -2452,6 +2481,58 @@
   if (window.ResizeObserver) new ResizeObserver(fit).observe($('tx-fr')); else window.addEventListener('resize', fit);
   window.addEventListener('beforeunload', function (e) { if (Object.keys(pending).length) { e.preventDefault(); e.returnValue = ''; } });
   window.EqTestiAdmin = { load: function () { if (!started) { started = true; open(page); } } };
+})();
+</script>
+<script>
+/* Utenti → Utenti ufficio: chi ha l'accesso completo al pannello (tabella news_editors, funzione «newsletter», azioni ufficio_*) */
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var A = function () { return window.EqAdmin; };
+  var call = function (b) { return A().api('/functions/v1/newsletter', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }); };
+  var ERR = { email: 'Scrivi un’email valida.', te_stesso: 'Non puoi togliere l’accesso a te stesso.', principale: 'info@equistasi.com è l’account principale: resta sempre attivo.',
+    non_creato_qui: 'Questo account esisteva già (per esempio dell’Academy): la password la cambia la persona con «Password dimenticata».' };
+  function creds(email, pw) {
+    $('uf-pw').hidden = false;
+    $('uf-pw-t').textContent = 'Pannello: https://app.equistasi.com/admin/\nEmail: ' + email + '\nPassword: ' + pw + '\n\nLa password si può cambiare in ogni momento con «Password dimenticata».';
+  }
+  async function load() {
+    var esc = A().esc;
+    try {
+      var d = await call({ action: 'ufficio_lista' });
+      $('uf-list').innerHTML = '<div style="overflow-x:auto"><table class="tbl" style="width:100%;border-collapse:collapse">' +
+        '<thead><tr><th style="text-align:left">Email</th><th style="text-align:left">Nome o ruolo</th><th style="text-align:left">Dal</th><th></th></tr></thead><tbody>' +
+        d.utenti.map(function (u) {
+          var me = u.email.toLowerCase() === d.io, main = u.email.toLowerCase() === 'info@equistasi.com';
+          return '<tr><td style="word-break:break-all;min-width:150px"><b>' + esc(u.email) + '</b>' + (me ? ' <span class="muted">(tu)</span>' : '') + '</td>' +
+            '<td>' + esc(u.note || '') + '</td><td class="muted" style="white-space:nowrap">' + new Date(u.created_at).toLocaleDateString('it-IT') + '</td>' +
+            '<td><div class="act">' + (u.creato_qui ? '<button type="button" data-pw="' + esc(u.email) + '">Nuova password</button> ' : '') +
+            (me || main ? '' : '<button type="button" class="danger" data-rev="' + esc(u.email) + '">Togli accesso</button>') + '</div></td></tr>';
+        }).join('') + '</tbody></table></div>';
+    } catch (e) { $('uf-list').innerHTML = '<p class="err">Errore: ' + esc(e.message) + '</p>'; }
+  }
+  $('uf-f').addEventListener('submit', async function (e) {
+    e.preventDefault(); var m = $('uf-msg'), b = $('uf-go'); b.disabled = true; m.className = 'muted'; m.textContent = 'Creazione…';
+    try {
+      var d = await call({ action: 'ufficio_crea', email: $('uf-em').value.trim().toLowerCase(), note: $('uf-note').value });
+      if (d.password) { creds(d.email, d.password); m.className = 'okmsg'; m.textContent = '✓ Utente creato.'; }
+      else { $('uf-pw').hidden = true; m.className = 'okmsg'; m.textContent = '✓ Accesso dato. Questa email aveva già un account: entra con la sua password (o con «Password dimenticata»).'; }
+      this.reset(); load();
+    } catch (err) { m.className = 'err'; m.textContent = ERR[err.message] || 'Errore: ' + err.message; }
+    b.disabled = false;
+  });
+  $('uf-list').addEventListener('click', async function (e) {
+    var p = e.target.closest('[data-pw]'), r = e.target.closest('[data-rev]');
+    try {
+      if (p && confirm('Creare una nuova password per ' + p.dataset.pw + '? Quella vecchia smette di funzionare.')) { var d = await call({ action: 'ufficio_password', email: p.dataset.pw }); creds(d.email, d.password); window.scrollTo(0, 0); }
+      if (r && confirm('Togliere l’accesso al pannello a ' + r.dataset.rev + '?')) { await call({ action: 'ufficio_revoca', email: r.dataset.rev }); $('uf-pw').hidden = true; load(); }
+    } catch (err) { alert(ERR[err.message] || 'Errore: ' + err.message); }
+  });
+  $('uf-copy').onclick = function () {
+    var t = $('uf-pw-t').textContent, b = this;
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { b.textContent = '✓ Copiato'; setTimeout(function () { b.textContent = '📋 Copia'; }, 2000); })
+      .catch(function () { var rg = document.createRange(); rg.selectNodeContents($('uf-pw-t')); var sl = getSelection(); sl.removeAllRanges(); sl.addRange(rg); });
+  };
+  window.EqUfficioAdmin = { load: load };
 })();
 </script>
 </body>
