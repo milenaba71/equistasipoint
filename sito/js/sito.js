@@ -491,4 +491,6 @@
     $$('[data-year]').forEach((el) => { el.textContent = new Date().getFullYear(); });
   });
   window.addEventListener('storage', (e) => { if (e.key === KEY) paint(); });
+  // testi.js cambia le foto dei prodotti (scelte in /admin/): schede e carrello si ridisegnano
+  window.EqSito = { refresh() { if (document.readyState === 'loading') return; renderProducts(); paint(); } };
 })();
