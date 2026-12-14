@@ -9,7 +9,8 @@
 //   {action:"agenzia_lista" | "agenzia_crea" {email, note} | "agenzia_password" {email} | "agenzia_revoca" {email}}  (solo ufficio)
 //        accessi dell'agenzia: vedono solo Marketing; la password generata si mostra una sola volta all'ufficio
 //   {action:"ufficio_lista" | "ufficio_crea" {email, note} | "ufficio_password" {email} | "ufficio_revoca" {email}}  (solo ufficio)
-//        utenti dell'ufficio (news_editors): vedono tutto l'admin
+//        utenti dell'ufficio (news_editors): vedono tutto l'admin. Lista: tutto l'ufficio; modifiche: solo i super admin
+//   {action:"ufficio_super", email, super:true|false}  (solo super admin)  dà o toglie il ruolo di super admin
 //   {action:"invia", campaign_id}                (login admin o agenzia)     prepara i destinatari e invia il blocco successivo;
 //                                                                  l'admin richiama finché la risposta non dice finito
 //   POST …/newsletter?u=<token> con corpo «List-Unsubscribe=One-Click»: disiscrizione con un clic dai programmi di posta
@@ -123,15 +124,30 @@ async function agenzia(body: any, da: string) {
 const PRINCIPALE = "info@equistasi.com"; // sempre ufficio, non si toglie da qui
 // deno-lint-ignore no-explicit-any
 async function utentiUfficio(body: any, da: string) {
+  const { data: me } = await admin.from("news_editors").select("super").ilike("email", da).maybeSingle();
+  const sonoSuper = !!me?.super;
   if (body.action === "ufficio_lista") {
-    const { data, error } = await admin.from("news_editors").select("email, note, created_at, created_by, creato_qui").order("created_at");
+    const { data, error } = await admin.from("news_editors").select("email, note, created_at, created_by, creato_qui, super").order("created_at");
     if (error) throw new Error(error.message);
-    return { utenti: data || [], io: da };
+    return { utenti: data || [], io: da, super: sonoSuper };
   }
+  // creare, cambiare password, togliere l'accesso: solo i super admin
+  if (!sonoSuper) return { error: "solo_super" };
   const email = String(body.email || "").trim().toLowerCase();
   if (!EMAIL.test(email) || email.length > 200) return { error: "email" };
   const { data: row } = await admin.from("news_editors").select("*").ilike("email", email).maybeSingle();
 
+  if (body.action === "ufficio_super") {
+    if (!row) return { error: "non_trovato" };
+    const on = body.super === true;
+    if (!on) {
+      const { count } = await admin.from("news_editors").select("email", { count: "exact", head: true }).eq("super", true);
+      if (row.super && (count || 0) <= 1) return { error: "ultimo_super" };
+    }
+    const { error } = await admin.from("news_editors").update({ super: on }).eq("email", row.email);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  }
   if (body.action === "ufficio_revoca") {
     if (email === da) return { error: "te_stesso" };
     if (email === PRINCIPALE) return { error: "principale" };
