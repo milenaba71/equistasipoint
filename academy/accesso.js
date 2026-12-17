@@ -365,7 +365,10 @@
   let progTimer = 0, progLast = "";
   function reportProgress(p) {
     const body = { p_course: COURSE, p_done: p.done | 0, p_total: p.total | 0, p_completed: !!p.completed, p_name: p.name || null, p_cert: !!p.cert };
-    const send = () => { const k = JSON.stringify(body); if (k === progLast) return; progLast = k; api("/rest/v1/rpc/academy_progress_report", { auth: true, body }).catch(() => { progLast = ""; }); };
+    const send = () => { const k = JSON.stringify(body); if (k === progLast) return; progLast = k;
+      // con il seriale del Noleggio Prof non c'è un account: l'avanzamento si salva per dispositivo (academy-doc)
+      if (prof) { fetch(SB + "/functions/v1/academy-doc", { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify({ serial: prof.serial, phone: prof.phone, progress: { course: COURSE, done: body.p_completed ? Math.max(body.p_done, body.p_total) : body.p_done, total: body.p_total, cert: body.p_cert, name: body.p_name || "" } }) }).then((r) => { if (!r.ok) progLast = ""; }).catch(() => { progLast = ""; }); return; }
+      api("/rest/v1/rpc/academy_progress_report", { auth: true, body }).catch(() => { progLast = ""; }); };
     clearTimeout(progTimer);
     if (p.cert || p.completed) send(); else progTimer = setTimeout(send, 1500);
   }
