@@ -71,9 +71,9 @@
 
     <div class="card">
       <h2>Chi ha fatto il corso</h2>
-      <p class="muted"><b>Abilitato</b> = ha finito il corso e ricevuto l’attestato.</p>
+      <p class="muted"><b>Abilitato</b> = ha finito il corso. Da qui puoi scrivergli per iniziare l’affiancamento.</p>
       <div class="actions" style="margin-top:6px"><input type="search" id="pe-q" class="filter" placeholder="Cerca nome, email o seriale" aria-label="Cerca nome, email o seriale" />
-        <select id="pe-f" class="filter" aria-label="Stato"><option value="">Tutti</option><option value="ok">Abilitati (attestato ricevuto)</option><option value="fine">Corso finito, attestato non ancora ricevuto</option><option value="corso">Corso in corso</option></select>
+        <select id="pe-f" class="filter" aria-label="Stato"><option value="">Tutti</option><option value="ok">Abilitati (corso finito)</option><option value="corso">Corso in corso</option></select>
         <button type="button" id="pe-csv">Scarica elenco (Excel)</button></div>
       <div id="pe" style="margin-top:12px"></div>
     </div>
@@ -189,25 +189,30 @@
   function renderStats() {
     var c = ST.courses, line = function (label, k, f) { var v = function (x) { return f ? f(x[k]) : x[k]; }; return '<tr><td><b>' + label + '</b></td><td><span class="lab">Easy Start: </span>' + v(c.easy) + '</td><td><span class="lab">Neuroriabilitazione: </span>' + v(c.neuro) + '</td></tr>'; };
     $('st').innerHTML = '<div class="counts"><div><b>' + (c.easy.bought + c.neuro.bought) + '</b>corsi comprati</div><div><b>' + ((c.easy.amount + c.neuro.amount) / 100).toFixed(2).replace('.', ',') + ' €</b>incasso</div>' +
-      '<div><b>' + ST.prof_linked + '</b>Prof con accesso incluso</div><div><b>' + ST.prof_opened + '</b>Prof che hanno aperto un corso</div><div><b>' + ST.people.filter(function (p) { return p.certificate_at; }).length + '</b>attestati ricevuti</div></div>' +
+      '<div><b>' + ST.prof_linked + '</b>Prof con accesso incluso</div><div><b>' + ST.prof_opened + '</b>Prof che hanno aperto un corso</div><div><b>' + ST.people.filter(function (p) { return state(p) === 'ok'; }).length + '</b>abilitati (corsi finiti)</div></div>' +
       '<table><thead><tr><th></th><th>Easy Start</th><th>Neuroriabilitazione</th></tr></thead><tbody>' +
       line('Comprati', 'bought') + line('Pagamento iniziato e non finito (persone)', 'unpaid') + line('Accessi omaggio attivi', 'free') +
       line('Account che hanno aperto il corso', 'viewed') + line('Noleggi Prof che hanno aperto il corso', 'prof') + '</tbody></table>' +
       '<p class="muted" style="margin:8px 0 0">Noleggi Prof registrati: ' + ST.prof_total + ', di cui ' + ST.prof_linked + ' abbinati all’app. Gli account dell’ufficio e i pagamenti di prova non sono contati.</p>';
   }
-  var state = function (p) { return p.certificate_at ? 'ok' : p.completed_at ? 'fine' : 'corso'; };
-  var STATE = { ok: 'Abilitato', fine: 'Corso finito, manca l’attestato', corso: 'In corso' };
+  var state = function (p) { return p.completed_at || p.certificate_at ? 'ok' : 'corso'; };
+  var STATE = { ok: 'Abilitato', corso: 'In corso' };
+  function coachMail(p) {
+    var t = 'Buongiorno' + (p.name ? ' ' + p.name : '') + ',\n\ncomplimenti: ha completato il corso ' + (COURSE[p.course] || p.course) + ' dell\'Equistasi Academy.\n\nOra può iniziare il percorso in affiancamento con noi. Ci risponda a questa email indicando un recapito telefonico e i giorni in cui è disponibile, così organizziamo insieme il primo incontro.\n\nUn cordiale saluto,\nMilena Baroni\nEquistasi';
+    return 'mailto:' + encodeURIComponent(p.email) + '?subject=' + encodeURIComponent('Corso completato: può iniziare l\'affiancamento') + '&body=' + encodeURIComponent(t);
+  }
   function peopleRows() {
     var q = $('pe-q').value.trim().toLowerCase(), f = $('pe-f').value;
     return ST.people.filter(function (p) { return (!f || state(p) === f) && (!q || [p.name, p.email, p.serial].join(' ').toLowerCase().indexOf(q) >= 0); });
   }
   function renderPeople() {
     var l = peopleRows();
-    $('pe').innerHTML = !l.length ? '<p class="muted">' + (ST.people.length ? 'Nessun risultato.' : 'Ancora nessuno ha iniziato un corso.') + '</p>' : '<table><thead><tr><th>Persona</th><th>Corso</th><th>Stato</th><th>Moduli</th><th>Finito il</th><th>Attestato il</th></tr></thead><tbody>' + l.map(function (p) {
+    $('pe').innerHTML = !l.length ? '<p class="muted">' + (ST.people.length ? 'Nessun risultato.' : 'Ancora nessuno ha iniziato un corso.') + '</p>' : '<table><thead><tr><th>Persona</th><th>Corso</th><th>Stato</th><th>Moduli</th><th>Finito il</th><th>Attestato il</th><th></th></tr></thead><tbody>' + l.map(function (p) {
       var s = state(p);
       return '<tr><td><b>' + (p.name ? esc(p.name) : '<span class="muted">nome non indicato</span>') + '</b><br>' + (p.serial ? 'Noleggio Prof ' + esc(p.serial) : esc(p.email)) + '</td><td>' + esc(COURSE[p.course] || p.course) + '</td>' +
-        '<td><span class="badge ' + (s === 'ok' ? 'b-stripe' : s === 'fine' ? 'b-omaggio' : 'b-noleggio') + '" style="white-space:normal">' + (s === 'ok' ? '✓ ' : '') + STATE[s] + '</span></td>' +
-        '<td><span class="lab">Moduli: </span>' + (p.total ? p.done + '/' + p.total : '<span class="muted">—</span>') + '</td><td><span class="lab">Finito il: </span>' + (day(p.completed_at) || '<span class="muted">—</span>') + '</td><td><span class="lab">Attestato il: </span>' + (day(p.certificate_at) || '<span class="muted">—</span>') + '</td></tr>';
+        '<td><span class="badge ' + (s === 'ok' ? 'b-stripe' : 'b-noleggio') + '" style="white-space:normal">' + (s === 'ok' ? '✓ ' : '') + STATE[s] + '</span></td>' +
+        '<td><span class="lab">Moduli: </span>' + (p.total ? p.done + '/' + p.total : '<span class="muted">—</span>') + '</td><td><span class="lab">Finito il: </span>' + (day(p.completed_at) || '<span class="muted">—</span>') + '</td><td><span class="lab">Attestato il: </span>' + (day(p.certificate_at) || '<span class="muted">—</span>') + '</td>' +
+        '<td>' + (s !== 'ok' ? '' : p.email ? '<a href="' + coachMail(p) + '">Scrivi per l’affiancamento</a>' : '<span class="muted">Email non disponibile: cercala dal seriale</span>') + '</td></tr>';
     }).join('') + '</tbody></table>';
   }
   $('pe-q').addEventListener('input', function () { if (ST) renderPeople(); });
