@@ -1,14 +1,23 @@
 """Prepara la versione App Store per la revisione (senza inviarla).
 
 Uso: python3 asc_prepare.py <bundle_id> <versione> <build>
-Variabili: KEY_ID, ISSUER_ID, KEY_PATH, REVIEW_NOTES, CONTACT_FIRST, CONTACT_LAST, CONTACT_PHONE, CONTACT_EMAIL
+Variabili: KEY_ID, ISSUER_ID, KEY_PATH, REVIEW_NOTES, REVIEW_CODE, CONTACT_FIRST, CONTACT_LAST, CONTACT_PHONE, CONTACT_EMAIL
 """
 import os, sys
 
 from asc_upload import call
 
 
+def review_notes():
+    """Note per i revisori: il codice di prova è privato e sta nel secret REVIEW_CODE, mai nel repository."""
+    notes, code = os.environ["REVIEW_NOTES"], os.environ.get("REVIEW_CODE", "").strip()
+    if "{CODICE}" in notes and not code:
+        print("::error::Manca il secret REVIEW_CODE (codice di prova per Apple)"); sys.exit(1)
+    return notes.replace("{CODICE}", code)
+
+
 def main(bundle_id, version, build):
+    notes = review_notes()
     app = call("GET", "/apps?filter[bundleId]=%s" % bundle_id)["data"][0]
     found = call("GET", "/apps/%s/appStoreVersions?filter[platform]=IOS&filter[versionString]=%s" % (app["id"], version))["data"]
     if found:
@@ -35,7 +44,7 @@ def main(bundle_id, version, build):
 
     attrs = {"contactFirstName": os.environ["CONTACT_FIRST"], "contactLastName": os.environ["CONTACT_LAST"],
              "contactPhone": os.environ["CONTACT_PHONE"], "contactEmail": os.environ["CONTACT_EMAIL"],
-             "demoAccountRequired": False, "notes": os.environ["REVIEW_NOTES"]}
+             "demoAccountRequired": False, "notes": notes}
     rd = call("GET", "/appStoreVersions/%s/appStoreReviewDetail" % ver["id"], allow_fail=True)
     if rd and rd.get("data"):
         call("PATCH", "/appStoreReviewDetails/" + rd["data"]["id"], {"data": {"type": "appStoreReviewDetails",
