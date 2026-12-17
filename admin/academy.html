@@ -87,7 +87,7 @@
     <div class="card">
       <h2>Noleggi Prof e Academy</h2>
       <p class="muted" id="pf-note">Con il Noleggio Prof i corsi sono inclusi: si entra dall’app con il seriale, senza account.</p>
-      <div class="actions" style="margin-top:6px"><input type="search" id="pf-q" class="filter" placeholder="Cerca un seriale" aria-label="Cerca un seriale" />
+      <div class="actions" style="margin-top:6px"><input type="search" id="pf-q" class="filter" placeholder="Cerca seriale o cliente" aria-label="Cerca seriale o cliente" />
         <select id="pf-f" class="filter" aria-label="Filtra"><option value="">Tutti gli abbinati</option><option value="si">Hanno aperto un corso</option><option value="no">Non hanno aperto corsi</option></select>
         <button type="button" id="pf-csv">Scarica elenco (Excel)</button></div>
       <div id="pf" style="margin-top:12px"></div>
@@ -177,12 +177,17 @@
   });
 
   // ── statistiche e Noleggi Prof (funzione academy_stats: solo ufficio) ──
-  var ST = null;
+  var ST = null, NM = {};   // NM: seriale → cliente della Rubrica (funzione academy_prof_names)
+  function owner(serial) { return (serial && NM[serial]) || ''; }
   async function loadStats() {
     try {
       var r = await fetch(SB + '/rest/v1/rpc/academy_stats', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + await token(), 'Content-Type': 'application/json' }, body: '{}', cache: 'no-store' });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       var d = await r.json(); if (!d.ok) throw new Error('account non abilitato');
+      try {
+        var rn = await fetch(SB + '/rest/v1/rpc/academy_prof_names', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + await token(), 'Content-Type': 'application/json' }, body: '{}', cache: 'no-store' });
+        NM = rn.ok ? (await rn.json()) || {} : {};
+      } catch (e2) { NM = {}; }
       ST = d; renderStats(); renderPeople(); renderCarts(); renderProf();
     } catch (e) { $('st').innerHTML = '<p class="err">Le statistiche non si sono caricate (' + esc(e.message) + '). Ricarica la pagina.</p>'; $('pf').innerHTML = $('pe').innerHTML = $('ca').innerHTML = ''; }
   }
@@ -203,13 +208,13 @@
   }
   function peopleRows() {
     var q = $('pe-q').value.trim().toLowerCase(), f = $('pe-f').value;
-    return ST.people.filter(function (p) { return (!f || state(p) === f) && (!q || [p.name, p.email, p.serial].join(' ').toLowerCase().indexOf(q) >= 0); });
+    return ST.people.filter(function (p) { return (!f || state(p) === f) && (!q || [p.name, p.email, p.serial, owner(p.serial)].join(' ').toLowerCase().indexOf(q) >= 0); });
   }
   function renderPeople() {
     var l = peopleRows();
     $('pe').innerHTML = !l.length ? '<p class="muted">' + (ST.people.length ? 'Nessun risultato.' : 'Ancora nessuno ha iniziato un corso.') + '</p>' : '<table><thead><tr><th>Persona</th><th>Corso</th><th>Stato</th><th>Moduli</th><th>Finito il</th><th>Attestato il</th><th></th></tr></thead><tbody>' + l.map(function (p) {
       var s = state(p);
-      return '<tr><td><b>' + (p.name ? esc(p.name) : '<span class="muted">nome non indicato</span>') + '</b><br>' + (p.serial ? 'Noleggio Prof ' + esc(p.serial) : esc(p.email)) + '</td><td>' + esc(COURSE[p.course] || p.course) + '</td>' +
+      return '<tr><td><b>' + (p.name ? esc(p.name) : '<span class="muted">nome non indicato</span>') + '</b><br>' + (p.serial ? 'Noleggio Prof ' + esc(p.serial) + (owner(p.serial) ? '<br><span class="muted">Cliente: ' + esc(owner(p.serial)) + '</span>' : '') : esc(p.email)) + '</td><td>' + esc(COURSE[p.course] || p.course) + '</td>' +
         '<td><span class="badge ' + (s === 'ok' ? 'b-stripe' : 'b-noleggio') + '" style="white-space:normal">' + (s === 'ok' ? '✓ ' : '') + STATE[s] + '</span></td>' +
         '<td><span class="lab">Moduli: </span>' + (p.total ? p.done + '/' + p.total : '<span class="muted">—</span>') + '</td><td><span class="lab">Finito il: </span>' + (day(p.completed_at) || '<span class="muted">—</span>') + '</td><td><span class="lab">Attestato il: </span>' + (day(p.certificate_at) || '<span class="muted">—</span>') + '</td>' +
         '<td>' + (s !== 'ok' ? '' : p.email ? '<a href="' + coachMail(p) + '">Scrivi per l’affiancamento</a>' : '<span class="muted">Email non disponibile: cercala dal seriale</span>') + '</td></tr>';
@@ -219,10 +224,10 @@
   $('pe-f').addEventListener('change', function () { if (ST) renderPeople(); });
   $('pe-csv').addEventListener('click', function () {
     if (!ST) return;
-    var lines = [['Nome e cognome', 'Email', 'Seriale Noleggio Prof', 'Corso', 'Stato', 'Moduli completati', 'Moduli totali', 'Finito il', 'Attestato il'].join(';')];
+    var lines = [['Nome e cognome', 'Email', 'Seriale Noleggio Prof', 'Cliente del dispositivo', 'Corso', 'Stato', 'Moduli completati', 'Moduli totali', 'Finito il', 'Attestato il'].join(';')];
     // apici e inizio formula: il nome lo scrive la persona sull'attestato
     var q = function (v) { v = String(v == null ? '' : v); if (/^[=+@-]/.test(v)) v = "'" + v; return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
-    peopleRows().forEach(function (p) { lines.push([p.name, p.email, p.serial, COURSE[p.course] || p.course, STATE[state(p)], p.done, p.total, day(p.completed_at), day(p.certificate_at)].map(q).join(';')); });
+    peopleRows().forEach(function (p) { lines.push([p.name, p.email, p.serial, owner(p.serial), COURSE[p.course] || p.course, STATE[state(p)], p.done, p.total, day(p.completed_at), day(p.certificate_at)].map(q).join(';')); });
     var a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
     a.download = 'academy-abilitati-' + new Date().toISOString().slice(0, 10) + '.csv'; a.click();
@@ -236,7 +241,7 @@
   }
   function profRows() {
     var q = $('pf-q').value.trim().toUpperCase(), f = $('pf-f').value;
-    return ST.devices.filter(function (d) { var o = !!(d.uses.easy || d.uses.neuro); return (!q || d.serial.toUpperCase().indexOf(q) >= 0) && (!f || (f === 'si') === o); });
+    return ST.devices.filter(function (d) { var o = !!(d.uses.easy || d.uses.neuro); return (!q || (d.serial + ' ' + owner(d.serial)).toUpperCase().indexOf(q) >= 0) && (!f || (f === 'si') === o); });
   }
   function renderProf() {
     $('pf-note').textContent = 'Con il Noleggio Prof i corsi sono inclusi: si entra dall’app con il seriale, senza account. Le aperture si contano dal ' + day(ST.since + 'T12:00:00') + ': prima non venivano registrate.';
@@ -246,8 +251,8 @@
         (u.completed ? '<br><span class="badge b-stripe">Completato</span>' : u.total ? '<br>' + u.done + '/' + u.total + ' moduli<div class="pbar"><i style="width:' + Math.round(u.done / u.total * 100) + '%"></i></div>' : '');
     };
     var l = profRows();
-    $('pf').innerHTML = !l.length ? '<p class="muted">Nessun risultato.</p>' : '<p class="muted">' + l.length + ' dispositivi</p><table><thead><tr><th>Seriale</th><th>Easy Start</th><th>Neuroriabilitazione</th><th>PDF protocolli</th><th>Ultimo uso app</th></tr></thead><tbody>' + l.map(function (d) {
-      return '<tr><td><b>' + esc(d.serial) + '</b><br><span class="muted">' + (d.linked ? 'abbinato il ' + day(d.linked) : 'non più abbinato') + '</span>' + d.accounts.map(function (e) { return '<br>' + esc(e); }).join('') + '</td>' +
+    $('pf').innerHTML = !l.length ? '<p class="muted">Nessun risultato.</p>' : '<p class="muted">' + l.length + ' dispositivi</p><table><thead><tr><th>Dispositivo e cliente</th><th>Easy Start</th><th>Neuroriabilitazione</th><th>PDF protocolli</th><th>Ultimo uso app</th></tr></thead><tbody>' + l.map(function (d) {
+      return '<tr><td><b>' + esc(owner(d.serial) || 'Cliente non in rubrica') + '</b><br>' + esc(d.serial) + '<br><span class="muted">' + (d.linked ? 'abbinato il ' + day(d.linked) : 'non più abbinato') + '</span>' + d.accounts.map(function (e) { return '<br>' + esc(e); }).join('') + '</td>' +
         '<td>' + cell(d.uses.easy, 'Easy Start') + '</td><td>' + cell(d.uses.neuro, 'Neuroriabilitazione') + '</td>' +
         '<td><span class="lab">PDF protocolli: </span>' + (d.uses.pdf ? d.uses.pdf.opens : 0) + '</td><td><span class="lab">Ultimo uso app: </span>' + (d.app_last ? day(d.app_last + 'T12:00:00') : '<span class="muted">—</span>') + '</td></tr>';
     }).join('') + '</tbody></table>';
@@ -257,10 +262,10 @@
   $('pf-csv').addEventListener('click', function () {
     if (!ST) return;
     var u = function (d, k, f) { var x = d.uses[k]; return x ? f(x) : ''; };
-    var lines = [['Seriale', 'Abbinato il', 'Easy Start aperture', 'Easy Start moduli', 'Neuroriabilitazione aperture', 'Neuroriabilitazione moduli', 'PDF protocolli', 'Ultimo uso app'].join(';')];
+    var lines = [['Seriale', 'Cliente', 'Abbinato il', 'Easy Start aperture', 'Easy Start moduli', 'Neuroriabilitazione aperture', 'Neuroriabilitazione moduli', 'PDF protocolli', 'Ultimo uso app'].join(';')];
     profRows().forEach(function (d) {
       var m = function (x) { return x.total ? x.done + ' su ' + x.total : ''; }, o = function (x) { return x.opens; };
-      lines.push([d.serial, day(d.linked), u(d, 'easy', o), u(d, 'easy', m), u(d, 'neuro', o), u(d, 'neuro', m), u(d, 'pdf', o), d.app_last ? day(d.app_last + 'T12:00:00') : ''].join(';'));
+      lines.push([d.serial, owner(d.serial).replace(/;/g, ','), day(d.linked), u(d, 'easy', o), u(d, 'easy', m), u(d, 'neuro', o), u(d, 'neuro', m), u(d, 'pdf', o), d.app_last ? day(d.app_last + 'T12:00:00') : ''].join(';'));
     });
     var a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
