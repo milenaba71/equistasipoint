@@ -14,9 +14,9 @@ on:
         required: true
         default: "54"
       notes:
-        description: "Note per i revisori Apple"
+        description: "Note per i revisori Apple ({CODICE} viene sostituito dal secret REVIEW_CODE)"
         required: true
-        default: "L’app richiede il codice del dispositivo Equistasi. Codice di prova: DEMO2026. Nella prima schermata tocca il riquadro «Clicca qui e abbina il dispositivo»: la fotocamera serve solo per leggere il codice sul dispositivo fisico. Se non legge nessun codice (o se neghi la fotocamera), dopo 10 secondi compare il campo «Scrivi qui il codice»: scrivi DEMO2026 e tocca «Abbina». Dopo l’abbinamento parte un breve video tutorial con il pulsante «Salta»; poi scegli un profilo (es. Dolore), spunta «Accetto ed entro» e tocca «Continua». Video e attivazione richiedono internet. Il link Shop apre il negozio online dei dispositivi fisici Equistasi (shop.equistasi.com). / The app requires the code of the Equistasi device. Demo code: DEMO2026. On the first screen tap the box «Clicca qui e abbina il dispositivo» (the camera is only used to read the code on the physical device). If no code is read (or camera access is denied), after 10 seconds the field «Scrivi qui il codice» appears: type DEMO2026 and tap «Abbina». A short tutorial with a «Skip» button follows; then choose a profile, tick «Accetto ed entro» and tap «Continua». Videos and activation need an internet connection."
+        default: "L’app richiede il codice del dispositivo Equistasi. Codice di prova: {CODICE}. Nella prima schermata tocca il riquadro «Clicca qui e abbina il dispositivo»: la fotocamera serve solo per leggere il codice sul dispositivo fisico. Se non legge nessun codice (o se neghi la fotocamera), dopo 10 secondi compare il campo «Scrivi qui il codice»: scrivi {CODICE} e tocca «Abbina». Dopo l’abbinamento parte un breve video tutorial con il pulsante «Salta»; poi scegli un profilo (es. Dolore), spunta «Accetto ed entro» e tocca «Continua». Video e attivazione richiedono internet. Il link Shop apre il negozio online dei dispositivi fisici Equistasi (shop.equistasi.com). / The app requires the code of the Equistasi device. Demo code: {CODICE}. On the first screen tap the box «Clicca qui e abbina il dispositivo» (the camera is only used to read the code on the physical device). If no code is read (or camera access is denied), after 10 seconds the field «Scrivi qui il codice» appears: type {CODICE} and tap «Abbina». A short tutorial with a «Skip» button follows; then choose a profile, tick «Accetto ed entro» and tap «Continua». Videos and activation need an internet connection."
 jobs:
   prepare:
     runs-on: ubuntu-latest
@@ -38,6 +38,7 @@ jobs:
       - name: Prepara la versione
         env:
           REVIEW_NOTES: ${{ inputs.notes }}
+          REVIEW_CODE: ${{ secrets.REVIEW_CODE }}
           BUILD: ${{ inputs.build }}
           CONTACT_FIRST: Milena
           CONTACT_LAST: Baroni

@@ -162,7 +162,8 @@ def all_rows(path):
         start += 1000
 
 
-have = {r["serial"] for r in all_rows("devices?select=serial&order=serial")}
+# i codici di prova privati (demo = true) non vengono da Airtable: non si toccano
+have = {r["serial"] for r in all_rows("devices?select=serial&demo=is.false&order=serial")}
 gone = sorted(have - set(rows) - KEEP)
 if gone and len(gone) <= max(20, len(have) // 5):
     for i in range(0, len(gone), 100):

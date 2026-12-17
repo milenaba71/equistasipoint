@@ -36,10 +36,13 @@ Le informazioni hanno carattere generale e non sostituiscono il parere del medic
 equistasi,trigger point,dolore,applicazione,dispositivo,cervicale,schiena,sport,equilibrio,parkinson
 
 ## Note per la revisione (App Review / Google)
-L'app richiede il numero di serie del dispositivo. **Fornire un numero di serie di prova valido** in Airtable
-(es. creare un dispositivo "DEMO" in *Abbinamento Kit*) e indicarlo qui:
+L'app richiede il numero di serie del dispositivo. Apple e Google hanno **un codice di prova privato ciascuno**
+(`devices.demo = true` su Supabase). I codici **non** si scrivono qui: il repository è pubblico.
 
-> Numero di serie di prova: **DEMO2026** (inserirlo nella schermata iniziale "Attiva l'app"; kit "DEMO – Revisione App Store" in Airtable).
+- Apple: secret GitHub `REVIEW_CODE`, inserito nelle note da «App Store: prepara revisione».
+- Google: Play Console → Contenuti dell'app → Accesso all'app (si aggiorna a mano).
+
+> Inserire il codice nella schermata iniziale "Attiva l'app".
 > Scegliere un profilo, spuntare "Accetto ed entro". Il promemoria delle 2 ore si trova nella barra in basso.
 
 ## Privacy – cosa dichiarare
