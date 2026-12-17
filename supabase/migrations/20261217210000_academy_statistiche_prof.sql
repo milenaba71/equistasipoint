@@ -83,6 +83,13 @@ begin
           union all
           select '', null, u.serial, u.kind, u.done, u.total, u.completed_at, null, u.last_at from public.academy_prof_uses u
            where u.kind <> 'pdf' and not exists (select 1 from public.academy_prof_certs c where c.serial = u.serial and c.course = u.kind)) x),
+      -- pagamenti iniziati e non finiti (solo veri, non di prova), una riga per persona e corso
+      'carts', (select coalesce(jsonb_agg(to_jsonb(x) order by x.last_at desc), '[]') from (
+          select us.email::text as email, coalesce(max(us.raw_user_meta_data ->> 'full_name'), '') as name, k.course, count(*) as tries, max(k.created_at) as last_at
+            from public.academy_checkouts k join auth.users us on us.id = k.user_id
+           where k.session_id like 'cs_live%' and k.status <> 'pagata' and lower(us.email) not in (select e from ed)
+             and not exists (select 1 from public.academy_access a where a.user_id = k.user_id and a.course = k.course and a.source = 'stripe')
+           group by us.id, us.email, k.course) x),
       'devices', (select coalesce(jsonb_agg(jsonb_build_object('serial', p.serial, 'linked', p.linked_at,
           'app_last', (select max(day) from public.app_usage_day a where a.phone_id = p.phone_id),
           'accounts', (select coalesce(jsonb_agg(distinct a.email), '[]') from public.academy_access a where a.source = 'noleggio' and a.note = 'Noleggio Prof ' || p.serial),

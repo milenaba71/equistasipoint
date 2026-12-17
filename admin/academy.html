@@ -79,6 +79,12 @@
     </div>
 
     <div class="card">
+      <h2>Pagamenti non finiti</h2>
+      <p class="muted">Persone che hanno aperto la pagina di pagamento di un corso senza completarla. Chi poi compra sparisce da qui.</p>
+      <div id="ca"></div>
+    </div>
+
+    <div class="card">
       <h2>Noleggi Prof e Academy</h2>
       <p class="muted" id="pf-note">Con il Noleggio Prof i corsi sono inclusi: si entra dall’app con il seriale, senza account.</p>
       <div class="actions" style="margin-top:6px"><input type="search" id="pf-q" class="filter" placeholder="Cerca un seriale" aria-label="Cerca un seriale" />
@@ -177,8 +183,8 @@
       var r = await fetch(SB + '/rest/v1/rpc/academy_stats', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + await token(), 'Content-Type': 'application/json' }, body: '{}', cache: 'no-store' });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       var d = await r.json(); if (!d.ok) throw new Error('account non abilitato');
-      ST = d; renderStats(); renderPeople(); renderProf();
-    } catch (e) { $('st').innerHTML = '<p class="err">Le statistiche non si sono caricate (' + esc(e.message) + '). Ricarica la pagina.</p>'; $('pf').innerHTML = $('pe').innerHTML = ''; }
+      ST = d; renderStats(); renderPeople(); renderCarts(); renderProf();
+    } catch (e) { $('st').innerHTML = '<p class="err">Le statistiche non si sono caricate (' + esc(e.message) + '). Ricarica la pagina.</p>'; $('pf').innerHTML = $('pe').innerHTML = $('ca').innerHTML = ''; }
   }
   function renderStats() {
     var c = ST.courses, line = function (label, k, f) { var v = function (x) { return f ? f(x[k]) : x[k]; }; return '<tr><td><b>' + label + '</b></td><td><span class="lab">Easy Start: </span>' + v(c.easy) + '</td><td><span class="lab">Neuroriabilitazione: </span>' + v(c.neuro) + '</td></tr>'; };
@@ -216,6 +222,13 @@
     a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
     a.download = 'academy-abilitati-' + new Date().toISOString().slice(0, 10) + '.csv'; a.click();
   });
+  function renderCarts() {
+    var body = function (c) { return 'Buongiorno' + (c.name ? ' ' + c.name : '') + ',\n\nabbiamo visto che ha iniziato l\'acquisto del corso ' + (COURSE[c.course] || c.course) + ' dell\'Equistasi Academy, ma che il pagamento non è stato completato.\n\nHa avuto qualche difficoltà? Se ci risponde a questa email, la aiutiamo volentieri.\n\nSe invece ha cambiato idea, non deve fare nulla.\n\nUn cordiale saluto,\nEquistasi'; };
+    $('ca').innerHTML = !ST.carts.length ? '<p class="muted">Nessun pagamento in sospeso.</p>' : '<table><thead><tr><th>Persona</th><th>Corso</th><th>Ultimo tentativo</th><th></th></tr></thead><tbody>' + ST.carts.map(function (c) {
+      return '<tr><td>' + (c.name ? '<b>' + esc(c.name) + '</b><br>' : '') + esc(c.email) + '</td><td>' + esc(COURSE[c.course] || c.course) + '</td><td><span class="lab">Ultimo tentativo: </span>' + day(c.last_at) + (c.tries > 1 ? ' <span class="muted">(' + c.tries + ' tentativi)</span>' : '') + '</td>' +
+        '<td><a href="mailto:' + encodeURIComponent(c.email) + '?subject=' + encodeURIComponent('Il suo acquisto all\'Equistasi Academy: possiamo aiutarla?') + '&body=' + encodeURIComponent(body(c)) + '">Scrivi un\'email</a></td></tr>';
+    }).join('') + '</tbody></table>';
+  }
   function profRows() {
     var q = $('pf-q').value.trim().toUpperCase(), f = $('pf-f').value;
     return ST.devices.filter(function (d) { var o = !!(d.uses.easy || d.uses.neuro); return (!q || d.serial.toUpperCase().indexOf(q) >= 0) && (!f || (f === 'si') === o); });
