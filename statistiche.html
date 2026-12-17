@@ -4,121 +4,200 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>Equistasi Point · Utilizzo settimanale</title>
+  <title>Equistasi Point · Statistiche dell’app</title>
   <style>
-    :root { --navy: #23266f; --bg: #f3f5fa; --card: #fff; --txt: #161a33; --muted: #5d6480; --border: #e1e5ef; --bar: #2f3496; }
+    :root { --navy: #23266f; --bg: #f3f5fa; --card: #fff; --txt: #161a33; --muted: #5d6480; --border: #e1e5ef; --s1: #257de0; --s2: #f47230; }
     * { box-sizing: border-box; }
     body { margin: 0; background: var(--bg); color: var(--txt); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-    main { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
+    main { max-width: 900px; margin: 0 auto; padding: 24px 16px 48px; }
     h1 { color: var(--navy); font-size: 1.5rem; margin: 0 0 4px; }
+    h2 { font-size: 1.05rem; margin: 0 0 4px; color: var(--navy); }
+    p { margin: 0; }
     .muted { color: var(--muted); font-size: .9rem; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-top: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-top: 16px; }
     form { display: flex; gap: 8px; flex-wrap: wrap; }
     input { flex: 1 1 200px; font: inherit; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; text-transform: uppercase; }
     button { font: inherit; padding: 10px 16px; border: 0; border-radius: 10px; background: var(--navy); color: #fff; cursor: pointer; }
-    .big { font-size: 2.6rem; font-weight: 700; color: var(--navy); line-height: 1; }
-    table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+    button:focus-visible, summary:focus-visible, input:focus-visible { outline: 3px solid var(--s1); outline-offset: 2px; }
+    .bar-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 16px; }
+    .seg { display: flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--card); }
+    .seg button { border-radius: 0; background: none; color: var(--txt); min-height: 44px; }
+    .seg button[aria-pressed="true"] { background: var(--navy); color: #fff; }
+    .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 16px; }
+    .tiles .card { margin: 0; }
+    .num { font-size: 2rem; font-weight: 700; color: var(--navy); line-height: 1.15; }
+    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .two .card { min-width: 0; }
+    .scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: .95rem; margin-top: 8px; }
     th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
     th { color: var(--muted); font-weight: 600; font-size: .85rem; }
-    td.n { font-variant-numeric: tabular-nums; font-weight: 600; }
-    .bar { height: 8px; background: var(--bar); border-radius: 4px; margin-top: 4px; min-width: 2px; }
-    .tags span { display: inline-block; background: #eef1fb; border-radius: 8px; padding: 2px 8px; margin: 2px 4px 2px 0; font-size: .85rem; }
-    .err { color: #c8372d; }
+    td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    th.n { white-space: normal; }
+    #weeks td:first-child { white-space: nowrap; }
+    td.b { width: 34%; vertical-align: middle; }
+    .bar { height: 10px; background: var(--s1); border-radius: 0 4px 4px 0; min-width: 2px; }
+    .key { display: flex; gap: 16px; flex-wrap: wrap; font-size: .88rem; margin: 8px 0; }
+    .key i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+    #plot { position: relative; touch-action: pan-y; }
+    #plot svg { display: block; width: 100%; }
+    #plot text { font-size: 12px; fill: var(--muted); }
+    #tip { position: absolute; top: 0; pointer-events: none; background: var(--txt); color: #fff; font-size: .82rem; padding: 6px 10px; border-radius: 8px; white-space: nowrap; }
+    details { margin-top: 12px; } summary { cursor: pointer; color: var(--navy); padding: 8px 0; }
+    .err { color: #b52e25; }
+    @media (max-width: 640px) { .tiles { grid-template-columns: 1fr 1fr; } .two { grid-template-columns: 1fr; gap: 0; } td.b { width: 24%; } #weeks table { font-size: .88rem; } }
   </style>
 </head>
 <body>
 <main>
-  <h1>Equistasi Point · numeri</h1>
-  <p class="muted">Dispositivi abbinati all'app e persone che la usano ogni settimana. Dati anonimi: nessun nome, seriale o telefono.</p>
-  <div class="card" id="login">
+  <h1>Statistiche dell’app</h1>
+  <p class="muted">Dati anonimi: nessun nome, seriale o numero di telefono.</p>
+  <div class="card" id="login" hidden>
     <form id="f"><input id="code" autocomplete="off" placeholder="Codice di accesso" aria-label="Codice di accesso" /><button>Mostra</button></form>
-    <p id="msg" class="muted" style="margin:8px 0 0"></p>
+    <p class="muted" style="margin-top:8px">Oppure <a href="admin/">entra nel pannello</a> e apri da lì «Statistiche dell’app»: il codice non serve.</p>
   </div>
-  <div id="dev"></div>
+  <div class="bar-top" id="filters" hidden>
+    <div class="seg" role="group" aria-label="Periodo"><button data-d="7">7 giorni</button><button data-d="30">30 giorni</button><button data-d="90">90 giorni</button></div>
+  </div>
+  <p id="msg" class="muted" role="status" style="margin-top:12px"></p>
   <div id="out"></div>
+  <div id="dev"></div>
+  <div id="weeks"></div>
 </main>
 <script>
 (function () {
-  var URL_ = 'https://lxnntieqcumhjnvfbbgu.supabase.co/rest/v1/rpc/app_week_stats';
-  var URL_DEV = 'https://lxnntieqcumhjnvfbbgu.supabase.co/rest/v1/rpc/app_device_stats';
+  var SB = 'https://lxnntieqcumhjnvfbbgu.supabase.co';
   var KEY = 'sb_publishable_TYFg4ICPgE_FSTCCYPf4Zg_AyvuPXrO';
   var DEVNAMES = { 'noleggio prof': 'Noleggio prof', 'noleggio privato': 'Noleggio privato', SILICON: 'Silicon', 'SILICON FAMILY': 'Silicon Family', GEL: 'Gel', ELVY: 'Elvy', altro: 'Altro' };
-  var NAMES = { prof: 'Noleggio prof', silicon: 'Silicon', gel: 'Gel', rent: 'Noleggio privato', nessuno: 'Senza dispositivo abbinato', ios: 'iPhone', android: 'Android', web: 'Sito' };
-  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-  var get = function (k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
-  var put = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
-  var fmt = function (d) { var p = d.split('-'); return p[2] + '/' + p[1]; };
-  var plus6 = function (d) { var t = new Date(d + 'T12:00:00'); t.setDate(t.getDate() + 6); return ('0' + t.getDate()).slice(-2) + '/' + ('0' + (t.getMonth() + 1)).slice(-2); };
-  var tags = function (o) { return Object.keys(o).sort(function (a, b) { return o[b] - o[a]; }).map(function (k) { return '<span>' + esc(NAMES[k] || k) + ': <b>' + o[k] + '</b></span>'; }).join(''); };
-
-  function showDev(d) {
-    var k = d.kind || {}; var max = 1; Object.keys(k).forEach(function (x) { max = Math.max(max, k[x]); });
-    var wmax = Math.max.apply(null, (d.weeks || []).map(function (w) { return w.n; }).concat([1]));
-    document.getElementById('dev').innerHTML =
-      '<div class="card"><div class="muted">Dispositivi abbinati all\'app (dal ' + fmt(d.since) + '/' + d.since.slice(0, 4) + ')</div><div class="big">' + d.devices + '</div>' +
-      '<div class="muted">su ' + d.phones + ' telefoni · ' + d.last7 + ' negli ultimi 7 giorni · ' + d.last30 + ' negli ultimi 30</div></div>' +
-      '<div class="card"><table><thead><tr><th>Tipo di dispositivo</th><th>Abbinati</th></tr></thead><tbody>' +
-      Object.keys(k).sort(function (a, b) { return k[b] - k[a]; }).map(function (x) {
-        return '<tr><td>' + esc(DEVNAMES[x] || x) + '</td><td class="n">' + k[x] + '<div class="bar" style="width:' + Math.round(k[x] / max * 100) + '%"></div></td></tr>';
-      }).join('') + '</tbody></table></div>' +
-      '<div class="card"><table><thead><tr><th>Settimana</th><th>Nuovi abbinamenti</th></tr></thead><tbody>' +
-      (d.weeks || []).map(function (w) { return '<tr><td>' + fmt(w.week) + ' – ' + plus6(w.week) + '</td><td class="n">' + w.n + '<div class="bar" style="width:' + Math.round(w.n / wmax * 100) + '%"></div></td></tr>'; }).join('') +
-      '</tbody></table></div>' +
-      ((d.demo || []).length ? '<div class="card"><table><thead><tr><th>Codice demo' + (d.demo_since ? ' (dal ' + fmt(d.demo_since) + '/' + d.demo_since.slice(0, 4) + ')' : '') + '</th><th>Telefoni</th><th>Usato negli ultimi 7 giorni</th></tr></thead><tbody>' +
-        d.demo.map(function (x) { return '<tr><td>' + esc(x.serial) + '</td><td class="n">' + x.phones + '</td><td class="n">' + x.last7 + '</td></tr>'; }).join('') +
-        '</tbody></table><p class="muted" style="margin:8px 0 0">I codici demo non sono contati nei dispositivi abbinati.</p></div>' : '') +
-      '<h2 style="color:var(--navy);font-size:1.15rem;margin:28px 0 0">Persone che usano l\'app con un dispositivo abbinato</h2>';
-  }
-
+  var NAMES = { prof: 'Noleggio prof', silicon: 'Silicon', gel: 'Gel', rent: 'Noleggio privato', ios: 'iPhone', android: 'Android', web: 'Sito', altro: 'Altro' };
   var SECN = { home: 'Home', mappa: 'Mappa del dolore e trigger point', metameri: 'Dermatomeri e metameri', protocolli: 'Protocolli', video: 'Video', promemoria: 'Promemoria',
     novita: 'Novità', sedia: 'Test della sedia', test: 'Misura (elenco dei test)', 'test/equilibrio': 'Test di equilibrio', 'test/ortostasi': 'Test di ortostasi', 'test/salto': 'Test del salto', 'test/sprint': 'Test dello sprint',
     postura: 'Postura', 'postura/stabilita': 'Postura · stabilità', 'postura/tronco': 'Postura · tronco', 'postura/testa': 'Postura · testa', 'postura/schiena': 'Postura · schiena',
     'postura/foto': 'Postura · foto', 'postura/fotoconfronto': 'Postura · confronto foto', 'postura/risultato': 'Postura · risultato', 'postura/confronto': 'Postura · confronto', 'postura/progressi': 'Postura · progressi', 'postura/report': 'Report PDF',
     pro: 'Strumenti professionista (elenco)', 'pro/movimento': 'Pro · analisi del movimento', 'pro/gonio': 'Pro · analisi del movimento', 'pro/andatura': 'Pro · analisi del cammino', 'pro/scolio': 'Pro · scoliometro',
-    'pro/tug': 'Pro · Timed Up and Go', 'pro/cammino': 'Pro · cammino su 10 metri', 'pro/esercizi': 'Pro · programma di esercizi', 'pro/dolore': 'Dolore e uso del dispositivo', 'pro/protocolli': 'Pro · protocolli' };
-  function sectionsCard(cur, prev) {
-    var c = cur.sections || {}; var p = (prev && prev.sections) || {};
-    var keys = Object.keys(c).concat(Object.keys(p).filter(function (k) { return !(k in c); }));
-    if (!keys.length) return '<div class="card"><h3 style="margin:0 0 6px">Strumenti usati</h3><p class="muted" style="margin:0">Ancora nessun dato: il conteggio parte da oggi.</p></div>';
-    keys.sort(function (a, b) { return (c[b] || 0) - (c[a] || 0); });
-    var max = Math.max.apply(null, keys.map(function (k) { return c[k] || 0; }).concat([1]));
-    return '<div class="card"><h3 style="margin:0 0 6px">Strumenti usati questa settimana</h3><p class="muted" style="margin:0 0 8px">Persone diverse (con dispositivo) che hanno aperto ogni sezione.</p><table><thead><tr><th>Sezione</th><th>Persone</th><th>Sett. scorsa</th></tr></thead><tbody>' +
-      keys.map(function (k) { return '<tr><td>' + esc(SECN[k] || k) + '</td><td class="n">' + (c[k] || 0) + '<div class="bar" style="width:' + Math.round((c[k] || 0) / max * 100) + '%"></div></td><td class="n">' + (p[k] || 0) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+    'pro/tug': 'Pro · Timed Up and Go', 'pro/cammino': 'Pro · cammino su 10 metri', 'pro/esercizi': 'Pro · programma di esercizi', 'pro/dolore': 'Dolore e uso del dispositivo', 'pro/protocolli': 'Pro · protocolli', 'pro/video': 'Pro · video', 'pro/razionale': 'Pro · razionale scientifico', 'pro/percorsi': 'Pro · percorsi', 'pro/msd': 'Pro · MSD', 'pro/mtp': 'Pro · MTP', 'pro/entesi': 'Pro · entesi' };
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var get = function (k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+  var put = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
+  var fmt = function (d) { var p = d.split('-'); return p[2] + '/' + p[1]; };
+  var plus6 = function (d) { var t = new Date(d + 'T12:00:00'); t.setDate(t.getDate() + 6); return ('0' + t.getDate()).slice(-2) + '/' + ('0' + (t.getMonth() + 1)).slice(-2); };
+  var it = function (n) { return Number(n).toLocaleString('it-IT'); };
+  var sum = function (o) { return Object.keys(o).reduce(function (a, k) { return a + o[k]; }, 0); };
+  var days = 30, code = get('eq-stats-code'), run = 0, daily = [];
+
+  // ── accesso: sessione del pannello (stessa scheda) oppure codice ──
+  function sess() { try { return JSON.parse(sessionStorage.getItem('eq-admin') || 'null'); } catch (e) { return null; } }
+  async function bearer() {
+    var s = sess(); if (!s || !s.at) return '';
+    if (Date.now() < s.exp - 60000) return s.at;
+    var r = await fetch(SB + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: s.rt }) });
+    var d = await r.json().catch(function () { return {}; });
+    if (!r.ok || !d.access_token) return '';
+    s = { at: d.access_token, rt: d.refresh_token, exp: Date.now() + (d.expires_in || 3600) * 1000, email: s.email };
+    try { sessionStorage.setItem('eq-admin', JSON.stringify(s)); } catch (e) {}
+    return s.at;
+  }
+  async function rpc(fn, body, tok) {
+    var h = { apikey: KEY, 'Content-Type': 'application/json' }; if (tok) h.Authorization = 'Bearer ' + tok;
+    var r = await fetch(SB + '/rest/v1/rpc/' + fn, { method: 'POST', headers: h, body: JSON.stringify(body), cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
   }
 
-  function show(weeks) {
-    var max = Math.max.apply(null, weeks.map(function (w) { return w.people; }).concat([1]));
-    var cur = weeks[0], prev = weeks[1] || { people: 0 };
-    document.getElementById('out').innerHTML =
-      '<div class="card"><div class="muted">Questa settimana (' + fmt(cur.week) + ' – ' + plus6(cur.week) + ')</div><div class="big">' + cur.people + '</div>' +
-      '<div class="muted">La settimana scorsa: ' + prev.people + '</div><div class="tags" style="margin-top:10px">' + tags(cur.kind) + '</div><div class="tags">' + tags(cur.platform) + '</div>' +
-      '<p class="muted" style="margin:12px 0 0">In più <b>' + (cur.visitors || 0) + '</b> visitatori senza dispositivo (hanno aperto l\'app ma non l\'hanno attivata) · la settimana scorsa ' + (prev.visitors || 0) + '</p></div>' +
-      '<div class="card"><table><thead><tr><th>Settimana</th><th>Persone con dispositivo</th><th>Dispositivi</th><th>Sistema</th><th>Visitatori senza dispositivo</th></tr></thead><tbody>' +
-      weeks.map(function (w) {
-        return '<tr><td>' + fmt(w.week) + ' – ' + plus6(w.week) + '</td><td class="n">' + w.people + '<div class="bar" style="width:' + Math.round(w.people / max * 100) + '%"></div></td>' +
-          '<td class="tags">' + tags(w.kind) + '</td><td class="tags">' + tags(w.platform) + '</td><td class="n">' + (w.visitors || 0) + '</td></tr>';
-      }).join('') + '</tbody></table></div>';
+  // ── pezzi ──
+  function rows(list, head, cmp) {   // list: [nome, valore, prima]
+    var max = Math.max.apply(null, list.map(function (x) { return x[1]; }).concat([1]));
+    return '<table><thead><tr><th>' + head + '</th><th></th><th class="n">Persone</th>' + (cmp ? '<th class="n">Prima</th>' : '') + '</tr></thead><tbody>' + list.map(function (x) {
+      return '<tr><td>' + esc(x[0]) + '</td><td class="b"><div class="bar" style="width:' + (x[1] / max * 100).toFixed(1) + '%"></div></td><td class="n">' + it(x[1]) + '</td>' + (cmp ? '<td class="n">' + it(x[2]) + '</td>' : '') + '</tr>';
+    }).join('') + '</tbody></table>';
+  }
+  function dict(o, names) { return Object.keys(o).sort(function (a, b) { return o[b] - o[a]; }).map(function (k) { return [names[k] || k, o[k]]; }); }
+  function tile(label, v, prev, ok, note) {
+    return '<div class="card"><div class="muted">' + label + '</div><div class="num">' + it(v) + '</div><div class="muted">' + (ok ? 'prima: ' + it(prev) : note) + '</div></div>';
+  }
+  function show(d) {
+    var c = d.cur, p = d.prev, n = d.days, dal = 'dati dal ' + fmt(d.since || d.to);
+    daily = d.daily;
+    var sec = d.sections.filter(function (s) { return s.n || s.p; }).map(function (s) { return [SECN[s.k] || s.k, s.n, s.p]; });
+    var partial = d.sections_since && d.sections_since > d.from;
+    $('out').innerHTML =
+      '<div class="tiles">' + tile('Persone con dispositivo', c.people, p.people, d.prev_ok, dal) + tile('di cui nuove', c['new'], p['new'], d.prev_ok, 'prima volta nel periodo') +
+      tile('Giorni d’uso a persona', c.days, p.days, d.prev_ok, 'in media, su ' + n) + tile('Senza dispositivo', c.visitors, p.visitors, d.prev_ok, 'solo visitatori') + '</div>' +
+      '<div class="card"><h2>Persone al giorno</h2><div class="key"><span><i style="background:var(--s1)"></i>Con dispositivo</span><span><i style="background:var(--s2)"></i>Senza dispositivo</span></div><div id="plot"></div>' +
+      '<p class="muted" style="margin-top:8px">Oggi è ancora in corso.</p><details><summary>Vedi i numeri giorno per giorno</summary><table><thead><tr><th>Giorno</th><th class="n">Con dispositivo</th><th class="n">Senza</th></tr></thead><tbody>' +
+      daily.slice().reverse().map(function (x) { return '<tr><td>' + fmt(x.d) + '</td><td class="n">' + x.people + '</td><td class="n">' + x.visitors + '</td></tr>'; }).join('') + '</tbody></table></details></div>' +
+      '<div class="two"><div class="card"><h2>Dispositivo</h2>' + (sum(d.kind) ? rows(dict(d.kind, NAMES), 'Tipo') : '<p class="muted">Nessun dato nel periodo.</p>') + '</div>' +
+      '<div class="card"><h2>Dove usano l’app</h2>' + (sum(d.platform) ? rows(dict(d.platform, NAMES), 'Sistema') : '<p class="muted">Nessun dato nel periodo.</p>') + '</div></div>' +
+      '<div class="card"><h2>Strumenti usati</h2><p class="muted">Persone con dispositivo che hanno aperto ogni sezione' + (partial ? ', contate dal ' + fmt(d.sections_since) : '') + '.</p>' +
+      (sec.length ? rows(sec.slice(0, 10), 'Sezione', d.prev_sections_ok) + (sec.length > 10 ? '<details><summary>Vedi le altre ' + (sec.length - 10) + '</summary>' + rows(sec.slice(10), 'Sezione', d.prev_sections_ok) + '</details>' : '') : '<p class="muted">Nessun dato nel periodo.</p>') + '</div>' +
+      '<div class="card"><h2>Quanti tornano</h2><p class="muted">Persone che hanno iniziato in una settimana e hanno riaperto l’app in quelle dopo. Solo settimane finite.</p>' +
+      (d.cohorts.length ? '<div class="scroll"><table><thead><tr><th>Inizio</th><th class="n">Nuove</th><th class="n">+1 sett.</th><th class="n">+2</th><th class="n">+3</th><th class="n">+4</th></tr></thead><tbody>' +
+        d.cohorts.map(function (w) { return '<tr><td>' + fmt(w.week) + '</td><td class="n">' + w.n + '</td>' + [0, 1, 2, 3].map(function (i) { return '<td class="n">' + (w.back[i] == null ? '–' : w.back[i] + (w.n >= 10 ? ' <span class="muted">' + Math.round(w.back[i] / w.n * 100) + '%</span>' : '')) + '</td>'; }).join('') + '</tr>'; }).join('') +
+        '</tbody></table></div><p class="muted" style="margin-top:8px">La percentuale compare da 10 persone in su. La prima settimana di raccolta (' + fmt(d.since) + ') include anche chi usava già l’app.</p>' : '<p class="muted">Nessun dato.</p>') + '</div>';
+    plot();
   }
 
-  async function load(code) {
-    var msg = document.getElementById('msg');
+  // ── grafico ──
+  function plot() {
+    var box = $('plot'); if (!box || !daily.length) return;
+    var W = box.clientWidth, H = 220, L = 28, R = 8, T = 10, B = 24, n = daily.length;
+    var top = Math.max.apply(null, daily.map(function (x) { return Math.max(x.people, x.visitors); }).concat([4]));
+    var st = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2500, 5000].filter(function (s) { return top / s <= 4; })[0] || Math.ceil(top / 4); top = Math.ceil(top / st) * st;
+    var X = function (i) { return n < 2 ? (L + W - R) / 2 : L + i * (W - L - R) / (n - 1); }, Y = function (v) { return T + (1 - v / top) * (H - T - B); };
+    var g = ''; for (var v = 0; v <= top; v += st) g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="#e1e5ef"/><text x="' + (L - 6) + '" y="' + (Y(v) + 4) + '" text-anchor="end">' + v + '</text>';
+    var k = Math.max(1, Math.ceil(n / Math.floor((W - L) / 56)));
+    for (var i = n - 1; i >= 0; i -= k) if (X(i) > L + 14 || n < 8) g += '<text x="' + X(i) + '" y="' + (H - 6) + '" text-anchor="' + (i === n - 1 ? 'end' : 'middle') + '">' + fmt(daily[i].d) + '</text>';
+    var line = function (key, col) { return '<polyline fill="none" stroke="' + col + '" stroke-width="2" stroke-linejoin="round" points="' + daily.map(function (x, j) { return X(j).toFixed(1) + ',' + Y(x[key]).toFixed(1); }).join(' ') + '"/>'; };
+    box.innerHTML = '<svg height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Persone al giorno, con e senza dispositivo">' + g + line('visitors', 'var(--s2)') + line('people', 'var(--s1)') + '<g id="cur"></g></svg><div id="tip" hidden></div>';
+    var tip = $('tip'), cur = $('cur');
+    box.onpointermove = box.onpointerdown = function (e) {
+      var x = e.clientX - box.getBoundingClientRect().left, i = Math.max(0, Math.min(n - 1, Math.round((x - L) / (W - L - R) * (n - 1)))), q = daily[i];
+      cur.innerHTML = '<line x1="' + X(i) + '" x2="' + X(i) + '" y1="' + T + '" y2="' + (H - B) + '" stroke="#5d6480"/>' + [['visitors', 'var(--s2)'], ['people', 'var(--s1)']].map(function (a) { return '<circle cx="' + X(i) + '" cy="' + Y(q[a[0]]) + '" r="4" fill="' + a[1] + '" stroke="#fff" stroke-width="2"/>'; }).join('');
+      tip.hidden = false; tip.textContent = fmt(q.d) + ' · ' + q.people + ' con, ' + q.visitors + ' senza';
+      tip.style.left = Math.max(0, Math.min(W - tip.offsetWidth, X(i) - tip.offsetWidth / 2)) + 'px';
+    };
+    box.onpointerleave = function () { tip.hidden = true; cur.innerHTML = ''; };
+  }
+  var rs; window.addEventListener('resize', function () { clearTimeout(rs); rs = setTimeout(plot, 150); });
+
+  function showDev(d) {
+    var k = d.kind || {};
+    $('dev').innerHTML = '<div class="card"><h2>Dispositivi abbinati</h2><div class="num">' + it(d.devices) + '</div><p class="muted">su ' + it(d.phones) + ' telefoni · ' + d.last7 + ' negli ultimi 7 giorni · ' + d.last30 + ' negli ultimi 30. Totale di sempre, non cambia con il periodo.</p>' +
+      rows(dict(k, DEVNAMES), 'Tipo').replace('Persone</th>', 'Abbinati</th>') +
+      ((d.demo || []).length ? '<h2 style="margin-top:20px">Codici demo</h2><p class="muted">Non contati nei dispositivi abbinati.</p><table><thead><tr><th>Codice</th><th class="n">Telefoni</th><th class="n">Ultimi 7 giorni</th></tr></thead><tbody>' +
+        d.demo.map(function (x) { return '<tr><td>' + esc(x.serial) + '</td><td class="n">' + x.phones + '</td><td class="n">' + x.last7 + '</td></tr>'; }).join('') + '</tbody></table>' : '') + '</div>';
+  }
+  function showWeeks(w, dev) {
+    var nw = {}; ((dev && dev.weeks) || []).forEach(function (x) { nw[x.week] = x.n; });
+    $('weeks').innerHTML = '<div class="card"><h2>Settimana per settimana</h2><div class="scroll"><table><thead><tr><th>Settimana</th><th class="n">Con dispositivo</th><th class="n">Senza</th>' + (dev ? '<th class="n">Nuovi abbinamenti</th>' : '') + '</tr></thead><tbody>' +
+      w.filter(function (x) { return x.people || x.visitors || nw[x.week]; }).map(function (x) { return '<tr><td>' + fmt(x.week) + ' – ' + plus6(x.week) + '</td><td class="n">' + (x.people || x.visitors ? x.people : '–') + '</td><td class="n">' + (x.people || x.visitors ? x.visitors || 0 : '–') + '</td>' + (dev ? '<td class="n">' + (nw[x.week] || 0) + '</td>' : '') + '</tr>'; }).join('') + '</tbody></table></div></div>';
+  }
+
+  function askCode(text) { $('login').hidden = false; $('filters').hidden = true; $('out').innerHTML = $('dev').innerHTML = $('weeks').innerHTML = ''; $('msg').className = text ? 'err' : 'muted'; $('msg').textContent = text || ''; }
+  async function load(all) {
+    var me = ++run, msg = $('msg');
     msg.className = 'muted'; msg.textContent = 'Caricamento…';
     try {
-      var r = await fetch(URL_, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: code }), cache: 'no-store' });
-      var d = await r.json();
-      if (!d || !d.ok) { msg.className = 'err'; msg.textContent = 'Codice non valido.'; put('eq-stats-code', ''); return; }
-      put('eq-stats-code', code); msg.textContent = 'Aggiornato alle ' + new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
-      show(d.weeks || []);
-      document.getElementById('out').insertAdjacentHTML('beforeend', sectionsCard((d.weeks || [])[0] || {}, (d.weeks || [])[1]));
-      try {
-        var r2 = await fetch(URL_DEV, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: code }), cache: 'no-store' });
-        var d2 = await r2.json(); if (d2 && d2.ok) showDev(d2);
-      } catch (e) { /* dispositivi non disponibili */ }
-    } catch (e) { msg.className = 'err'; msg.textContent = 'Connessione non riuscita. Riprova.'; }
+      var tok = await bearer().catch(function () { return ''; });
+      if (!tok && !code) { askCode(''); return; }
+      var d = await rpc('app_stats_overview', { p_days: days, p_code: code }, tok);
+      if (me !== run) return;
+      if (!d || !d.ok) { var had = code; code = ''; put('eq-stats-code', ''); askCode(had ? 'Codice non valido.' : 'Questo account non vede le statistiche. Usa il codice.'); return; }
+      if (code) put('eq-stats-code', code);
+      $('login').hidden = true; $('filters').hidden = false;
+      document.querySelectorAll('.seg button').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.d === days)); });
+      show(d); msg.textContent = 'Dal ' + fmt(d.from) + ' al ' + fmt(d.to) + ' · aggiornato alle ' + new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+      if (!all) return;
+      var res = await Promise.all(['app_device_stats', 'app_week_stats'].map(function (f) { return rpc(f, { p_code: code }, tok).catch(function () { return null; }); }));
+      var dv = res[0] && res[0].ok ? res[0] : null;
+      if (dv) showDev(dv); else $('dev').innerHTML = '<p class="card err">I dispositivi abbinati non si sono caricati. Ricarica la pagina.</p>';
+      if (res[1] && res[1].ok) showWeeks(res[1].weeks || [], dv); else $('weeks').innerHTML = '<p class="card err">Le settimane non si sono caricate. Ricarica la pagina.</p>';
+    } catch (e) { if (me === run) { msg.className = 'err'; msg.textContent = 'Non riesco a caricare i dati. Controlla la connessione e ricarica la pagina.'; if (!$('out').innerHTML) $('login').hidden = false; } }
   }
-  document.getElementById('f').addEventListener('submit', function (e) { e.preventDefault(); var c = document.getElementById('code').value.trim(); if (c) load(c); });
-  var saved = get('eq-stats-code');
-  if (saved) { document.getElementById('code').value = saved; load(saved); }
+  $('f').addEventListener('submit', function (e) { e.preventDefault(); var c = $('code').value.trim(); if (c) { code = c; load(true); } });
+  $('filters').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && +b.dataset.d !== days) { days = +b.dataset.d; load(false); } });
+  load(true);
 })();
 </script>
 </body>
