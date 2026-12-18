@@ -1393,7 +1393,7 @@ body.popup-open { overflow: hidden; }
 .pdfv-pages canvas { display: block; margin: 0 auto 10px; max-width: 100%; height: auto; background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,.35); }
 
 /* Analisi del cammino: cosa monitorare per la prevenzione */
-.gt-prev { border-top: 1px solid var(--border); padding-top: 6px; }
+.gt-prev .pz-table-wrap { margin: 0 0 8px; }
 .gt-prev p { margin: 0 0 8px; line-height: 1.45; }
 .gt-prev-adv { background: rgba(41, 35, 92, .07); border-left: 4px solid var(--indigo, #29235C); border-radius: 10px; padding: 10px 12px; margin: 10px 0 0; }
 .gt-prev-adv p { margin: 4px 0 0; }
