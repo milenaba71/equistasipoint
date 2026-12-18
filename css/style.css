@@ -1400,7 +1400,8 @@ body.popup-open { overflow: hidden; }
 .gt-prev-flag { font-weight: 700; }
 /* analisi del cammino: rischio di infortunio nello sport (js/gait-risk.js) */
 .gt-risk { border-top: 2px solid var(--border); padding-top: 6px; }
-.gt-risk-level { display: flex; flex-direction: column; gap: 4px; border-radius: 12px; padding: 10px 12px; margin: 6px 0 10px; background: var(--chip); border-left: 5px solid #B8BCC8; }
+.gt-risk-level { display: flex; flex-direction: column; gap: 4px; border-radius: 12px; padding: 10px 12px; margin: 6px 0 10px; background: var(--chip); border-left: 5px solid var(--indigo, #29235C); }
+.gt-tag { background: rgba(41, 35, 92, .1); color: inherit; }
 .gt-risk-level.lv-g { border-left-color: #2FA36B; }
 .gt-risk-level.lv-y { border-left-color: #E0A419; }
 .gt-risk-level.lv-r { border-left-color: #C8372D; }
