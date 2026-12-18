@@ -805,6 +805,13 @@
     }
     return doc.output('blob');
   }
+  // immagini del video delle ultime prove (solo sul telefono): [{ t, s: [{ img, label }] }]
+  const SNAPS = 'tp-gait-snaps';
+  function saveSnaps(t, list) {
+    const all = store.get(SNAPS, []).filter((x) => x.t !== t); all.push({ t, s: list });
+    for (let keep = 6; keep >= 1; keep--) { try { localStorage.setItem(SNAPS, JSON.stringify(all.slice(-keep))); return; } catch (e) { /* spazio finito: ne tiene meno */ } }
+  }
+  function loadSnaps(t) { const x = store.get(SNAPS, []).find((y) => y.t === t); return x ? x.s : []; }
   async function deliverPdf(entry, snaps, dl, msgEl) {
     msgEl.className = 'small muted'; msgEl.textContent = T('Preparo il PDF…');
     try {
@@ -863,7 +870,7 @@
     app.querySelector('#gt-file').addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; if (f) run(app, f); e.target.value = ''; });
     app.querySelectorAll('[data-gt-pdf]').forEach((b) => b.addEventListener('click', () => {
       const t = +b.dataset.gtPdf; const e = store.get(KEY, []).find((x) => x.t === t); const m = app.querySelector('[data-gt-msg="' + t + '"]');
-      if (e && m) deliverPdf(Object.assign({ view: 'fronte' }, e), [], false, m);
+      if (e && m) deliverPdf(Object.assign({ view: 'fronte' }, e), loadSnaps(t), false, m);
     }));
   }
 
@@ -980,21 +987,33 @@
       const cyc = out.cycles.find((x) => x.side === 'L') || out.cycles[0]; const p = +b.dataset.ph;
       v.pause(); v.currentTime = Math.round((cyc.bounds[p] + cyc.bounds[p + 1]) / 2) / FPS;
     }));
-    // immagini dal video per il PDF: contatto iniziale, appoggio medio e oscillazione media del piede sinistro
+    // immagini dal video per il PDF: contatto iniziale, appoggio medio e oscillazione media del piede sinistro.
+    // Si prendono subito, da una copia nascosta del video (quella visibile resta libera), e si conservano sul telefono
+    // per le ultime prove: così il PDF le ha anche quando si riapre dallo storico.
     async function snaps() {
-      const cyc = out.cycles.find((x) => x.side === 'L') || out.cycles[0]; if (!cyc || !cyc.bounds) return [];
-      const k = Math.min(1, 480 / Math.max(rec.W, rec.H)); const cv = document.createElement('canvas'); cv.width = Math.round(rec.W * k); cv.height = Math.round(rec.H * k); const gg = cv.getContext('2d');
-      const sideName = cyc.side === 'L' ? T('sinistro') : T('destro');
-      const picks = [[cyc.bounds[0], T('Contatto iniziale')], [Math.round((cyc.bounds[2] + cyc.bounds[3]) / 2), T('Appoggio medio')], [Math.round((cyc.bounds[6] + cyc.bounds[7]) / 2), T('Oscillazione media')]];
-      const res = []; v.pause();
-      for (const [i0, label] of picks) {
-        const i = Math.max(0, Math.min(rec.frames.length - 1, Math.round(i0)));
-        await new Promise((ok) => { const done = () => { v.removeEventListener('seeked', done); ok(); }; v.addEventListener('seeked', done); setTimeout(done, 2000); v.currentTime = i / FPS; });
-        try { gg.drawImage(v, 0, 0, cv.width, cv.height); drawFrame(gg, rec.frames[i], k, out.cycles, i, out.J); res.push({ img: cv.toDataURL('image/jpeg', 0.82), label: label + ' (' + sideName + ')' }); } catch (e) { /* video non disegnabile */ }
-      }
+      const cyc = out.cycles.find((x) => x.side === 'L' && x.bounds) || out.cycles.find((x) => x.bounds);
+      const n = rec.frames.length;
+      const sideName = cyc ? (cyc.side === 'L' ? T('sinistro') : T('destro')) : '';
+      const picks = cyc ? [[cyc.bounds[0], T('Contatto iniziale') + ' (' + sideName + ')'], [Math.round((cyc.bounds[2] + cyc.bounds[3]) / 2), T('Appoggio medio') + ' (' + sideName + ')'], [Math.round((cyc.bounds[6] + cyc.bounds[7]) / 2), T('Oscillazione media') + ' (' + sideName + ')']]
+        : [0.3, 0.5, 0.7].map((f, q) => [Math.round(n * f), T('Fotogramma {n}', { n: q + 1 })]);
+      const bg = document.createElement('video'); bg.muted = true; bg.playsInline = true; bg.setAttribute('playsinline', ''); bg.preload = 'auto';
+      const url = URL.createObjectURL(file);
+      const res = [];
+      try {
+        await new Promise((ok, ko) => { bg.addEventListener('loadeddata', ok, { once: true }); bg.addEventListener('error', ko, { once: true }); setTimeout(ok, 6000); bg.src = url; bg.load(); });
+        const k = Math.min(1, 480 / Math.max(rec.W, rec.H)); const cv = document.createElement('canvas'); cv.width = Math.round(rec.W * k); cv.height = Math.round(rec.H * k); const gg = cv.getContext('2d');
+        for (const [i0, label] of picks) {
+          const i = Math.max(0, Math.min(n - 1, Math.round(i0)));
+          await new Promise((ok) => { const done = () => { bg.removeEventListener('seeked', done); ok(); }; bg.addEventListener('seeked', done); setTimeout(done, 2500); bg.currentTime = i / FPS + 0.001; });
+          try { gg.drawImage(bg, 0, 0, cv.width, cv.height); drawFrame(gg, rec.frames[i], k, out.cycles, i, out.J); res.push({ img: cv.toDataURL('image/jpeg', 0.8), label }); } catch (e) { /* video non disegnabile */ }
+        }
+      } catch (e) { /* video non leggibile */ }
+      bg.removeAttribute('src'); try { bg.load(); } catch (e) { /* niente */ } URL.revokeObjectURL(url);
+      if (entry && res.length) saveSnaps(entry.t, res);
       return res;
     }
-    if (entry) box.querySelector('#gt-pdf').onclick = async () => { const m = box.querySelector('#gt-pdf-msg'); m.textContent = T('Preparo il PDF…'); deliverPdf(entry, await snaps(), false, m); };
+    const snapsP = entry ? snaps() : Promise.resolve([]);
+    if (entry) box.querySelector('#gt-pdf').onclick = async () => { const m = box.querySelector('#gt-pdf-msg'); m.textContent = T('Preparo il PDF…'); deliverPdf(entry, await snapsP, false, m); };
     else box.querySelector('#gt-pdf').hidden = true;
     box.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }

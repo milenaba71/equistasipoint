@@ -397,6 +397,7 @@ window.I18N_EN = Object.assign(window.I18N_EN || {}, {
   "Pausa": "Pause",
   "Velocità": "Speed",
   "Fotogramma": "Frame",
+  "Fotogramma {n}": "Frame {n}",
   "Tocca una fase per fermare il video in quel momento (piede sinistro, primo ciclo).": "Tap a phase to pause the video at that moment (left foot, first cycle).",
   "gradi, sul ciclo dell’arto": "degrees, over the limb's cycle",
   "Ginocchio sul piano frontale": "Knee in the frontal plane",
