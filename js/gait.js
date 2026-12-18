@@ -704,8 +704,12 @@
     msgEl.className = 'small muted'; msgEl.textContent = T('Preparo il PDF…');
     try {
       const blob = await makePdf(entry, snaps);
-      const how = await window.EqReportPdf.deliver(blob, 'Equistasi-cammino-' + new Date(entry.t).toISOString().slice(0, 10) + '.pdf', dl, T('Analisi del cammino'));
-      msgEl.className = 'small ts-done'; msgEl.textContent = how === 'download' ? T('PDF scaricato: lo trovi nella cartella dei download.') : how === 'share' ? T('PDF pronto.') : '';
+      const name = 'Equistasi-cammino-' + new Date(entry.t).toISOString().slice(0, 10) + '.pdf';
+      // si apre subito dentro l'app; da lì si può inviare o salvare. Se il lettore non parte, resta la condivisione.
+      let how;
+      try { how = await window.EqReportPdf.view(blob, name, T('Analisi del cammino')); }
+      catch (e) { how = await window.EqReportPdf.deliver(blob, name, dl, T('Analisi del cammino')); }
+      msgEl.className = how === 'view' ? 'small muted' : 'small ts-done'; msgEl.textContent = how === 'download' ? T('PDF scaricato: lo trovi nella cartella dei download.') : how === 'share' ? T('PDF pronto.') : '';
     } catch (e) { msgEl.className = 'small err'; msgEl.textContent = T('Non è stato possibile creare il PDF. Riprova.'); }
   }
 

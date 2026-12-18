@@ -1,5 +1,6 @@
 /* Report della postura in PDF per il fisioterapista (jsPDF, caricato solo quando serve).
-   EqReportPdf.make(data) → Promise<Blob>; EqReportPdf.deliver(blob, nome) → 'share' | 'download' | null.
+   EqReportPdf.make(data) → Promise<Blob>; EqReportPdf.deliver(blob, nome) → 'share' | 'download' | null;
+   EqReportPdf.view(blob, nome, titolo) apre il PDF dentro l'app.
    data: { name, date, stability: { value, area, vel, eyes, cond, date, diff } | null,
            rows: [{ label, unit, d, better, s: { v, n } | null, c: { v, n } | null }],
            chart: [{ v, con }], recent: [{ label, date, cond, val }],
@@ -308,5 +309,51 @@
     return 'download';
   }
 
-  window.EqReportPdf = { make, deliver, load };
+  // Apre il PDF dentro l'app (pdf.js, caricato solo quando serve): si legge subito, senza doverlo inviare.
+  // In alto: «Invia o salva» (foglio di condivisione o download) e «Chiudi».
+  const PDFJS = 'js/vendor/pdfjs/pdf.min.js', PDFJS_WORKER = 'js/vendor/pdfjs/pdf.worker.min.js';
+  let viewerLib = null;
+  function loadViewer() {
+    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    if (!viewerLib) {
+      viewerLib = new Promise((res, rej) => {
+        const s = document.createElement('script'); s.src = PDFJS;
+        s.onload = () => { if (!window.pdfjsLib) return rej(new Error('lib')); window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER; res(window.pdfjsLib); };
+        s.onerror = () => rej(new Error('lib'));
+        document.head.appendChild(s);
+      });
+      viewerLib.catch(() => { viewerLib = null; });
+    }
+    return viewerLib;
+  }
+  async function view(blob, name, title) {
+    const lib = await loadViewer();
+    const pdf = await lib.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) }).promise;
+    const old = document.getElementById('pdfv'); if (old) old.remove();
+    const box = document.createElement('div'); box.id = 'pdfv'; box.className = 'pdfv'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+    box.innerHTML = '<div class="pdfv-bar"><button type="button" class="btn" id="pdfv-close">✕ ' + T('Chiudi') + '</button><span class="pdfv-title"></span>' +
+      '<button type="button" class="btn primary" id="pdfv-send">📤 ' + T('Invia o salva') + '</button></div><div class="pdfv-pages" id="pdfv-pages"></div>';
+    box.querySelector('.pdfv-title').textContent = title || T('Report');
+    document.body.appendChild(box);
+    const prev = document.body.style.overflow; document.body.style.overflow = 'hidden';
+    let open = true;
+    const close = () => { if (!open) return; open = false; document.body.style.overflow = prev; box.remove(); window.removeEventListener('hashchange', close); try { pdf.destroy(); } catch (e) { /* già chiuso */ } };
+    window.addEventListener('hashchange', close);
+    box.querySelector('#pdfv-close').onclick = close;
+    const send = box.querySelector('#pdfv-send');
+    send.onclick = async () => { send.disabled = true; try { await deliver(blob, name, false, title); } catch (e) { /* annullato */ } send.disabled = false; };
+    const pages = box.querySelector('#pdfv-pages');
+    const w = Math.min(pages.clientWidth - 16, 900), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    for (let n = 1; n <= pdf.numPages && open; n++) {
+      const page = await pdf.getPage(n);
+      const base = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: w / base.width * dpr });
+      const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+      c.style.width = w + 'px'; c.setAttribute('aria-label', T('Pagina {n} di {t}', { n: n, t: pdf.numPages }));
+      pages.appendChild(c);
+      await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+    }
+    return 'view';
+  }
+
+  window.EqReportPdf = { make, deliver, load, view };
 })();

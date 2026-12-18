@@ -211,7 +211,7 @@
           '<label class="gate-label" for="ex-name">' + T('Nome del paziente (facoltativo)') + '</label>' +
           '<input id="ex-name" class="search" autocomplete="off" value="' + esc(store.get('tp-prog-name', '')) + '" placeholder="' + esc(T('Es. Mario Rossi')) + '">' +
           '<p class="gate-msg" id="ex-msg" role="status"></p>' +
-          '<div class="btn-col"><button class="btn primary" type="button" id="ex-pdf">' + T('PDF per il paziente: condividi') + '</button>' +
+          '<div class="btn-col"><button class="btn primary" type="button" id="ex-pdf-open">📄 ' + T('Apri il PDF') + '</button><button class="btn" type="button" id="ex-pdf">' + T('PDF per il paziente: condividi') + '</button>' +
           '<button class="btn" type="button" id="ex-pdf-dl">' + T('Scarica il PDF') + '</button>' +
           '<a class="btn" href="#/postura/report">' + T('Report in PDF completo') + '</a></div></div>');
     if (none) return;
@@ -221,7 +221,7 @@
       store.set(PROG, { t: Date.now(), ids: sel });
       boxes.forEach((x) => x.closest('.ex-item').classList.toggle('on', x.checked));
       document.getElementById('ex-count').textContent = sel.length ? T('{n} nel PDF', { n: sel.length }) : T('Nessun esercizio spuntato');
-      app.querySelectorAll('#ex-pdf, #ex-pdf-dl').forEach((b) => { b.disabled = !sel.length; });
+      app.querySelectorAll('#ex-pdf-open, #ex-pdf, #ex-pdf-dl').forEach((b) => { b.disabled = !sel.length; });
     };
     boxes.forEach((c) => c.addEventListener('change', sync));
     document.getElementById('ex-sug').addEventListener('click', () => { boxes.forEach((x) => { if (ids.includes(x.dataset.ex)) x.checked = true; }); sync(); });
@@ -232,17 +232,19 @@
     const msg = document.getElementById('ex-msg');
     const go = async (dl) => {
       if (!chosenIds().length) { msg.className = 'gate-msg'; msg.textContent = T('Spunta almeno un esercizio da dare al paziente.'); return; }
-      const btns = app.querySelectorAll('#ex-pdf, #ex-pdf-dl'); btns.forEach((b) => { b.disabled = true; });
+      const btns = app.querySelectorAll('#ex-pdf-open, #ex-pdf, #ex-pdf-dl'); btns.forEach((b) => { b.disabled = true; });
       msg.className = 'gate-msg'; msg.textContent = T('Preparo il PDF…');
       try {
         const blob = await makePdf(nameIn.value.trim());
-        const how = await window.EqReportPdf.deliver(blob, 'Equistasi-esercizi-' + new Date().toISOString().slice(0, 10) + '.pdf', dl, T('Programma di esercizi'));
-        msg.className = 'ts-done'; msg.textContent = how === 'download' ? T('PDF scaricato: lo trovi nella cartella dei download.') : how === 'share' ? T('PDF pronto.') : '';
+        const name = 'Equistasi-esercizi-' + new Date().toISOString().slice(0, 10) + '.pdf';
+        const how = dl === 'view' ? await window.EqReportPdf.view(blob, name, T('Programma di esercizi')).catch(() => window.EqReportPdf.deliver(blob, name, false, T('Programma di esercizi'))) : await window.EqReportPdf.deliver(blob, name, dl, T('Programma di esercizi'));
+        msg.className = how === 'download' || how === 'share' ? 'ts-done' : 'gate-msg'; msg.textContent = how === 'download' ? T('PDF scaricato: lo trovi nella cartella dei download.') : how === 'share' ? T('PDF pronto.') : '';
       } catch (e) {
         msg.className = 'gate-msg'; msg.textContent = T('Non è stato possibile creare il PDF. Riprova; se il problema continua, aggiorna l’app.');
       }
       btns.forEach((b) => { b.disabled = !chosenIds().length; });
     };
+    document.getElementById('ex-pdf-open').addEventListener('click', () => go('view'));
     document.getElementById('ex-pdf').addEventListener('click', () => go(false));
     document.getElementById('ex-pdf-dl').addEventListener('click', () => go(true));
   }
