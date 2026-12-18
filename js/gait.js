@@ -709,19 +709,28 @@
         out.flag = T('La stessa differenza tra i due lati (appoggio più breve del piede {a}) si è ripresentata in {n} prove di seguito. È utile un approfondimento con il professionista. Non è una previsione di infortunio.', { a: sideName(now.short), n: seq.length });
     }
     if (poor) out.advice = T('Prima di trarre conclusioni rifai il video: partenza più lontana, almeno 8 contatti del piede, persona intera e piedi sempre visibili, stessa velocità delle altre prove.');
+    // stessa lettura delle altre schede: un riquadro con il livello, poi «Misura», «Perché», «Cosa fare»
+    const cmpOk = !!out.head[1];
+    out.level = poor ? 'y' : out.flag ? 'r' : !cmpOk ? 'n' : now.diff >= 30 ? 'y' : 'g';
+    out.levelTitle = poor ? T('Prova da ripetere') : out.flag ? T('Asimmetria ripetuta') : !prevAll.length ? T('Prima prova: nessuna tendenza') : !cmpOk ? T('Prove non confrontabili') : now.diff >= 30 ? T('Differenza tra i lati da osservare') : T('Andamento stabile');
+    out.levelText = poor ? out.quality[out.quality.length - 1] : out.flag ? out.flag : out.read[0];
+    out.measure = T('appoggio sinistro {a}, destro {b}, differenza {c}, cadenza {d}', { a: out.rows[0].b, b: out.rows[1].b, c: out.rows[2].b, d: out.rows[3].b });
+    out.why = out.read.filter((x) => x !== out.levelText).join(' ');
     out.note = T('Il video 2D misura tempi e angoli, non le forze sulle articolazioni. Le differenze con e senza Equistasi sono riportate a parte nei «Confronti» e da sole non dimostrano un effetto preventivo del dispositivo. Dolore, fatica, infortuni precedenti e variazioni del carico di allenamento vanno considerati dal professionista insieme a questi numeri.');
     return out;
   }
   function preventionHtml(entry) {
     const p = prevention(entry); if (!p) return '';
-    const cmp = !!p.head[1];
-    return '<div class="gt-read gt-prev"><h3>' + esc(p.title) + '</h3>' +
-      '<p class="small muted" style="margin:0 0 8px"><b>' + T('Qualità della prova') + ':</b> ' + p.quality.map(esc).join(' ') + '</p>' +
+    const cmp = !!p.head[1]; const dot = DOT[p.level === 'n' ? '' : p.level];
+    return '<div class="gt-read gt-risk gt-prev"><h3>📈 ' + esc(p.title) + '</h3>' +
+      '<p class="small muted" style="margin:0 0 8px">' + T('Confronto con le prove precedenti della stessa persona, nelle stesse condizioni.') + ' <b>' + T('Qualità della prova') + ':</b> ' + p.quality.map(esc).join(' ') + '</p>' +
+      '<div class="gt-risk-level lv-' + p.level + '"><b>' + dot + ' ' + esc(p.levelTitle) + '</b><span>' + esc(p.levelText) + '</span></div>' +
       '<div class="pz-table-wrap"><table class="pz-table gt-table"><thead><tr>' + p.head.filter((h, i) => cmp || i === 0 || i === 2).map((h) => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>' +
       p.rows.map((x) => '<tr><th>' + esc(x.label) + '</th>' + (cmp ? '<td>' + esc(x.a) + '</td>' : '') + '<td><b>' + esc(x.b) + '</b></td>' + (cmp ? '<td>' + esc(x.d) + '</td>' : '') + '</tr>').join('') + '</tbody></table></div>' +
-      '<h4>' + (cmp ? T('Come leggere il confronto') : T('Come leggere i dati')) + '</h4>' + p.read.map((x) => '<p>' + esc(x) + '</p>').join('') +
-      (p.flag ? '<p class="gt-prev-flag">' + esc(p.flag) + '</p>' : '') +
-      '<div class="gt-prev-adv"><b>' + T('Indicazione per la persona') + '</b><p>' + esc(p.advice) + '</p></div>' +
+      '<div class="gt-pat gt-rf"><h4><span aria-hidden="true">' + dot + '</span> ' + T('Tempi di appoggio e cadenza nel tempo') + '</h4>' +
+      '<p><b>' + T('Misura') + ':</b> ' + esc(p.measure) + '</p>' +
+      (p.why ? '<p><b>' + T('Perché') + ':</b> ' + esc(p.why) + '</p>' : '') +
+      '<p><b>' + T('Cosa fare') + ':</b> ' + esc(p.advice) + '</p></div>' +
       '<p class="small muted" style="margin:8px 0 0">' + esc(p.note) + '</p></div>';
   }
 
@@ -792,12 +801,15 @@
         else { font(9.5, true); doc.text(plain(x.b), px[1] + 2, y + 4.8); }
         y += 7;
       });
-      y += 3; para(cmpP ? T('Come leggere il confronto') : T('Come leggere i dati'), 10.5, '#29235C', true);
-      prev.read.forEach((x) => para(x, 9.5, '#161A33'));
-      if (prev.flag) para(prev.flag, 9.5, '#161A33', true);
-      { font(9.5, false); const t = doc.splitTextToSize(plain(prev.advice), CW - 10); const h = t.length * 4.4 + 11; y += 2; need(h + 2);
-        doc.setFillColor(...rgb('#EEF1FB')); doc.rect(M, y, CW, h, 'F'); doc.setFillColor(...rgb('#29235C')); doc.rect(M, y, 1.2, h, 'F');
-        font(10, true); ink('#29235C'); doc.text(plain(T('Indicazione per la persona')), M + 5, y + 5.5); font(9.5, false); ink('#161A33'); doc.text(t, M + 5, y + 10.5); y += h + 3; }
+      y += 3;
+      { const lvc = { g: '#2FA36B', y: '#E0A419', r: '#C8372D', n: '#B8BCC8' }[prev.level];
+        font(9.5, false); const lt = doc.splitTextToSize(plain(prev.levelText), CW - 10); const bh = lt.length * 4.4 + 11; need(bh + 2);
+        doc.setFillColor(...rgb('#F7F8FC')); doc.roundedRect(M, y, CW, bh, 2, 2, 'F'); doc.setFillColor(...rgb(lvc)); doc.rect(M, y, 2, bh, 'F');
+        font(10.5, true); ink('#161A33'); doc.text(plain(prev.levelTitle), M + 6, y + 6); font(9.5, false); doc.text(lt, M + 6, y + 11); y += bh + 3; }
+      [[T('Misura'), prev.measure], [T('Perché'), prev.why], [T('Cosa fare'), prev.advice]].forEach(([k, v]) => {
+        if (!v) return; font(9, false); const t = doc.splitTextToSize(plain(k + ': ' + v), CW - 8); need(t.length * 4.1 + 1); ink('#161A33'); doc.text(t, M + 6, y + 3); ink('#29235C'); doc.text(plain(k) + ':', M + 6, y + 3); y += t.length * 4.1 + 0.8;
+      });
+      y += 2;
       para(prev.note, 8, '#5D6480');
     }
     // rischio di infortunio nello sport (js/gait-risk.js)
