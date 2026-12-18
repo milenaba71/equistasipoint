@@ -591,7 +591,7 @@
     const native = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
     app.innerHTML = '<div class="pz-report">' + head(T('Report'), T('Report per il fisioterapista'), T('Riepilogo delle misure salvate su questo telefono, creato il {d}.', { d: data.date })) +
       '<div class="card pz-rep-actions"><div><b>' + T('Report in PDF') + '</b><br><span class="small muted">' + T('Un file impaginato con indice di stabilità, confronto senza e con Equistasi, grafico e foto, da inviare al fisioterapista.') + '</span></div>' +
-      '<div class="btn-col"><button class="btn primary" type="button" id="pz-pdf">' + (native ? T('Condividi o salva il PDF') : T('Condividi il PDF')) + '</button>' +
+      '<div class="btn-col"><button class="btn primary" type="button" id="pz-pdf-open">📄 ' + T('Apri il PDF') + '</button><button class="btn" type="button" id="pz-pdf">' + (native ? T('Condividi o salva il PDF') : T('Condividi il PDF')) + '</button>' +
       (native ? '' : '<button class="btn" type="button" id="pz-pdf-dl">' + T('Scarica il PDF') + '</button>') + '</div>' +
       '<p class="gate-msg" id="pz-pdf-msg" role="status"></p></div>' +
       (aiAllowed() ? '<div class="card ai-card"><div><b>' + T('Interpretazione con l’IA') + '</b> <span class="beta-tag">' + T('prova') + '</span><br><span class="small muted">' + T('Una lettura delle misure di questo report, scritta dall’IA per il professionista. Al servizio va solo il riepilogo dei numeri, senza nome e senza foto.') + '</span></div>' +
@@ -611,13 +611,13 @@
       '<p class="small muted">' + T('Valori stimati con i sensori e la fotocamera del telefono, indicativi e non diagnostici. Area: ellisse al 95% dell’oscillazione stimata del corpo; velocità: percorso medio al secondo.') + '</p></div>';
     const msg = document.getElementById('pz-pdf-msg');
     const go = async (dl) => {
-      const btns = app.querySelectorAll('#pz-pdf, #pz-pdf-dl'); btns.forEach((b) => { b.disabled = true; });
+      const btns = app.querySelectorAll('#pz-pdf-open, #pz-pdf, #pz-pdf-dl'); btns.forEach((b) => { b.disabled = true; });
       msg.className = 'gate-msg'; msg.textContent = T('Preparo il PDF…');
       try {
         const blob = await window.EqReportPdf.make(reportData());
         const name = 'Equistasi-report-' + new Date().toISOString().slice(0, 10) + '.pdf';
-        const how = await window.EqReportPdf.deliver(blob, name, dl);
-        msg.className = 'ts-done'; msg.textContent = how === 'download' ? T('PDF scaricato: lo trovi nella cartella dei download.') : how === 'share' ? T('PDF pronto.') : '';
+        const how = dl === 'view' ? await window.EqReportPdf.view(blob, name, undefined).catch(() => window.EqReportPdf.deliver(blob, name, false, undefined)) : await window.EqReportPdf.deliver(blob, name, dl, undefined);
+        msg.className = how === 'download' || how === 'share' ? 'ts-done' : 'gate-msg'; msg.textContent = how === 'download' ? T('PDF scaricato: lo trovi nella cartella dei download.') : how === 'share' ? T('PDF pronto.') : '';
       } catch (e) {
         msg.className = 'gate-msg'; msg.textContent = T('Non è stato possibile creare il PDF. Riprova; se il problema continua, aggiorna l’app.');
       }
@@ -643,6 +643,7 @@
       }
       aiGo.disabled = false;
     });
+    document.getElementById('pz-pdf-open').addEventListener('click', () => go('view'));
     document.getElementById('pz-pdf').addEventListener('click', () => go(false));
     const dl = document.getElementById('pz-pdf-dl'); if (dl) dl.addEventListener('click', () => go(true));
   }
