@@ -506,6 +506,7 @@ window.I18N_EN = Object.assign(window.I18N_EN || {}, {
   "Invia o salva": "Send or save",
   "Prova da ripetere": "Trial to repeat",
   "Asimmetria ripetuta": "Repeated asymmetry",
+  "Differenza tra i lati che si ripete": "Side-to-side difference that repeats",
   "Prima prova: nessuna tendenza": "First trial: no trend",
   "Prove non confrontabili": "Trials not comparable",
   "Differenza tra i lati da osservare": "Side-to-side difference to watch",

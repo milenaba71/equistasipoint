@@ -14,7 +14,6 @@
   const ok = (v) => typeof v === 'number' && isFinite(v);
   const f1 = (v) => (EN() ? v.toFixed(1) : v.toFixed(1).replace('.', ','));
   const f0 = (v) => String(Math.round(v));
-  const DOT = { g: '🟢', y: '🟡', r: '🔴' };
 
   /* ───────── fonti ───────── */
   const REFS = {
@@ -218,15 +217,16 @@
     return { factors: F, level, score, run };
   }
 
-  const LEVEL = () => ({ g: L('Profilo di attenzione BASSO', 'LOW attention profile'), y: L('Profilo di attenzione MODERATO', 'MODERATE attention profile'), r: L('Profilo di attenzione ELEVATO', 'HIGH attention profile'), n: L('Dati insufficienti', 'Insufficient data') });
-  const LEVEL_TXT = () => ({
-    g: L('Nessun fattore biomeccanico rilevante tra quelli misurabili con questo video. Ripetere la prova a inizio stagione e nei periodi di carico.', 'No relevant biomechanical factor among those measurable with this video. Repeat the test at the start of the season and in heavy training periods.'),
-    y: L('Uno o più fattori associati agli infortuni da sovraccarico: sono modificabili con esercizi mirati e vanno ricontrollati nel tempo.', 'One or more factors associated with overuse injuries: they can be changed with targeted exercise and should be rechecked over time.'),
-    r: L('Più fattori associati agli infortuni, o fattori marcati: conviene una valutazione del professionista e un programma correttivo prima di aumentare il carico.', 'Several injury-associated factors, or marked ones: a professional assessment and a corrective programme are advisable before increasing load.'),
-    n: L('Servono almeno 4–5 passi interi visibili per valutare i fattori di rischio.', 'At least 4–5 full visible steps are needed to assess risk factors.'),
-  });
-  const LIMITS = () => L('Come leggere: il profilo somma i fattori trovati pesandoli per la forza delle prove scientifiche. Non è la probabilità di infortunarsi: gli infortuni dipendono da più cause (carico di allenamento, recupero, infortuni precedenti, forza) e le revisioni sistematiche mostrano che nessun singolo dato del movimento basta a predirli. Serve a individuare i fattori modificabili e a seguirli nel tempo.',
-    'How to read: the profile adds up the factors found, weighted by the strength of the scientific evidence. It is not the probability of getting injured: injuries have several causes (training load, recovery, previous injuries, strength) and systematic reviews show that no single movement measure predicts them. It helps find modifiable factors and track them over time.');
+  // Niente semafori e niente «basso / moderato / elevato»: un colore qui verrebbe letto come una previsione.
+  // Il riquadro dice solo quanti fattori sono fuori dal riferimento; ogni fattore ha un'etichetta a parole.
+  const outN = (a) => a.factors.filter((x) => x.fl !== 'g').length;
+  const levelTitle = (a) => (a.level === 'n' ? L('Dati insufficienti', 'Insufficient data') : outN(a) ? L('Fattori da approfondire: {n}', 'Factors to look into: {n}').replace('{n}', outN(a)) : L('Nessun fattore da approfondire tra quelli misurati', 'No factor to look into among those measured'));
+  const levelText = (a) => (a.level === 'n' ? L('Servono almeno 4–5 passi interi visibili per valutare i fattori.', 'At least 4–5 full visible steps are needed to assess the factors.')
+    : outN(a) ? L('Sono fattori che gli studi associano agli infortuni da sovraccarico. Si possono modificare con esercizi mirati, vanno ricontrollati nel tempo e letti dal professionista insieme a carico di allenamento, recupero e infortuni precedenti.', 'These are factors that studies associate with overuse injuries. They can be changed with targeted exercise, should be rechecked over time and read by the professional together with training load, recovery and previous injuries.')
+      : L('Tra i fattori misurabili con questo video nessuno è fuori dal riferimento. Ripetere la prova a inizio stagione e nei periodi di carico.', 'Among the factors measurable with this video none is outside the reference. Repeat the test at the start of the season and in heavy training periods.'));
+  const TAG = (fl) => (fl === 'g' ? L('nel riferimento', 'within reference') : L('fuori dal riferimento', 'outside reference'));
+  const LIMITS = () => L('Come leggere: la scheda elenca i fattori del movimento fuori dal riferimento, con la forza delle prove scientifiche per ciascuno. Non è la probabilità di infortunarsi: gli infortuni dipendono da più cause (carico di allenamento, recupero, infortuni precedenti, forza) e le revisioni sistematiche mostrano che nessun singolo dato del movimento basta a predirli. Serve a individuare i fattori modificabili e a seguirli nel tempo.',
+    'How to read: the card lists the movement factors outside the reference, with the strength of the scientific evidence for each. It is not the probability of getting injured: injuries have several causes (training load, recovery, previous injuries, strength) and systematic reviews show that no single movement measure predicts them. It helps find modifiable factors and track them over time.');
   const NOT_MEASURED = (view, run) => (view === 'lato'
     ? L('Con il video di fronte si misurano anche caduta del bacino, valgo del ginocchio e piede che incrocia: sono i fattori con le prove più solide.', 'The front video also measures pelvic drop, knee valgus and crossover: the factors with the strongest evidence.')
     : run ? L('Con il video di lato si misurano anche cadenza, overstriding, appoggio del piede e tronco.', 'The side video also measures cadence, overstriding, foot strike and trunk.')
@@ -247,8 +247,8 @@
     const used = []; a.factors.forEach((x) => x.refs.forEach((id) => { if (!used.includes(id)) used.push(id); })); if (!used.includes('ceyssens2019')) used.push('ceyssens2019');
     return '<div class="gt-read gt-risk"><h3>🛡️ ' + L('Rischio di infortunio nello sport', 'Sports injury risk') + '</h3>' +
       '<p class="small muted" style="margin:0 0 8px">' + L('Fattori del movimento che gli studi scientifici associano agli infortuni da sovraccarico, letti sui numeri di questa prova.', 'Movement factors that scientific studies associate with overuse injuries, read from the numbers of this test.') + ' ' + (act === 'corsa' ? L('Prova di corsa.', 'Running test.') : L('Prova di cammino.', 'Walking test.')) + '</p>' +
-      '<div class="gt-risk-level lv-' + a.level + '"><b>' + DOT[a.level === 'n' ? 'g' : a.level] + ' ' + LEVEL()[a.level] + '</b><span>' + LEVEL_TXT()[a.level] + '</span></div>' +
-      shown.map((x) => '<div class="gt-pat gt-rf"><h4><span aria-hidden="true">' + DOT[x.fl] + '</span> ' + esc(x.title) + ' <small class="gt-ev ev-' + x.ev + '">' + EVL()[x.ev] + '</small></h4>' +
+      '<div class="gt-risk-level"><b>' + levelTitle(a) + '</b><span>' + levelText(a) + '</span></div>' +
+      shown.map((x) => '<div class="gt-pat gt-rf"><h4>' + esc(x.title) + ' <small class="gt-ev gt-tag">' + TAG(x.fl) + '</small> <small class="gt-ev ev-' + x.ev + '">' + EVL()[x.ev] + '</small></h4>' +
         '<p><b>' + L('Misura', 'Measured') + ':</b> ' + esc(x.val) + ' · <span class="muted">' + L('rif.', 'ref.') + ' ' + esc(x.ref) + '</span></p>' +
         '<p><b>' + L('Infortuni associati', 'Associated injuries') + ':</b> ' + esc(x.inj) + '</p>' +
         '<p><b>' + L('Perché', 'Why') + ':</b> ' + esc(x.why) + '</p>' +
@@ -268,8 +268,8 @@
     const used = []; a.factors.forEach((x) => x.refs.forEach((id) => { if (!used.includes(id)) used.push(id); })); if (!used.includes('ceyssens2019')) used.push('ceyssens2019');
     const all = window.MUSCLES || []; const mn = (ids) => ids.map((id) => (all.find((m) => m.id === id) || {}).name).filter(Boolean).join(', ');
     return {
-      title: L('Rischio di infortunio nello sport', 'Sports injury risk'), level: a.level, levelTitle: LEVEL()[a.level], levelText: LEVEL_TXT()[a.level],
-      items: shown.map((x) => ({ fl: x.fl, title: x.title + ' (' + EVL()[x.ev] + ')', lines: [[L('Misura', 'Measured'), x.val + ' - ' + L('rif.', 'ref.') + ' ' + x.ref], [L('Infortuni associati', 'Associated injuries'), x.inj], [L('Perché', 'Why'), x.why], [L('Cosa fare', 'What to do'), x.todo]].concat(x.mus.length && x.fl !== 'g' ? [[L('Trigger point da controllare', 'Trigger points to check'), mn(x.mus)]] : []).concat([[L('Fonti', 'Sources'), x.refs.map(refShort).join('; ')]]) })),
+      title: L('Rischio di infortunio nello sport', 'Sports injury risk'), level: 'n', levelTitle: levelTitle(a), levelText: levelText(a),
+      items: shown.map((x) => ({ fl: '', title: x.title + ' - ' + TAG(x.fl) + ' (' + EVL()[x.ev] + ')', lines: [[L('Misura', 'Measured'), x.val + ' - ' + L('rif.', 'ref.') + ' ' + x.ref], [L('Infortuni associati', 'Associated injuries'), x.inj], [L('Perché', 'Why'), x.why], [L('Cosa fare', 'What to do'), x.todo]].concat(x.mus.length && x.fl !== 'g' ? [[L('Trigger point da controllare', 'Trigger points to check'), mn(x.mus)]] : []).concat([[L('Fonti', 'Sources'), x.refs.map(refShort).join('; ')]]) })),
       limits: LIMITS(), refsTitle: L('Bibliografia', 'References'), refs: refList(used).map((x) => x.c),
     };
   }
