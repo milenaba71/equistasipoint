@@ -250,6 +250,22 @@
       y += 2;
     }
 
+    // lettura con l'IA (se richiesta dal professionista in questa pagina)
+    if (data.ai && data.ai.text) {
+      const plainA = (x) => String(x).replace(/\*\*/g, '').replace(/[–—−]/g, '-').replace(/[«»“”]/g, '"').replace(/[’‘]/g, "'").replace(/≈/g, '~').replace(/≥/g, '>=').replace(/≤/g, '<=').replace(/→/g, '->').replace(/±/g, '+/-').replace(/[^\x00-\xFF]/g, '');
+      section(T('Analisi del movimento e lettura del report (IA)'));
+      font(8.5, false); ink(MUTED); { const t = doc.splitTextToSize(plainA(T('Testo scritto dall’IA a partire dai numeri di questo report, per il professionista. Stima indicativa, non un’analisi medica: la valutazione resta del professionista.')), CW); need(t.length * 4 + 2); doc.text(t, M, y + 1); y += t.length * 4 + 3; }
+      String(data.ai.text).split('\n').forEach((raw) => {
+        const l = raw.trim(); if (!l) { y += 1.5; return; }
+        if (/^#{1,4}\s/.test(l)) { font(10.5, true); const t = doc.splitTextToSize(plainA(l.replace(/^#{1,4}\s*/, '')), CW); need(t.length * 4.8 + 10); y += 2.5; font(10.5, true); ink(INDIGO); doc.text(t, M, y + 3); y += t.length * 4.8 + 1.5; return; }
+        const bul = /^[-•*]\s+/.test(l);
+        font(9.5, false); const t = doc.splitTextToSize(plainA(l.replace(/^[-•*]\s+/, '')), CW - (bul ? 6 : 0));
+        t.forEach((ln, k) => { need(5); font(9.5, false); ink(INK); if (bul && k === 0) { fill(INDIGO); doc.circle(M + 2, y + 1.9, 0.8, 'F'); } doc.text(ln, M + (bul ? 6 : 0), y + 3); y += 4.4; });
+        y += 0.8;
+      });
+      y += 4;
+    }
+
     // foto con i punti
     if (data.photos.length) {
       section(T('Foto della postura'));
