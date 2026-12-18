@@ -1391,3 +1391,21 @@ body.popup-open { overflow: hidden; }
 .pdfv-title { flex: 1; font-size: 15px; min-width: 0; font-weight: 700; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pdfv-pages { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; padding: 10px 8px calc(16px + env(safe-area-inset-bottom)); text-align: center; }
 .pdfv-pages canvas { display: block; margin: 0 auto 10px; max-width: 100%; height: auto; background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,.35); }
+
+/* analisi del cammino: rischio di infortunio nello sport (js/gait-risk.js) */
+.gt-risk { border-top: 2px solid var(--border); padding-top: 6px; }
+.gt-risk-level { display: flex; flex-direction: column; gap: 4px; border-radius: 12px; padding: 10px 12px; margin: 6px 0 10px; background: var(--chip); border-left: 5px solid #B8BCC8; }
+.gt-risk-level.lv-g { border-left-color: #2FA36B; }
+.gt-risk-level.lv-y { border-left-color: #E0A419; }
+.gt-risk-level.lv-r { border-left-color: #C8372D; }
+.gt-risk-level span { font-size: .9rem; line-height: 1.4; }
+.gt-ev { display: inline-block; font-size: .72rem; font-weight: 600; padding: 1px 7px; border-radius: 999px; vertical-align: middle; background: #E8EBF5; color: #29235C; }
+.gt-ev.ev-P { background: #DDF2E6; color: #1E6B45; }
+.gt-ev.ev-R { background: #FFF1D1; color: #7A5600; }
+.gt-ev.ev-B { background: #E8EBF5; color: #3A3F5C; }
+.gt-refs { margin-top: 10px; }
+.gt-refs summary { cursor: pointer; font-weight: 700; }
+.gt-refs ol { padding-left: 20px; margin: 8px 0 0; }
+.gt-refs li { margin: 0 0 8px; font-size: .85rem; line-height: 1.35; }
+.gt-ctx { border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; margin: 12px 0 0; }
+.gt-ctx label { display: flex; gap: 8px; align-items: flex-start; margin: 4px 0; }

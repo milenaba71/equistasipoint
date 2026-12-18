@@ -26,6 +26,8 @@
   const FPS = 30; const MAX_S = 15;
 
   const prefs = store.get('tp-gait-prefs', { cond: 'senza', h: '' });
+  if (prefs.act !== 'corsa') prefs.act = 'cammino';
+  const RUN = () => prefs.act === 'corsa'; // corsa: tempi più brevi, niente doppio appoggio ma fase di volo
   const savePrefs = () => store.set('tp-gait-prefs', prefs);
 
   /* ───────── riconoscimento del corpo (video) ───────── */
@@ -149,14 +151,15 @@
 
 
   // cicli del passo e fasi (Perry) dagli eventi dei due piedi: { L:{IC,TO}, R:{IC,TO} }
-  function buildCycles(ev) {
+  function buildCycles(ev, run) {
+    const minDur = run ? 0.4 : 0.6; const minStep = run ? 0.2 : 0.3;
     const cycles = { L: [], R: [] };
     ['L', 'R'].forEach((s) => {
       const { IC, TO } = ev[s];
       for (let k = 0; k + 1 < IC.length; k++) {
         const a = IC[k]; const b = IC[k + 1]; const to = TO.find((x) => x > a && x < b);
         const dur = (b - a) / FPS;
-        if (to != null && dur > 0.6 && dur < 2.5) cycles[s].push({ a, b, to, dur, stance: (to - a) / (b - a) });
+        if (to != null && dur > minDur && dur < 2.5) cycles[s].push({ a, b, to, dur, stance: (to - a) / (b - a) });
       }
     });
     if (!cycles.L.length || !cycles.R.length) return null;
@@ -170,15 +173,15 @@
       const mid = Math.round((lrEnd + psStart) / 2);
       const sw = c.b - c.to;
       c.bounds = [c.a, Math.min(c.a + 1, lrEnd), lrEnd, mid, psStart, c.to, c.to + Math.round(sw / 3), c.to + Math.round(sw * 2 / 3), c.b];
-      c.ds = ((lrEnd - c.a) + (c.to - psStart)) / (c.b - c.a);
+      c.ds = run ? 0 : ((lrEnd - c.a) + (c.to - psStart)) / (c.b - c.a);
     });
     const contacts = ev.L.IC.concat(ev.R.IC).sort((a, b) => a - b);
-    const stepT = []; for (let i = 1; i < contacts.length; i++) { const d = (contacts[i] - contacts[i - 1]) / FPS; if (d > 0.3 && d < 1.3) stepT.push(d); }
+    const stepT = []; for (let i = 1; i < contacts.length; i++) { const d = (contacts[i] - contacts[i - 1]) / FPS; if (d > minStep && d < 1.3) stepT.push(d); }
     // passo destro = dal contatto sinistro al destro (e viceversa)
     const stepSide = { L: [], R: [] }; const sideOf = (i) => (ev.L.IC.includes(i) ? 'L' : 'R');
     for (let i = 1; i < contacts.length; i++) {
       const cur = sideOf(contacts[i]); const prev = sideOf(contacts[i - 1]);
-      const d = (contacts[i] - contacts[i - 1]) / FPS; if (cur !== prev && d > 0.3 && d < 1.3) stepSide[cur].push(d);
+      const d = (contacts[i] - contacts[i - 1]) / FPS; if (cur !== prev && d > minStep && d < 1.3) stepSide[cur].push(d);
     }
     return { cycles, allC: cycles.L.concat(cycles.R), contacts, stepT, stepSide, sideOf };
   }
@@ -209,7 +212,7 @@
     const hipY = F.map((f) => (ok(f, 'hipL', 'hipR') ? (f.hipL[1] + f.hipR[1]) / 2 : null));
     const level = (side) => smooth(fill(F.map((f, i) => (ok(f, 'ank' + side) && hipY[i] != null ? (f['ank' + side][1] - hipY[i]) / S[i] : null))), 2);
     const lv = { L: level('L'), R: level('R') };
-    const minGap = Math.round(FPS * 0.55);
+    const run = RUN(); const minGap = Math.round(FPS * (run ? 0.4 : 0.55));
     function events(h) {
       const mins = [];
       for (let i = 2; i < n - 2; i++) {
@@ -231,7 +234,7 @@
       return { IC: [...new Set(IC)].sort((a, b) => a - b), TO: [...new Set(TO)].sort((a, b) => a - b), mins };
     }
     const ev = { L: events(lv.L), R: events(lv.R) };
-    const B = buildCycles(ev);
+    const B = buildCycles(ev, run);
     if (!B) return { error: 'steps' };
     const { cycles, allC, contacts, stepT, stepSide } = B;
     // piano frontale, fotogramma per fotogramma
@@ -261,11 +264,14 @@
       const drop = mean(cs.map((c) => { let m = -99; for (let i = c.bounds[2]; i <= c.bounds[4]; i++) { const p = pel[i]; if (p == null) continue; const v = s === 'L' ? p : -p; if (v > m) m = v; } return m; }).filter((x) => x > -99));
       const lean = mean(cs.map((c) => { let m = -99; for (let i = c.bounds[2]; i <= c.bounds[4]; i++) { const p = tr[i]; if (p == null) continue; const v = s === 'L' ? p : -p; if (v > m) m = v; } return m; }).filter((x) => x > -99));
       const kv = mean(cs.map((c) => { let m = null; for (let i = c.a; i <= c.bounds[3]; i++) { const p = kn[s][i]; if (p == null) continue; if (m == null || Math.abs(p) > Math.abs(m)) m = p; } return m; }).filter((x) => x != null));
-      return { cycles: cs.length, cycle: mean(cs.map((c) => c.dur)), stance: st, swing: 100 - st, ds, drop, lean, knee: kv, step: mean(stepSide[s]) };
+      // dove atterra il piede rispetto alla linea mediana del bacino (in distanze tra le anche, + = verso il proprio lato; < 0 = incrocia)
+      const cross = mean(ev[s].IC.map((i) => { const f = F[i]; if (!ok(f, 'ank' + s, 'hipL', 'hipR')) return null; const mid = (f.hipL[0] + f.hipR[0]) / 2; const hw = Math.abs(f.hipL[0] - f.hipR[0]); if (hw < 1) return null; return (f['ank' + s][0] - mid) * Math.sign(f['hip' + s][0] - mid) / hw; }).filter((x) => x != null && Math.abs(x) < 2));
+      return { cycles: cs.length, cycle: mean(cs.map((c) => c.dur)), stance: st, swing: 100 - st, ds, drop, lean, knee: kv, step: mean(stepSide[s]), cross, contact: mean(cs.map((c) => c.stance * c.dur)) };
     };
     // larghezza del passo: distanza orizzontale tra le caviglie ai contatti, rispetto alla distanza tra le anche
     const widths = contacts.map((i) => { const f = F[i]; return ok(f, 'ankL', 'ankR', 'hipL', 'hipR') ? Math.abs(f.ankL[0] - f.ankR[0]) / Math.abs(f.hipL[0] - f.hipR[0]) : null; }).filter((x) => x != null && x < 3);
-    const res = { L: per('L'), R: per('R'), cadence: 60 / mean(stepT), width: mean(widths) * 100, nSteps: contacts.length };
+    const res = { L: per('L'), R: per('R'), cadence: 60 / mean(stepT), width: mean(widths) * 100, nSteps: contacts.length, act: run ? 'corsa' : 'cammino' };
+    if (run) res.flight = Math.max(0, 100 - res.L.stance - res.R.stance);
     res.symStance = sym(res.L.stance, res.R.stance); res.symStep = sym(res.L.step, res.R.step);
     res.ds = (res.L.ds + res.R.ds) / 2;
     if (prefs.h && +prefs.h > 100) res.widthCm = res.width / 100 * (+prefs.h * 0.105);
@@ -290,28 +296,28 @@
     const legPx = fill(F.map((f) => (ok(f, 'hipL', 'hipR', 'ankL', 'ankR') ? Math.max(Math.hypot(f.hipL[0] - f.ankL[0], f.hipL[1] - f.ankL[1]), Math.hypot(f.hipR[0] - f.ankR[0], f.hipR[1] - f.ankR[1])) : null)));
     const legRef = legPx.map((_, i) => Math.max(...legPx.slice(Math.max(0, i - FPS), i + FPS + 1).filter((x) => x != null))); // gamba distesa vicino a quel momento
     const rel = (name) => smooth(fill(F.map((f, i) => (ok(f, name) && pelX[i] != null ? (f[name][0] - pelX[i]) * d / legRef[i] : null))), 1);
-    const minGap = Math.round(FPS * 0.55);
+    const run = RUN(); const minGap = Math.round(FPS * (run ? 0.4 : 0.55));
     const ev = {};
     ['L', 'R'].forEach((sd) => {
       const heel = rel('heel' + sd); const toe = rel('toe' + sd);
       ev[sd] = { IC: peaks(heel, minGap, 0.25), TO: peaks(toe.map((x) => (x == null ? null : -x)), minGap, 0.25) };
     });
-    const B = buildCycles(ev);
+    const B = buildCycles(ev, run);
     if (!B) return { error: 'steps' };
     const { cycles, allC, contacts, stepT, stepSide, sideOf } = B;
     // angoli sagittali (gradi): avanti = verso di marcia, y dell'immagine verso il basso
     const ang = (v) => deg(Math.atan2(v[0] * d, v[1])); // da verticale verso il basso, + in avanti
     const vec = (f, a, b) => [f[b][0] - f[a][0], f[b][1] - f[a][1]];
     const joints = (sd) => {
-      const hip = []; const knee = []; const ankle = [];
+      const hip = []; const knee = []; const ankle = []; const tib = []; const foot = [];
       F.forEach((f) => {
-        if (!ok(f, 'hip' + sd, 'knee' + sd, 'ank' + sd)) { hip.push(null); knee.push(null); ankle.push(null); return; }
+        if (!ok(f, 'hip' + sd, 'knee' + sd, 'ank' + sd)) { hip.push(null); knee.push(null); ankle.push(null); tib.push(null); foot.push(null); return; }
         const th = ang(vec(f, 'hip' + sd, 'knee' + sd)); const sh = ang(vec(f, 'knee' + sd, 'ank' + sd));
         const tr = ok(f, 'sh' + sd) ? ang(vec(f, 'sh' + sd, 'hip' + sd)) : 0; // tronco come riferimento dell'anca
-        hip.push(th - tr); knee.push(th - sh);
-        if (ok(f, 'heel' + sd, 'toe' + sd)) { const fv = vec(f, 'heel' + sd, 'toe' + sd); ankle.push(sh + deg(Math.atan2(-fv[1], fv[0] * d))); } else ankle.push(null);
+        hip.push(th - tr); knee.push(th - sh); tib.push(sh); // tibia: + = caviglia davanti al ginocchio
+        if (ok(f, 'heel' + sd, 'toe' + sd)) { const fv = vec(f, 'heel' + sd, 'toe' + sd); const fa = deg(Math.atan2(-fv[1], fv[0] * d)); ankle.push(sh + fa); foot.push(fa); } else { ankle.push(null); foot.push(null); }
       });
-      return { hip: smooth(hip, 1), knee: smooth(knee, 1), ankle: smooth(ankle, 1) };
+      return { hip: smooth(hip, 1), knee: smooth(knee, 1), ankle: smooth(ankle, 1), tib: smooth(tib, 1), foot: smooth(foot, 1) };
     };
     const J = { L: joints('L'), R: joints('R') };
     // scala: metri per pixel dall'altezza (se inserita)
@@ -329,14 +335,23 @@
     allC.forEach((c) => { const a = heelX(c.side, c.a); const b = heelX(c.side, c.b); if (a != null && b != null) { const px = Math.abs(b - a); strideLen[c.side].push(hCm ? px * mpp(c.a) : px / legRef[c.a]); } });
     const i0 = contacts[0]; const i1 = contacts[contacts.length - 1];
     const speed = (Math.abs(pelX[i1] - pelX[i0]) / ((i1 - i0) / FPS)) * (hCm ? mpp(Math.round((i0 + i1) / 2)) : 1 / legRef[Math.round((i0 + i1) / 2)]);
+    // tronco sul piano sagittale: + = spalle davanti alle anche (inclinazione in avanti)
+    const trunkS = F.map((f) => { if (!ok(f, 'shL', 'shR', 'hipL', 'hipR')) return null; const sx = (f.shL[0] + f.shR[0]) / 2; const sy = (f.shL[1] + f.shR[1]) / 2; const hx = (f.hipL[0] + f.hipR[0]) / 2; const hy = (f.hipL[1] + f.hipR[1]) / 2; return deg(Math.atan2((sx - hx) * d, hy - sy)); });
+    // valori al contatto iniziale (media dei contatti dello stesso piede)
+    const atIC = (sig, cs) => mean(cs.map((c) => sig[c.a]).filter((v) => v != null && isFinite(v)));
     const range = (sig, cs) => { const mx = []; const mn = []; cs.forEach((c) => { const v = sig.slice(c.a, c.b + 1).filter((x) => x != null); if (v.length) { mx.push(Math.max(...v)); mn.push(Math.min(...v)); } }); return { max: mean(mx), min: mean(mn) }; };
     const per = (sd) => {
       const cs = cycles[sd];
       const st = mean(cs.map((c) => c.stance)) * 100;
       return { cycles: cs.length, cycle: mean(cs.map((c) => c.dur)), stance: st, swing: 100 - st, ds: mean(cs.map((c) => c.ds)) * 100, step: mean(stepSide[sd]),
-        stepLen: mean(stepLen[sd]), strideLen: mean(strideLen[sd]), hip: range(J[sd].hip, cs), knee: range(J[sd].knee, cs), ankle: range(J[sd].ankle, cs) };
+        stepLen: mean(stepLen[sd]), strideLen: mean(strideLen[sd]), hip: range(J[sd].hip, cs), knee: range(J[sd].knee, cs), ankle: range(J[sd].ankle, cs),
+        kneeIC: atIC(J[sd].knee, cs), tibIC: atIC(J[sd].tib, cs), footIC: atIC(J[sd].foot, cs), contact: mean(cs.map((c) => c.stance * c.dur)),
+        // tallone davanti al bacino al contatto: in metri se c'è l'altezza, altrimenti in lunghezze di gamba
+        osIC: mean(cs.map((c) => { const h = heelX(sd, c.a); return h == null || pelX[c.a] == null ? null : (h - pelX[c.a]) * d * (hCm ? mpp(c.a) : 1 / legRef[c.a]); }).filter((v) => v != null)) };
     };
-    const res = { view: 'lato', L: per('L'), R: per('R'), cadence: 60 / mean(stepT), nSteps: contacts.length, speed, metric: !!hCm };
+    const res = { view: 'lato', L: per('L'), R: per('R'), cadence: 60 / mean(stepT), nSteps: contacts.length, speed, metric: !!hCm, act: run ? 'corsa' : 'cammino',
+      trunk: mean(allC.map((c) => mean(trunkS.slice(c.a, c.to + 1).filter((v) => v != null))).filter(isFinite)) };
+    if (run) res.flight = Math.max(0, 100 - res.L.stance - res.R.stance);
     res.symStance = sym(res.L.stance, res.R.stance); res.symStep = sym(res.L.step, res.R.step); res.symLen = sym(res.L.stepLen, res.R.stepLen);
     res.ds = (res.L.ds + res.R.ds) / 2;
     res.curves = { hipL: cycleCurve(cycles.L, J.L.hip, 1), hipR: cycleCurve(cycles.R, J.R.hip, 1), knL: cycleCurve(cycles.L, J.L.knee, 1), knR: cycleCurve(cycles.R, J.R.knee, 1),
@@ -399,6 +414,7 @@
   function evaluate(r, view) {
     const rows = []; const add = (key, label, L, R, ref, fl, fmtv, both) => rows.push({ key, label, L, R, ref, fl, fmtv, both: !!both });
     const p0 = (v) => (isFinite(v) ? fmt(v, 0) + '%' : '–'); const d1 = (v) => (isFinite(v) ? fmt(v, 1) + '°' : '–');
+    if (r.act === 'corsa') { evaluateRun(r, view, add, p0, d1); return rows; }
     const st = (v) => band(v, [57, 65], [53, 69]);
     add('stance', T('Fase di appoggio'), r.L.stance, r.R.stance, '≈ 60%', [st(r.L.stance), st(r.R.stance)], p0);
     add('ds', T('Doppio appoggio'), r.ds, null, '≈ 20%', [band(r.ds, [16, 26], [12, 32])], p0, true);
@@ -424,6 +440,32 @@
     }
     return rows;
   }
+  // corsa: riferimenti indicativi per la corsa di resistenza a velocità spontanea
+  const pace = (v) => { const s = Math.round(1000 / v); return Math.floor(s / 60) + ':' + pad(s % 60) + ' min/km'; };
+  function evaluateRun(r, view, add, p0, d1) {
+    const ms = (v) => (isFinite(v) ? fmt(v, 2) + ' s' : '–');
+    const ct = (v) => band(v, [0.18, 0.3], [0.15, 0.34]);
+    add('contact', T('Tempo di contatto'), r.L.contact, r.R.contact, '0,20–0,30 s', [ct(r.L.contact), ct(r.R.contact)], ms);
+    add('flight', T('Fase di volo'), r.flight, null, '≈ 20–40%', [band(r.flight, [15, 45], [5, 55])], p0, true);
+    add('cad', T('Cadenza'), r.cadence, null, '≥ 170 ' + T('passi/min'), [band(r.cadence, [170, 200], [166, 210])], (v) => (isFinite(v) ? Math.round(v) + ' ' + T('passi/min') : '–'), true);
+    add('symSt', T('Simmetria dell’appoggio'), r.symStance, null, '≥ 92%', [band(r.symStance, [92, 100], [85, 100])], p0, true);
+    add('symStep', T('Simmetria del tempo del passo'), r.symStep, null, '≥ 92%', [band(r.symStep, [92, 100], [85, 100])], p0, true);
+    if (view === 'lato') {
+      if (r.metric) add('speed', T('Velocità di corsa'), r.speed, null, '–', [''], (v) => (isFinite(v) && v > 0 ? fmt(v, 2) + ' m/s · ' + pace(v) : '–'), true);
+      add('symLen', T('Simmetria della lunghezza del passo'), r.symLen, null, '≥ 92%', [band(r.symLen, [92, 100], [85, 100])], p0, true);
+      add('kneeIC', T('Ginocchio al contatto (flessione)'), r.L.kneeIC, r.R.kneeIC, '≥ 15°', [band(r.L.kneeIC, [15, 40], [8, 45]), band(r.R.kneeIC, [15, 40], [8, 45])], d1);
+      add('tibIC', T('Tibia al contatto'), r.L.tibIC, r.R.tibIC, '≈ 0–6°', [band(r.L.tibIC, [-8, 6], [-12, 10]), band(r.R.tibIC, [-8, 6], [-12, 10])], d1);
+      add('footIC', T('Inclinazione del piede al contatto'), r.L.footIC, r.R.footIC, '< 20°', [band(r.L.footIC, [-15, 20], [-25, 25]), band(r.R.footIC, [-15, 20], [-25, 25])], d1);
+      add('trunk', T('Inclinazione del tronco in avanti'), r.trunk, null, '≈ 5–15°', [band(r.trunk, [2, 15], [0, 20])], d1, true);
+    } else {
+      add('drop', T('Caduta del bacino dal lato opposto'), r.L.drop, r.R.drop, '< 5°', [band(r.L.drop, [-20, 5], [-20, 8]), band(r.R.drop, [-20, 5], [-20, 8])], d1);
+      add('lean', T('Inclinazione del tronco'), r.L.lean, r.R.lean, '< 5°', [band(r.L.lean, [-20, 5], [-20, 8]), band(r.R.lean, [-20, 5], [-20, 8])], d1);
+      const kv = (v) => (isFinite(v) ? Math.abs(v) : NaN);
+      add('knee', T('Ginocchio sul piano frontale'), r.L.knee, r.R.knee, '< 8°', [band(kv(r.L.knee), [0, 8], [0, 12]), band(kv(r.R.knee), [0, 8], [0, 12])], (v) => (isFinite(v) ? fmt(Math.abs(v), 1) + '° ' + (Math.abs(v) < 2 ? '' : v > 0 ? T('valgo') : T('varo')) : '–'));
+      const cr = (v) => (isFinite(v) ? (v < 0 ? 'r' : v < 0.1 ? 'y' : 'g') : '');
+      add('cross', T('Piede rispetto alla linea mediana'), r.L.cross, r.R.cross, T('non oltre la linea mediana'), [cr(r.L.cross), cr(r.R.cross)], (v) => (isFinite(v) ? (v < 0 ? T('incrocia') : fmt(v * 100, 0) + '% ' + T('dist. anche')) : '–'));
+    }
+  }
   function summary(r, view, rows) {
     const out = []; let fem = false; const sd = (s) => (s === 'L' ? (fem ? T('sinistra') : T('sinistro')) : (fem ? T('destra') : T('destro')));
     const worse = (fl) => (fl.includes('r') ? 'r' : fl.includes('y') ? 'y' : 'g');
@@ -438,7 +480,9 @@
         const v = x.fmtv(x.L);
         const msg = {
           ds: x.L > 26 ? T('Il doppio appoggio è lungo ({v}): il passo è più prudente del solito.', { v }) : T('Il doppio appoggio è breve ({v}).', { v }),
-          cad: x.L < 95 ? T('La cadenza è bassa ({v}): passi lenti.', { v }) : T('La cadenza è alta ({v}): passi brevi e veloci.', { v }),
+          cad: x.L < (r.act === 'corsa' ? 170 : 95) ? T('La cadenza è bassa ({v}): passi lenti.', { v }) : T('La cadenza è alta ({v}): passi brevi e veloci.', { v }),
+          flight: x.L < 15 ? T('La fase di volo è breve ({v}): corsa molto radente o lenta.', { v }) : T('La fase di volo è lunga ({v}): passi saltellati, più impatto all’atterraggio.', { v }),
+          trunk: x.L > 15 ? T('Il tronco è molto inclinato in avanti ({v}).', { v }) : T('Il tronco è molto verticale ({v}).', { v }),
           symStep: T('I tempi dei passi destro e sinistro sono diversi (simmetria {v}).', { v }),
           speed: T('La velocità del cammino è ridotta ({v}).', { v }),
           symLen: T('I passi destro e sinistro hanno lunghezze diverse (simmetria {v}).', { v }),
@@ -460,6 +504,11 @@
           drop: T('Nel singolo appoggio {s} il bacino scende dal lato opposto di {v}.', { s: sd(s), v }),
           lean: T('Nel singolo appoggio {s} il tronco si inclina di {v} verso quel lato.', { s: sd(s), v }),
           knee: T('Ginocchio {s}: deviazione sul piano frontale all’inizio dell’appoggio ({v}).', { s: sd(s), v }),
+          contact: T('Appoggio {s}: tempo di contatto {v}.', { s: sd(s), v }),
+          kneeIC: T('Ginocchio {s}: poco flesso al contatto ({v}), segno di passo lungo davanti al corpo.', { s: sd(s), v }),
+          tibIC: val > 0 ? T('Tibia {s}: al contatto la caviglia è davanti al ginocchio ({v}): overstriding.', { s: sd(s), v }) : T('Tibia {s}: molto inclinata in avanti al contatto ({v}).', { s: sd(s), v }),
+          footIC: val > 0 ? T('Piede {s}: appoggio di tallone molto marcato ({v}).', { s: sd(s), v }) : T('Piede {s}: appoggio di avampiede marcato ({v}).', { s: sd(s), v }),
+          cross: T('Piede {s}: atterra vicino o oltre la linea mediana ({v}).', { s: sd(s), v }),
         }[x.key];
         if (msg) out.push({ fl, t: msg });
       });
@@ -469,7 +518,7 @@
   }
   // confronto con la prova nell'altra condizione (senza/con Equistasi) e con la prima prova della stessa condizione
   function comparisons(entry) {
-    const l = store.get(KEY, []).filter((x) => (x.view || 'fronte') === entry.view && x.t !== entry.t);
+    const l = store.get(KEY, []).filter((x) => (x.view || 'fronte') === entry.view && (x.act || 'cammino') === (entry.act || 'cammino') && x.t !== entry.t);
     const out = [];
     const keys = entry.view === 'lato'
       ? [['symStance', T('simmetria dell’appoggio'), '%', 0], ['ds', T('doppio appoggio'), '%', 0], ['cadence', T('cadenza'), ' ' + T('passi/min'), 0], ['speed', T('velocità'), ' m/s', 2], ['symLen', T('simmetria della lunghezza del passo'), '%', 0]]
@@ -500,8 +549,9 @@
         T('L’arto {s} resta in carico meno tempo e l’arto {o} compensa con un appoggio più lungo: schema di evitamento del carico (tipo antalgico). È il quadro tipico di dolore, instabilità o debolezza dell’arto {s}.', { s: M[s], o: M[o] }),
         T('Dolore in carico, forza e stabilità dell’arto {s}; eventuale differenza di lunghezza degli arti.', { s: M[s] }));
     }
+    const isRun = r.act === 'corsa';
     const slow = (ok(r.cadence) && r.cadence < 95) || (r.metric && ok(r.speed) && r.speed < 1);
-    if (ok(r.ds) && r.ds > 26) {
+    if (!isRun && ok(r.ds) && r.ds > 26) {
       add(slow || r.ds > 32 ? 'r' : 'y', T('Cammino prudente (strategia di stabilizzazione)'),
         T('Doppio appoggio {d} (rif. ≈ 20%), cadenza {c} passi/min', { d: p0(r.ds), c: ok(r.cadence) ? Math.round(r.cadence) : '–' }) + (r.metric && ok(r.speed) ? ', ' + T('velocità') + ' ' + fmt(r.speed, 2) + ' m/s.' : '.'),
         T('Aumenta il tempo con entrambi i piedi a terra: il cammino privilegia la stabilità rispetto alla progressione. Quadro tipico di ridotto controllo dell’equilibrio, paura di cadere o deficit sensoriale e propriocettivo.'),
@@ -539,7 +589,7 @@
         T('Allargare la base aumenta la stabilità sul piano frontale: è una strategia di compenso per un equilibrio laterale incerto.'), T('Equilibrio e coordinazione.'));
     } else {
       const lenU = r.metric ? ' m' : ' ' + T('gambe');
-      if (r.metric && ok(r.speed) && r.speed < 1) {
+      if (!isRun && r.metric && ok(r.speed) && r.speed < 1) {
         const avg = (r.L.stepLen + r.R.stepLen) / 2; const short = ok(avg) && avg < 0.55; const lowC = ok(r.cadence) && r.cadence < 95;
         add(r.speed < 0.8 ? 'r' : 'y', T('Velocità del cammino ridotta'),
           T('Velocità {v} m/s (rif. ≥ 1,0), passo medio {l} m, cadenza {c} passi/min.', { v: fmt(r.speed, 2), l: ok(avg) ? fmt(avg, 2) : '–', c: ok(r.cadence) ? Math.round(r.cadence) : '–' }),
@@ -552,7 +602,8 @@
           T('La lunghezza del passo {s} dipende da quanto l’arto {o}, che è in appoggio, lascia avanzare il corpo. Un passo {s} corto indica in genere poca estensione dell’anca o poca spinta dell’arto {o}, oppure un appoggio breve su quell’arto.', { s: M[s], o: M[o] }),
           T('Estensione dell’anca e spinta della caviglia dell’arto {o}.', { o: M[o] }));
       }
-      ['L', 'R'].forEach((s) => {
+      // nella corsa gli angoli massimi/minimi hanno altri riferimenti: gli schemi della corsa sono nel riquadro del rischio di infortunio
+      if (!isRun) ['L', 'R'].forEach((s) => {
         const j = (o, k) => (o && ok(o[k]) ? o[k] : NaN); const A = { s: M[s], sf: F[s] };
         const kMax = j(r[s].knee, 'max'); const kMin = j(r[s].knee, 'min'); const hMax = j(r[s].hip, 'max'); const hMin = j(r[s].hip, 'min'); const aMax = j(r[s].ankle, 'max'); const aMin = j(r[s].ankle, 'min');
         if (kMax < 50) add(kMax < 45 ? 'r' : 'y', T('Ginocchio {s} rigido in oscillazione (stiff-knee)', A), T('Flessione massima {v} (rif. ≈ 60°).', { v: d1(kMax) }),
@@ -622,7 +673,7 @@
     doc.setFillColor(...rgb('#29235C')); doc.roundedRect(M, y, CW, 24, 4, 4, 'F');
     font(16, true); ink('#FFFFFF'); doc.text(plain(T('Report dell’analisi del cammino')), M + 6, y + 10);
     font(10, false); ink('#D9D7EE');
-    doc.text(plain((side ? T('Video di lato') : T('Video di fronte')) + ' · ' + (entry.cond === 'con' ? T('con Equistasi') : T('senza Equistasi')) + ' · ' + dateStr(entry.t) + ' · ' + T('{n} contatti del piede', { n: r.nSteps })), M + 6, y + 17.5);
+    doc.text(plain((entry.act === 'corsa' ? T('Corsa') + ' · ' : '') + (side ? T('Video di lato') : T('Video di fronte')) + ' · ' + (entry.cond === 'con' ? T('con Equistasi') : T('senza Equistasi')) + ' · ' + dateStr(entry.t) + ' · ' + T('{n} contatti del piede', { n: r.nSteps })), M + 6, y + 17.5);
     y += 30;
     // riassunto
     const rows = evaluate(r, entry.view); const sum = summary(r, entry.view, rows); const cmp = comparisons(entry);
@@ -644,6 +695,24 @@
       y += 2.5;
     });
     font(8.5, false); ink('#5D6480'); { const t = doc.splitTextToSize(plain(T('Affidabilità della misura') + ': ' + pat.notes.join(' ')), CW); need(t.length * 4 + 2); doc.text(t, M, y + 3); y += t.length * 4 + 1; }
+    // rischio di infortunio nello sport (js/gait-risk.js)
+    const rk = window.EqGaitRisk ? window.EqGaitRisk.pdfData(entry) : null;
+    if (rk) {
+      y += 4; need(30); font(12, true); ink('#29235C'); doc.text(plain(rk.title), M, y + 4); y += 8;
+      const lvc = { g: '#2FA36B', y: '#E0A419', r: '#C8372D', n: '#B8BCC8' }[rk.level];
+      font(10, false); const lt = doc.splitTextToSize(plain(rk.levelText), CW - 10); const bh = lt.length * 4.4 + 11; need(bh + 2);
+      doc.setFillColor(...rgb('#F7F8FC')); doc.roundedRect(M, y, CW, bh, 2, 2, 'F'); doc.setFillColor(...rgb(lvc)); doc.rect(M, y, 2, bh, 'F');
+      font(10.5, true); ink('#161A33'); doc.text(plain(rk.levelTitle), M + 6, y + 6); font(9.5, false); doc.text(lt, M + 6, y + 11); y += bh + 4;
+      rk.items.forEach((x) => {
+        font(10, true); const tt = doc.splitTextToSize(plain(x.title), CW - 8); need(tt.length * 4.6 + 14);
+        doc.setFillColor(...rgb(FL[x.fl])); doc.circle(M + 2, y + 2.6, 1.6, 'F'); ink('#29235C'); doc.text(tt, M + 6, y + 4); y += tt.length * 4.6 + 1.5;
+        x.lines.forEach(([k, v]) => { font(9, false); const t = doc.splitTextToSize(plain(k + ': ' + v), CW - 8); need(t.length * 4.1 + 1); ink('#161A33'); doc.text(t, M + 6, y + 3); ink('#29235C'); doc.text(plain(k) + ':', M + 6, y + 3); y += t.length * 4.1 + 0.6; });
+        y += 2.5;
+      });
+      font(8.5, false); ink('#5D6480'); { const t = doc.splitTextToSize(plain(rk.limits), CW); need(t.length * 4 + 2); doc.text(t, M, y + 3); y += t.length * 4 + 3; }
+      need(12); font(10, true); ink('#29235C'); doc.text(plain(rk.refsTitle), M, y + 4); y += 7;
+      rk.refs.forEach((c, i) => { font(7.5, false); ink('#5D6480'); const t = doc.splitTextToSize(plain((i + 1) + '. ' + c), CW); need(t.length * 3.4 + 1); doc.text(t, M, y + 3); y += t.length * 3.4 + 0.8; });
+    }
     // tabella
     y += 4; need(14); font(12, true); ink('#29235C'); doc.text(plain(T('Valori misurati')), M, y + 4); y += 7;
     const cx = [M, M + 76, M + 112, M + 148];
@@ -722,6 +791,16 @@
   const VIEWS = () => ({ fronte: T('Video di fronte'), lato: T('Video di lato') });
   function howTo(view) {
     const li = (x) => '<li>' + x + '</li>';
+    if (RUN()) {
+      return (view === 'lato'
+        ? [T('Corsa su <b>tapis roulant</b> (più semplice) o su pista: telefono <b>fermo, in orizzontale</b>, all’altezza del bacino, perpendicolare alla direzione di corsa, a 2–3 metri.'),
+          T('Prima 3–5 minuti di riscaldamento, poi registra alla <b>velocità abituale</b> di allenamento: su pista l’atleta passa davanti al telefono già lanciato.'),
+          T('Deve vedersi <b>tutto il corpo, piedi compresi</b>, per almeno 6 passi. Se il telefono lo permette registra a <b>60 fotogrammi al secondo</b>. Abiti aderenti, buona luce.'),
+          T('Inserisci l’<b>altezza</b> per avere velocità e distanze in metri.')]
+        : [T('Telefono <b>fermo, in verticale</b>, all’altezza del bacino, <b>dietro</b> il tapis roulant o in fondo al rettilineo: l’atleta corre <b>verso il telefono o allontanandosi</b>.'),
+          T('Registra alla velocità abituale dopo il riscaldamento, per almeno 6 passi con <b>tutto il corpo e i piedi</b> visibili.'),
+          T('Serve per caduta del bacino, valgo del ginocchio e piede che incrocia la linea mediana: i fattori di rischio con le prove più solide.')]).map(li).join('');
+    }
     if (view === 'lato') {
       return [T('Appoggia il telefono <b>fermo, in orizzontale</b>, all’altezza del bacino (circa 1 metro), a <b>3–4 metri</b> dal percorso.'),
         T('Il paziente cammina <b>di lato al telefono</b>, da una parte all’altra, a passo normale: inizia a camminare prima di entrare nell’inquadratura.'),
@@ -740,11 +819,15 @@
     const seg = (k, opts) => '<div class="seg" role="group">' + opts.map(([v, l]) => '<button type="button" data-gp="' + k + '" data-val="' + v + '" aria-pressed="' + (prefs[k] === v) + '">' + l + '</button>').join('') + '</div>';
     app.innerHTML = head(T('Analisi del cammino'), T('Fasi del passo, piano frontale (video di fronte) e piano sagittale con velocità e lunghezza del passo (video di lato).')) +
       '<div class="home-grid"><div>' +
-      '<div class="card">' + seg('view', [['fronte', '🧍 ' + VIEWS().fronte], ['lato', '🚶 ' + VIEWS().lato]]) +
+      '<div class="card">' + seg('act', [['cammino', '🚶 ' + T('Cammino')], ['corsa', '🏃 ' + T('Corsa')]]) +
+      '<div style="height:8px"></div>' + seg('view', [['fronte', '🧍 ' + VIEWS().fronte], ['lato', '↔️ ' + VIEWS().lato]]) +
       '<h3 style="margin-top:14px">' + T('Come fare il video') + '</h3><ol class="steps" id="gt-how">' + howTo(prefs.view) + '</ol>' +
       '<p class="small muted" style="margin:0">' + T('Il video resta sul telefono: non viene inviato a nessuno.') + '</p></div>' +
       '<div class="card"><label class="small" style="display:block;margin-bottom:6px"><b>' + T('Condizione') + '</b></label>' + seg('cond', [['senza', T('Senza Equistasi')], ['con', T('Con Equistasi')]]) +
       '<label class="small" style="display:block;margin:12px 0 6px" for="gt-h"><b>' + T('Altezza del paziente (cm, facoltativa)') + '</b></label><input id="gt-h" type="number" inputmode="numeric" min="100" max="220" value="' + esc(prefs.h) + '" style="max-width:140px" />' +
+      '<fieldset class="gt-ctx"><legend class="small"><b>' + T('Sportivo: fattori di rischio da conoscere') + '</b></legend>' +
+      '<label class="small"><input type="checkbox" data-gctx="inj"' + (prefs.inj ? ' checked' : '') + ' /> ' + T('Infortunio negli ultimi 12 mesi') + '</label>' +
+      '<label class="small"><input type="checkbox" data-gctx="load"' + (prefs.load ? ' checked' : '') + ' /> ' + T('Carico di allenamento aumentato di oltre il 30% nelle ultime 2 settimane') + '</label></fieldset>' +
       '<div class="actions" style="margin-top:14px"><label class="btn primary" for="gt-file">🎥 ' + T('Registra o scegli il video') + '</label><input id="gt-file" type="file" accept="video/*" capture="environment" hidden /></div>' +
       '<div id="gt-prog" hidden><p class="small" id="gt-prog-t"></p><div class="gt-progress"><i id="gt-prog-b"></i></div><button type="button" class="btn" id="gt-cancel">' + T('Annulla') + '</button></div>' +
       '<p class="small err" id="gt-err"></p></div>' +
@@ -752,8 +835,9 @@
     app.querySelectorAll('[data-gp]').forEach((b) => b.addEventListener('click', () => {
       prefs[b.dataset.gp] = b.dataset.val; savePrefs();
       app.querySelectorAll('[data-gp="' + b.dataset.gp + '"]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-      if (b.dataset.gp === 'view') { app.querySelector('#gt-how').innerHTML = howTo(prefs.view); app.querySelector('#gt-out').innerHTML = ''; }
+      if (b.dataset.gp === 'view' || b.dataset.gp === 'act') { app.querySelector('#gt-how').innerHTML = howTo(prefs.view); app.querySelector('#gt-out').innerHTML = ''; }
     }));
+    app.querySelectorAll('[data-gctx]').forEach((c) => c.addEventListener('change', () => { prefs[c.dataset.gctx] = c.checked; savePrefs(); }));
     app.querySelector('#gt-h').addEventListener('change', (e) => { prefs.h = e.target.value; savePrefs(); });
     app.querySelector('#gt-file').addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; if (f) run(app, f); e.target.value = ''; });
     app.querySelectorAll('[data-gt-pdf]').forEach((b) => b.addEventListener('click', () => {
@@ -786,7 +870,7 @@
         const cs = out.cycles.filter((c) => c.side === sd && c.bounds); if (!cs.length) return;
         phases[sd] = PH_COL.map((_, ph) => Math.round(cs.reduce((a, c) => a + (c.bounds[ph + 1] - c.bounds[ph]) / (c.b - c.a), 0) / cs.length * 1000) / 1000);
       });
-      const saved = { t: Date.now(), view, cond: prefs.cond, r: Object.assign({}, out.res, { curves: undefined }), curves, phases };
+      const saved = { t: Date.now(), view, act: prefs.act, ctx: { inj: !!prefs.inj, load: !!prefs.load }, cond: prefs.cond, r: Object.assign({}, out.res, { curves: undefined }), curves, phases };
       const all = store.get(KEY, []); all.push(saved); store.set(KEY, all.slice(-40));
       showResult(app, file, rec, out, view, saved);
     } catch (e) {
@@ -798,35 +882,44 @@
   const pct = (v) => (isFinite(v) ? fmt(v, 0) + '%' : '–'); const dgr = (v) => (isFinite(v) ? fmt(v, 1) + '°' : '–'); const sec = (v) => (isFinite(v) ? fmt(v, 2) + ' s' : '–');
   const trow = (label, l, rr, note) => '<tr><th>' + label + (note ? '<br><small class="muted">' + note + '</small>' : '') + '</th><td>' + l + '</td><td>' + rr + '</td></tr>';
   const thead = () => '<div class="pz-table-wrap"><table class="pz-table gt-table"><thead><tr><th></th><th>' + T('Sinistro') + '</th><th>' + T('Destro') + '</th></tr></thead><tbody>';
-  const timeRows = (r) => trow(T('Durata del ciclo del passo'), sec(r.L.cycle), sec(r.R.cycle), T('da un contatto al successivo dello stesso piede')) +
-    trow(T('Fase di appoggio'), pct(r.L.stance), pct(r.R.stance), T('riferimento circa 60%')) +
-    trow(T('Fase di oscillazione'), pct(r.L.swing), pct(r.R.swing), T('riferimento circa 40%')) +
-    trow(T('Tempo del passo'), sec(r.L.step), sec(r.R.step));
+  const timeRows = (r) => { const run = r.act === 'corsa'; return trow(T('Durata del ciclo del passo'), sec(r.L.cycle), sec(r.R.cycle), T('da un contatto al successivo dello stesso piede')) +
+    trow(T('Fase di appoggio'), pct(r.L.stance), pct(r.R.stance), run ? T('corsa: circa 30–40%') : T('riferimento circa 60%')) +
+    trow(T('Fase di oscillazione'), pct(r.L.swing), pct(r.R.swing), run ? T('corsa: circa 60–70%') : T('riferimento circa 40%')) +
+    (run ? trow(T('Tempo di contatto'), sec(r.L.contact), sec(r.R.contact), T('riferimento circa 0,20–0,30 s')) : '') +
+    trow(T('Tempo del passo'), sec(r.L.step), sec(r.R.step)); };
+  const dsKpi = (r) => (r.act === 'corsa' ? kpi(pct(r.flight), T('fase di volo (corsa)')) : kpi(pct(r.ds), T('doppio appoggio (rif. circa 20%)')));
   const kpi = (v, label) => '<div><b>' + v + '</b><span>' + label + '</span></div>';
 
+  const crs = (v) => (isFinite(v) ? (v < 0 ? T('incrocia') + ' (' + fmt(v * 100, 0) + '%)' : fmt(v * 100, 0) + '%') : '–');
   function metricsHtml(r) {
     const kv = (v) => (isFinite(v) ? fmt(Math.abs(v), 1) + '° ' + (Math.abs(v) < 2 ? T('allineato') : v > 0 ? T('valgo') : T('varo')) : '–');
     return thead() + timeRows(r) +
       trow(T('Caduta del bacino dal lato opposto'), dgr(r.L.drop), dgr(r.R.drop), T('nel singolo appoggio di questo arto')) +
       trow(T('Inclinazione del tronco verso l’arto in appoggio'), dgr(r.L.lean), dgr(r.R.lean)) +
       trow(T('Ginocchio nella prima parte dell’appoggio'), kv(r.L.knee), kv(r.R.knee), T('valgo: verso l’interno · varo: verso l’esterno')) +
+      (isFinite(r.L.cross) || isFinite(r.R.cross) ? trow(T('Piede rispetto alla linea mediana'), crs(r.L.cross), crs(r.R.cross), T('in % della distanza tra le anche; sotto 0 il piede incrocia')) : '') +
       '</tbody></table></div><div class="gt-kpis">' +
-      kpi(isFinite(r.cadence) ? Math.round(r.cadence) : '–', T('passi/min (cadenza)')) + kpi(pct(r.ds), T('doppio appoggio (rif. circa 20%)')) +
+      kpi(isFinite(r.cadence) ? Math.round(r.cadence) : '–', T('passi/min (cadenza)')) + dsKpi(r) +
       kpi(pct(r.symStance), T('simmetria dell’appoggio dx/sx')) + kpi(pct(r.symStep), T('simmetria del tempo del passo')) +
       kpi(r.widthCm ? '≈ ' + fmt(r.widthCm, 0) + ' cm' : pct(r.width), r.widthCm ? T('larghezza del passo') : T('larghezza del passo rispetto alla distanza tra le anche')) + '</div>';
   }
   function metricsSideHtml(r) {
     const len = (v) => (isFinite(v) ? (r.metric ? fmt(v, 2) + ' m' : fmt(v, 2) + ' ' + T('gambe')) : '–');
     const rng = (o) => (isFinite(o.max) ? dgr(o.max) + ' / ' + dgr(o.min) : '–');
+    const osv = (v) => (isFinite(v) ? (r.metric ? fmt(v * 100, 0) + ' cm' : fmt(v, 2) + ' ' + T('gambe')) : '–');
     return thead() + timeRows(r) +
       trow(T('Lunghezza del passo'), len(r.L.stepLen), len(r.R.stepLen), T('tallone davanti – tallone dietro, al contatto')) +
       trow(T('Lunghezza del ciclo (falcata)'), len(r.L.strideLen), len(r.R.strideLen)) +
       trow(T('Anca: flessione max / estensione'), rng(r.L.hip), rng(r.R.hip), T('riferimento circa +30° / −10°')) +
       trow(T('Ginocchio: flessione max / min'), rng(r.L.knee), rng(r.R.knee), T('riferimento circa 60° in oscillazione, 0–5° in appoggio')) +
       trow(T('Caviglia: flessione dorsale max / plantare'), rng(r.L.ankle), rng(r.R.ankle), T('riferimento circa +10° / −20°')) +
-      '</tbody></table></div><div class="gt-kpis">' +
+      (isFinite(r.L.kneeIC) || isFinite(r.R.kneeIC) ? trow(T('Ginocchio al contatto (flessione)'), dgr(r.L.kneeIC), dgr(r.R.kneeIC), r.act === 'corsa' ? T('corsa: almeno 15°') : T('cammino: circa 0–5°')) +
+        trow(T('Tibia al contatto'), dgr(r.L.tibIC), dgr(r.R.tibIC), T('+ caviglia davanti al ginocchio (passo lungo davanti al corpo)')) +
+        trow(T('Inclinazione del piede al contatto'), dgr(r.L.footIC), dgr(r.R.footIC), T('+ punta in su (tallone) · − punta in giù (avampiede)')) +
+        trow(T('Tallone davanti al bacino al contatto'), osv(r.L.osIC), osv(r.R.osIC)) : '') +
+      '</tbody></table></div><div class="gt-kpis">' + (isFinite(r.trunk) ? kpi(dgr(r.trunk), T('tronco inclinato in avanti')) : '') +
       kpi(isFinite(r.speed) ? (r.metric ? fmt(r.speed, 2) + ' m/s' : fmt(r.speed, 2)) : '–', r.metric ? T('velocità del cammino') : T('velocità (lunghezze di gamba al secondo): inserisci l’altezza per i metri')) +
-      kpi(isFinite(r.cadence) ? Math.round(r.cadence) : '–', T('passi/min (cadenza)')) + kpi(pct(r.ds), T('doppio appoggio (rif. circa 20%)')) +
+      kpi(isFinite(r.cadence) ? Math.round(r.cadence) : '–', T('passi/min (cadenza)')) + dsKpi(r) +
       kpi(pct(r.symStance), T('simmetria dell’appoggio dx/sx')) + kpi(pct(r.symLen), T('simmetria della lunghezza del passo')) + '</div>';
   }
 
@@ -839,7 +932,7 @@
         chart(r.curves.anL, r.curves.anR, T('Caviglia (piano sagittale)'), T('+ flessione dorsale · − plantare'), r.curves.stL, r.curves.stR)
       : chart(r.curves.pelL, r.curves.pelR, T('Caduta del bacino dal lato opposto'), T('gradi, sul ciclo dell’arto'), r.curves.stL, r.curves.stR) +
         chart(r.curves.knL, r.curves.knR, T('Ginocchio sul piano frontale'), T('+ valgo · − varo'), r.curves.stL, r.curves.stR);
-    box.innerHTML = '<div class="card gt-result"><h3>' + (side ? T('Risultato · video di lato') : T('Risultato · video di fronte')) + ' <span class="small muted">· ' + (prefs.cond === 'con' ? T('con Equistasi') : T('senza Equistasi')) + ' · ' + T('{n} contatti del piede', { n: r.nSteps }) + '</span></h3>' +
+    box.innerHTML = '<div class="card gt-result"><h3>' + (side ? T('Risultato · video di lato') : T('Risultato · video di fronte')) + ' <span class="small muted">· ' + (r.act === 'corsa' ? T('corsa') + ' · ' : '') + (prefs.cond === 'con' ? T('con Equistasi') : T('senza Equistasi')) + ' · ' + T('{n} contatti del piede', { n: r.nSteps }) + '</span></h3>' +
       '<div class="gt-video' + (side ? ' wide' : '') + '"><video id="gt-v" playsinline muted></video><canvas id="gt-c"></canvas></div>' +
       '<div class="gt-ctrl"><button type="button" class="btn" id="gt-play">▶︎ ' + T('Riproduci') + '</button>' +
       '<div class="seg" role="group" aria-label="' + T('Velocità') + '">' + [[0.25, '¼×'], [0.5, '½×'], [1, '1×']].map(([v, l]) => '<button type="button" data-rate="' + v + '" aria-pressed="' + (v === 0.25) + '">' + l + '</button>').join('') + '</div>' +
@@ -849,7 +942,7 @@
       '<div class="gt-legend">' + ph.map((n, p) => '<button type="button" data-ph="' + p + '"><i style="background:' + PH_COL[p] + '"></i>' + (p + 1) + '. ' + n + '</button>').join('') + '</div>' +
       '<p class="small muted">' + T('Tocca una fase per fermare il video in quel momento (piede sinistro, primo ciclo).') + '</p>' +
       (side ? metricsSideHtml(r) : metricsHtml(r)) +
-      '<div class="gt-charts">' + charts + '</div>' + (entry ? readingHtml(entry).replace('<div class="card gt-read">', '<div class="gt-read">') + patternsHtml(entry) : '') +
+      '<div class="gt-charts">' + charts + '</div>' + (entry ? readingHtml(entry).replace('<div class="card gt-read">', '<div class="gt-read">') + patternsHtml(entry) + (window.EqGaitRisk ? window.EqGaitRisk.html(entry) : '') : '') +
       '<p class="small muted">' + T('Linee verdi: lato sinistro · blu: lato destro · gialle: bacino e spalle. La riga tratteggiata è l’orizzontale del bacino.') + '</p>' +
       '<div class="gt-pdf"><button type="button" class="btn primary" id="gt-pdf">📄 ' + T('Report PDF') + '</button><span id="gt-pdf-msg" class="small muted"></span></div>' +
       '<p class="small muted">' + ESTIMATE() + '. ' + (side ? T('Visto di lato, la gamba più lontana dal telefono è in parte nascosta: i suoi valori sono meno precisi.') : T('Velocità, lunghezza del passo e angoli di anca, ginocchio e caviglia si misurano con il video di lato.')) + '</p></div>';
@@ -899,7 +992,7 @@
     if (!l.length) return '<div class="card"><h3>' + T('Analisi salvate') + '</h3><p class="small muted" style="margin:0">' + T('Nessuna analisi salvata.') + '</p></div>';
     return '<div class="card"><h3>' + T('Analisi salvate') + '</h3><div class="pz-table-wrap"><table class="pz-table"><tbody>' + l.slice(-8).reverse().map((x) => {
       const r = x.r; const side = x.view === 'lato';
-      return '<tr><th>' + dateStr(x.t) + ' · ' + (side ? '🚶 ' + T('di lato') : '🧍 ' + T('di fronte')) + '<br><small class="muted">' + (x.cond === 'con' ? T('con Equistasi') : T('senza Equistasi')) + '</small></th><td><small>' + T('Appoggio sx/dx {a}% / {b}%', { a: Math.round(r.L.stance), b: Math.round(r.R.stance) }) +
+      return '<tr><th>' + dateStr(x.t) + ' · ' + (x.act === 'corsa' ? '🏃 ' + T('corsa') + ' · ' : '') + (side ? T('di lato') : T('di fronte')) + '<br><small class="muted">' + (x.cond === 'con' ? T('con Equistasi') : T('senza Equistasi')) + '</small></th><td><small>' + T('Appoggio sx/dx {a}% / {b}%', { a: Math.round(r.L.stance), b: Math.round(r.R.stance) }) +
         '<br>' + T('Cadenza {c} passi/min · simmetria {s}%', { c: Math.round(r.cadence), s: Math.round(r.symStance) }) +
         (side && r.metric && isFinite(r.speed) ? '<br>' + T('Velocità {v} m/s', { v: fmt(r.speed, 2) }) : '') + '</small><br><button type="button" class="btn gt-hpdf" data-gt-pdf="' + x.t + '">📄 ' + T('Report PDF') + '</button> <span class="small muted" data-gt-msg="' + x.t + '"></span></td></tr>';
     }).join('') + '</tbody></table></div></div>';
@@ -914,7 +1007,7 @@
       const rows = [];
       ['senza', 'con'].forEach((cond) => {
         const x = l.filter((a) => (a.view || 'fronte') === view && a.cond === cond); if (!x.length) return;
-        const a = x[x.length - 1]; const r = a.r; const when = (cond === 'con' ? T('con Equistasi') : T('senza Equistasi')) + ' · ' + dateStr(a.t);
+        const a = x[x.length - 1]; const r = a.r; const when = (a.act === 'corsa' ? T('corsa') + ' · ' : '') + (cond === 'con' ? T('con Equistasi') : T('senza Equistasi')) + ' · ' + dateStr(a.t);
         rows.push({ label: T('Fase di appoggio sx / dx') + ' · ' + when, val: Math.round(r.L.stance) + '% / ' + Math.round(r.R.stance) + '%' });
         rows.push({ label: T('Doppio appoggio · cadenza') + ' · ' + when, val: Math.round(r.ds) + '% · ' + Math.round(r.cadence) + ' ' + T('passi/min') });
         rows.push({ label: T('Simmetria appoggio · tempo del passo') + ' · ' + when, val: Math.round(r.symStance) + '% · ' + Math.round(r.symStep) + '%' });

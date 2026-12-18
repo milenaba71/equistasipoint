@@ -18,6 +18,10 @@ Mappe basate su Travell, Simons & Simons, *Myofascial Pain and Dysfunction: The 
 - Ricerca per disturbo (es. "cefalea", "sciatica", "tallone").
 - Installabile sullo smartphone e utilizzabile offline.
 
+## Analisi del cammino e della corsa · rischio di infortunio
+Area Pro → «Analisi del cammino» (`js/gait.js`): video di fronte o di lato, **cammino o corsa**. Nella corsa si misurano anche tempo di contatto, fase di volo, ginocchio e tibia al contatto (overstriding), inclinazione del piede al contatto, tronco e piede che incrocia la linea mediana.
+`js/gait-risk.js` legge i numeri e mostra la scheda **«Rischio di infortunio nello sport»** (anche nel report PDF): per ogni fattore misura, soglia, infortuni associati, livello di evidenza (prospettico / caso-controllo / biomeccanico), cosa fare, trigger point da controllare (link alle schede dei muscoli) e fonti, con la bibliografia completa (oggetto `REFS`). Due domande per lo sportivo (infortunio negli ultimi 12 mesi, carico aumentato > 30%) entrano nel profilo. Il profilo di attenzione (basso / moderato / elevato) è una somma pesata per evidenza, **non una probabilità**: le revisioni sistematiche (Ceyssens 2019) mostrano che i singoli dati biomeccanici predicono poco da soli.
+
 ## Elvy (sport)
 Nella cartella [`elvy/`](elvy/README.md) c'è **Elvy**, l'app per lo sport: test di equilibrio, salti, corsa, core, reazione e mobilità con l'accelerometro del telefono, con e senza Elvy. Si apre su `/elvy/`.
 
