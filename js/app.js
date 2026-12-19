@@ -994,6 +994,9 @@
     }
     const h = location.hash.replace(/^#\/?/, '');
     const [page, arg, arg2, arg3] = h.split('/');
+    // protocolli e materiali: nota di proprietà in fondo alla pagina (sotto i video la mette js/video-mark.js)
+    app.classList.toggle('copy', page === 'protocollo' || page === 'pdf' || (page === 'pro' && ['protocolli', 'video', 'razionale', 'percorsi', 'msd', 'mtp', 'entesi'].includes(arg)));
+    app.dataset.copy = T('© Equistasi S.r.l. Video, protocolli e materiali sono di proprietà di Equistasi e non possono essere riprodotti o copiati senza autorizzazione.');
     if (page === 'area') renderArea(arg);
     else if (page === 'm') renderMuscle(arg);
     else if (page === 'info') renderInfo();

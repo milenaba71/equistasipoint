@@ -1416,3 +1416,6 @@ body.popup-open { overflow: hidden; }
 .gt-refs li { margin: 0 0 8px; font-size: .85rem; line-height: 1.35; }
 .gt-ctx { border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; margin: 12px 0 0; }
 .gt-ctx label { display: flex; gap: 8px; align-items: flex-start; margin: 4px 0; }
+
+/* Nota di proprietà in fondo alle pagine dei protocolli e dei materiali */
+#app.copy::after { content: attr(data-copy); display: block; margin: 18px 4px 0; font-size: .78rem; line-height: 1.4; color: var(--muted); text-align: center; }

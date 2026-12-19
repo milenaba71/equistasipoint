@@ -504,6 +504,7 @@ window.I18N_EN = Object.assign(window.I18N_EN || {}, {
   "Non è stato possibile creare il PDF. Riprova.": "The PDF could not be created. Please try again.",
   "PDF pronto.": "PDF ready.",
   "Invia o salva": "Send or save",
+  "© Equistasi S.r.l. Video, protocolli e materiali sono di proprietà di Equistasi e non possono essere riprodotti o copiati senza autorizzazione.": "© Equistasi S.r.l. Videos, protocols and materials are the property of Equistasi and may not be reproduced or copied without permission.",
   "Prova da ripetere": "Trial to repeat",
   "Asimmetria ripetuta": "Repeated asymmetry",
   "Differenza tra i lati che si ripete": "Side-to-side difference that repeats",
