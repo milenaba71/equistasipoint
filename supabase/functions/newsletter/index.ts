@@ -178,9 +178,12 @@ async function utentiUfficio(body: any, da: string) {
       }
     }
     if (!uid) return { error: "senza_account" };
-    const pw = password();
+    // il super admin può scegliere la password (almeno 8 caratteri); altrimenti se ne crea una a caso
+    const scelta = typeof body.password === "string" ? body.password.trim() : "";
+    if (scelta && (scelta.length < 8 || scelta.length > 72)) return { error: "password_corta" };
+    const pw = scelta || password();
     const { error } = await admin.auth.admin.updateUserById(uid, { password: pw });
-    if (error) throw new Error(error.message);
+    if (error) { if (/weak|password/i.test(error.message)) return { error: "password_debole" }; throw new Error(error.message); }
     return { ok: true, email: row.email, password: pw };
   }
   if (body.action === "ufficio_crea") {

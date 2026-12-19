@@ -2580,7 +2580,7 @@
   var A = function () { return window.EqAdmin; };
   var call = function (b) { return A().api('/functions/v1/newsletter', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }); };
   var ERR = { email: 'Scrivi un’email valida.', te_stesso: 'Non puoi togliere l’accesso a te stesso.', principale: 'info@equistasi.com è l’account principale: resta sempre attivo.',
-    non_creato_qui: 'Questo account esisteva già (per esempio dell’Academy): la password la cambia la persona con «Password dimenticata».', non_ufficio: 'Questa email non è tra gli utenti dell’ufficio.', senza_account: 'Questa email non ha ancora un account: toglila e aggiungila di nuovo per crearlo.',
+    non_creato_qui: 'Questo account esisteva già (per esempio dell’Academy): la password la cambia la persona con «Password dimenticata».', non_ufficio: 'Questa email non è tra gli utenti dell’ufficio.', senza_account: 'Questa email non ha ancora un account: toglila e aggiungila di nuovo per crearlo.', password_corta: 'La password deve avere almeno 8 caratteri.', password_debole: 'Password troppo semplice: scegline una più lunga o diversa.',
     solo_super: 'Solo un super admin può farlo.', ultimo_super: 'Deve restare almeno un super admin.', non_trovato: 'Utente non trovato.' };
   function creds(email, pw) {
     $('uf-pw').hidden = false;
@@ -2620,7 +2620,15 @@
         var on = su.dataset.su === '1';
         if (confirm(on ? 'Rendere ' + su.dataset.em + ' super admin? Potrà creare e togliere utenti dell’ufficio, compreso te.' : 'Togliere il ruolo di super admin a ' + su.dataset.em + '? Resta utente dell’ufficio.')) { await call({ action: 'ufficio_super', email: su.dataset.em, super: on }); load(); }
       }
-      if (p && confirm('Creare una nuova password per ' + p.dataset.pw + '? Quella vecchia smette di funzionare.')) { var d = await call({ action: 'ufficio_password', email: p.dataset.pw }); creds(d.email, d.password); window.scrollTo(0, 0); }
+      if (p) {
+        // la password la può scegliere il super admin (almeno 8 caratteri); vuota = la crea il pannello
+        var scelta = prompt('Nuova password per ' + p.dataset.pw + '\n\nScrivila tu (almeno 8 caratteri) oppure lascia vuoto per crearne una a caso.\nQuella vecchia smette di funzionare.', '');
+        if (scelta !== null) {
+          scelta = scelta.trim();
+          if (scelta && scelta.length < 8) { alert('La password deve avere almeno 8 caratteri.'); return; }
+          var d = await call({ action: 'ufficio_password', email: p.dataset.pw, password: scelta || undefined }); creds(d.email, d.password); window.scrollTo(0, 0);
+        }
+      }
       if (r && confirm('Togliere l’accesso al pannello a ' + r.dataset.rev + '?')) { await call({ action: 'ufficio_revoca', email: r.dataset.rev }); $('uf-pw').hidden = true; load(); }
     } catch (err) { alert(ERR[err.message] || 'Errore: ' + err.message); }
   });
