@@ -1,19 +1,20 @@
-/* Marchio «Equistasi Academy» in basso a destra su tutti i video (app e Academy).
+/* Marchio «Equistasi Academy» piccolo, in basso a destra, per tutta la durata di tutti i video (app e Academy).
+   Sta sopra la riga dei sottotitoli (in basso al centro) per non coprire i testi.
    È un livello sopra il lettore: resta anche a schermo intero dove il browser lo permette (pulsante ⛶ del riquadro).
    Sul sito non si può impedire la registrazione dello schermo (servirebbe un servizio DRM); nelle app sì: vedi ScreenGuard più sotto. */
 (function () {
   var me = document.currentScript, LOGO = new URL('../img/logo.png', me.src).href;
   var css = '.vwm-wrap{position:relative;display:block}' +
-    '.vwm{position:absolute;right:10px;bottom:52px;z-index:3;display:flex;align-items:center;gap:6px;pointer-events:none;opacity:.9;user-select:none;-webkit-user-select:none}' +
-    '.vwm img{height:18px;width:auto;background:#fff;border-radius:6px;padding:2px 5px;position:static!important;inset:auto!important}' +
-    '.vwm span{font:700 9.5px/1 system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase;background:#FFD400;color:#29235C;border-radius:99px;padding:3px 7px}' +
+    '.vwm{position:absolute;right:2.2%;bottom:17%;z-index:3;display:flex;align-items:center;gap:4px;pointer-events:none;opacity:.85;user-select:none;-webkit-user-select:none}' +
+    '.vwm img{height:clamp(11px,2.6vw,15px);width:auto;background:#fff;border-radius:4px;padding:1px 4px;position:static!important;inset:auto!important}' +
+    '.vwm span{font:700 clamp(7px,1.7vw,9px)/1 system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase;background:#FFD400;color:#29235C;border-radius:99px;padding:2px 6px}' +
     '.vwm-note{margin:8px 2px 0;font:400 12px/1.4 system-ui,sans-serif;color:#6b6f85;text-align:center}' +
     '.vwm-fs{position:absolute;right:10px;top:10px;z-index:3;width:36px;height:36px;border:0;border-radius:10px;background:rgba(0,0,0,.55);color:#fff;font-size:18px;line-height:1;cursor:pointer}' +
     ':fullscreen.vwm-host{width:100vw!important;height:100vh!important;aspect-ratio:auto!important;border-radius:0!important;background:#000;margin:0!important}' +
     ':fullscreen.vwm-host video{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:contain;border-radius:0!important;margin:0!important}' +
     '.vwm-cap video[data-vwm]{visibility:hidden}.vwm-cap .vwm-host{background:#000}' +
     '.vwm-cap .vwm-host::after{content:attr(data-capmsg);position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:#fff;font:600 15px/1.4 system-ui,sans-serif}' +
-    ':fullscreen.vwm-host .vwm{right:18px;bottom:76px}:fullscreen.vwm-host .vwm img{height:26px}:fullscreen.vwm-host .vwm span{font-size:12px}';
+    ':fullscreen.vwm-host .vwm img{height:20px}:fullscreen.vwm-host .vwm span{font-size:10px}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
   function mark(v) {
