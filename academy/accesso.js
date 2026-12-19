@@ -58,6 +58,7 @@
     "Tutti i moduli, con i QR code ai video": "All modules, with QR codes to the videos",
     "Tutti i moduli, con illustrazioni e soluzioni": "All modules, with illustrations and answers",
     "Moduli del corso": "Course modules", "Moduli formativi": "Training modules",
+    "© Equistasi S.r.l. Video, protocolli e materiali sono di proprietà di Equistasi e non possono essere riprodotti o copiati senza autorizzazione.": "© Equistasi S.r.l. Videos, protocols and materials are the property of Equistasi and may not be reproduced or copied without permission.",
     "Formazione per professionisti sanitari. Non sostituisce le istruzioni d’uso del dispositivo. Non inserire dati di pazienti. Accesso riservato agli iscritti. I progressi restano in questo browser.": "Training for healthcare professionals. It does not replace the device's instructions for use. Do not enter patient data. Access for registered users only. Progress is saved in this browser.",
   };
   if (EN) {

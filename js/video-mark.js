@@ -7,6 +7,7 @@
     '.vwm{position:absolute;right:10px;bottom:52px;z-index:3;display:flex;align-items:center;gap:6px;pointer-events:none;opacity:.9;user-select:none;-webkit-user-select:none}' +
     '.vwm img{height:18px;width:auto;background:#fff;border-radius:6px;padding:2px 5px;position:static!important;inset:auto!important}' +
     '.vwm span{font:700 9.5px/1 system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase;background:#FFD400;color:#29235C;border-radius:99px;padding:3px 7px}' +
+    '.vwm-note{margin:8px 2px 0;font:400 12px/1.4 system-ui,sans-serif;color:#6b6f85;text-align:center}' +
     '.vwm-fs{position:absolute;right:10px;top:10px;z-index:3;width:36px;height:36px;border:0;border-radius:10px;background:rgba(0,0,0,.55);color:#fff;font-size:18px;line-height:1;cursor:pointer}' +
     ':fullscreen.vwm-host{width:100vw!important;height:100vh!important;aspect-ratio:auto!important;border-radius:0!important;background:#000;margin:0!important}' +
     ':fullscreen.vwm-host video{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:contain;border-radius:0!important;margin:0!important}' +
@@ -24,6 +25,9 @@
     var m = document.createElement('div'); m.className = 'vwm'; m.setAttribute('aria-hidden', 'true');
     var i = document.createElement('img'); i.src = LOGO; i.alt = ''; var s = document.createElement('span'); s.textContent = 'Academy'; m.append(i, s); host.appendChild(m);
     v.setAttribute('controlslist', 'nodownload nofullscreen noremoteplayback'); v.disablePictureInPicture = true;
+    var note = document.createElement('p'); note.className = 'vwm-note';
+    note.textContent = EN() ? '© Equistasi S.r.l. Videos, protocols and materials are the property of Equistasi and may not be reproduced or copied without permission.' : '© Equistasi S.r.l. Video, protocolli e materiali sono di proprietà di Equistasi e non possono essere riprodotti o copiati senza autorizzazione.';
+    host.parentNode.insertBefore(note, host.nextSibling);
     v.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     v.addEventListener('play', function () { if (captured) stop(v); });
     host.setAttribute('data-capmsg', EN() ? 'Screen recording is on: the video is paused.' : 'Registrazione dello schermo attiva: il video è in pausa.');
