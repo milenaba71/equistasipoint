@@ -164,11 +164,24 @@ async function utentiUfficio(body: any, da: string) {
     return { ok: true };
   }
   if (body.action === "ufficio_password") {
-    if (!row?.creato_qui || !row.user_id) return { error: "non_creato_qui" };
+    // vale per tutti gli utenti dell'ufficio, anche per chi aveva già un account (per esempio dell'Academy):
+    // il super admin dà una password nuova e quella vecchia smette di funzionare
+    if (!row) return { error: "non_ufficio" };
+    let uid = row.user_id as string | null;
+    if (!uid) {
+      for (let page = 1; page <= 50 && !uid; page++) {
+        const { data: us, error: ue } = await admin.auth.admin.listUsers({ page, perPage: 200 });
+        if (ue) throw new Error(ue.message);
+        const f = us.users.find((x) => String(x.email || "").toLowerCase() === String(row.email).toLowerCase());
+        if (f) uid = f.id;
+        if (us.users.length < 200) break;
+      }
+    }
+    if (!uid) return { error: "senza_account" };
     const pw = password();
-    const { error } = await admin.auth.admin.updateUserById(row.user_id, { password: pw });
+    const { error } = await admin.auth.admin.updateUserById(uid, { password: pw });
     if (error) throw new Error(error.message);
-    return { ok: true, email, password: pw };
+    return { ok: true, email: row.email, password: pw };
   }
   if (body.action === "ufficio_crea") {
     const note = String(body.note || "").trim().slice(0, 120);
