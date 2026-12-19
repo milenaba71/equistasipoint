@@ -275,58 +275,93 @@
   }
 
   /* ───────── come usare Equistasi in base al risultato ─────────
-   * Regole semplici e trasparenti:
-   * - fattori di controllo motorio (bacino, ginocchio, tronco, piede che incrocia, asimmetrie) → protocollo
-   *   «Propriocezione e controllo motorio» (C7 e soleo bilaterale);
-   * - muscoli collegati ai fattori fuori dal riferimento, ordinati per peso (gravità × forza delle prove),
-   *   con il lato dove il fattore è peggiore; si applica solo se il trigger point è dolente alla pressione;
-   * - tempi dal foglietto (EQUISTASI.schedule), insieme agli esercizi, e nuova prova dopo 4–6 settimane. */
+   * Segue i tre percorsi del corso (Area professionisti → Protocolli):
+   * - FPF (facilitazione propriocettiva funzionale): il risultato riguarda il movimento, quindi è il metodo principale.
+   *   Dal fattore alterato ai muscoli che devono lavorare (agonisti e stabilizzatori): dispositivo sul ventre del muscolo,
+   *   esercizi attivi lenti e controllati con il dispositivo applicato, poi si ripete il test;
+   * - protocollo «Propriocezione e controllo motorio» (C7 e soleo) come base;
+   * - MTP: muscoli antagonisti o di compenso, solo se alla palpazione hanno un trigger point che riproduce il dolore;
+   * - MSD: solo se c'è dolore intenso, irradiato o segmentario (valutazione del professionista).
+   * Le finalità sono ipotesi da verificare ripetendo la prova, come dicono i documenti del corso. */
+  const FPF = () => ({
+    drop: { t: [['gluteo_medio', L('stabilizzatore: tiene il bacino orizzontale quando sei in appoggio', 'stabiliser: keeps the pelvis level in stance')]],
+      ex: [L('Appoggio su una gamba con il bacino orizzontale, 3 × 30 s', 'Single-leg stance with a level pelvis, 3 × 30 s'), L('Ponte laterale, 3 × 20–30 s', 'Side plank, 3 × 20–30 s'), L('Step-down lento da un gradino, 3 × 10', 'Slow step-down from a step, 3 × 10')] },
+    valgus: { t: [['gluteo_medio', L('agonista: abduce l’anca e tiene il ginocchio in linea', 'agonist: abducts the hip and keeps the knee aligned')], ['grande_gluteo', L('agonista: ruota l’anca all’esterno e frena il ginocchio che va verso l’interno', 'agonist: rotates the hip outwards and stops the knee from moving inwards')]],
+      ex: [L('Squat su una gamba davanti allo specchio, ginocchio sopra il secondo dito del piede, 3 × 8 lenti', 'Single-leg squat in front of a mirror, knee over the second toe, 3 × 8 slow'), L('Passi laterali con elastico sopra le ginocchia, 3 × 12', 'Lateral band walks, band above the knees, 3 × 12')] },
+    lean: { t: [['gluteo_medio', L('stabilizzatore del bacino dal lato in appoggio', 'pelvic stabiliser on the stance side')], ['obliqui_addome', L('stabilizzatore del tronco', 'trunk stabiliser')]],
+      ex: [L('Appoggio su una gamba con il tronco verticale, 3 × 30 s', 'Single-leg stance with an upright trunk, 3 × 30 s'), L('Marcia sul posto lenta davanti allo specchio, spalle orizzontali', 'Slow marching on the spot in front of a mirror, shoulders level')] },
+    cross: { t: [['gluteo_medio', L('stabilizzatore: controlla l’adduzione dell’anca, così il piede non va verso la linea mediana', 'stabiliser: controls hip adduction, so the foot does not move to the midline')]],
+      ex: [L('Cammino o corsa lenta con i piedi ai due lati di una linea a terra', 'Slow walking or running with the feet either side of a line on the floor'), L('Appoggio su una gamba, 3 × 30 s', 'Single-leg stance, 3 × 30 s')] },
+    dorsi: { t: [['tibiale_anteriore', L('agonista: porta in su il piede (flessione dorsale)', 'agonist: lifts the foot (dorsiflexion)')]],
+      ex: [L('Ginocchio al muro con il tallone a terra, 3 × 10 per lato', 'Knee-to-wall with the heel down, 3 × 10 per side'), L('Sollevamenti sulla punta con discesa lenta, 3 × 12', 'Calf raises with a slow lowering, 3 × 12')] },
+    hipext: { t: [['grande_gluteo', L('agonista: estende l’anca nella spinta', 'agonist: extends the hip during push-off')]],
+      ex: [L('Ponte su due e poi su una gamba, 3 × 10', 'Bridge on two and then one leg, 3 × 10'), L('Affondo indietro lento, 3 × 8 per lato', 'Slow reverse lunge, 3 × 8 per side')] },
+  });
   const MOTOR = ['drop', 'valgus', 'lean', 'cross', 'symlen', 'symst'];
   function plan(entry) {
     const a = assess(entry.r, entry.view || 'fronte', entry.act || 'cammino', entry.ctx);
     if (a.level === 'n') return null;
     const out = a.factors.filter((x) => x.fl !== 'g');
     const sideTxt = { L: L('sinistro', 'left'), R: L('destro', 'right') };
-    const all = window.MUSCLES || [];
-    const w = {};
-    out.forEach((x) => (x.mus || []).forEach((id, i) => {
-      if (!all.find((m) => m.id === id)) return;
-      const o = w[id] || (w[id] = { id, p: 0, sides: [], why: [] });
-      o.p += (x.fl === 'r' ? 2 : 1) * EVW[x.ev] * (1 - i * 0.15);
-      if (x.sd && !o.sides.includes(x.sd)) o.sides.push(x.sd);
-      const t = x.title.toLowerCase(); if (!o.why.includes(t)) o.why.push(t);
-    }));
-    const mus = Object.values(w).sort((p, q) => q.p - p.p).slice(0, 3).map((o) => {
-      const m = all.find((z) => z.id === o.id);
-      return { id: o.id, name: m.name, side: o.sides.length === 1 ? sideTxt[o.sides[0]] : o.sides.length ? L('entrambi i lati', 'both sides') : '', why: o.why.slice(0, 2).join(', ') };
+    const all = window.MUSCLES || []; const has = (id) => all.find((m) => m.id === id);
+    const tr = (x) => (window.T ? window.T(x) : x);
+    const sideOf = (sides) => (sides.length === 1 ? sideTxt[sides[0]] : sides.length ? L('entrambi i lati', 'both sides') : '');
+    // FPF: muscoli da attivare
+    const map = FPF(); const fw = {}; const ex = [];
+    out.forEach((x) => {
+      const f = map[x.id]; if (!f) return;
+      const wt = (x.fl === 'r' ? 2 : 1) * EVW[x.ev];
+      f.t.forEach(([id, role], i) => {
+        if (!has(id)) return;
+        const o = fw[id] || (fw[id] = { id, p: 0, sides: [], roles: [] });
+        o.p += wt * (1 - i * 0.2); if (x.sd && !o.sides.includes(x.sd)) o.sides.push(x.sd); if (!o.roles.includes(role)) o.roles.push(role);
+      });
+      f.ex.forEach((e) => { if (!ex.includes(e)) ex.push(e); });
     });
+    const fpf = Object.values(fw).sort((p, q) => q.p - p.p).slice(0, 3).map((o) => ({ id: o.id, name: has(o.id).name, side: sideOf(o.sides), role: o.roles[0] }));
+    // MTP: muscoli collegati ai fattori che non sono già tra quelli da attivare (antagonisti, compensi)
+    const mw = {};
+    out.forEach((x) => (x.mus || []).forEach((id, i) => {
+      if (!has(id) || fw[id]) return;
+      const o = mw[id] || (mw[id] = { id, p: 0, sides: [] });
+      o.p += (x.fl === 'r' ? 2 : 1) * EVW[x.ev] * (1 - i * 0.15); if (x.sd && !o.sides.includes(x.sd)) o.sides.push(x.sd);
+    }));
+    const mtp = Object.values(mw).sort((p, q) => q.p - p.p).slice(0, 3).map((o) => ({ id: o.id, name: has(o.id).name, side: sideOf(o.sides) }));
     const prot = (window.APP_PROTOCOLS || []).find((p) => p.id === 'propriocezione');
     const motor = out.some((x) => MOTOR.includes(x.id));
     const sch = (window.EQUISTASI && window.EQUISTASI.schedule) || {};
-    const tr = (x) => (window.T ? window.T(x) : x);
+    const pro = !!(window.EqPro && window.EqPro.isPro && window.EqPro.isPro());
     return {
-      none: !out.length, motor, mus,
+      none: !out.length, motor, fpf, ex: ex.slice(0, 4), mtp, pro,
       prot: prot ? { id: prot.id, title: tr(prot.title), sub: tr(prot.subtitle), why: motor
-        ? L('Consigliato: tra i fattori trovati ci sono segni di controllo motorio (bacino, ginocchio, tronco o asimmetria tra i lati). Il protocollo serve a migliorare propriocezione e controllo del movimento.', 'Recommended: the factors found include signs of motor control (pelvis, knee, trunk or side-to-side asymmetry). The protocol aims to improve proprioception and movement control.')
-        : out.length ? L('Utile come base per propriocezione e controllo del movimento, insieme ai punti qui sotto.', 'Useful as a base for proprioception and movement control, together with the points below.')
-          : L('Facoltativo: nessun fattore è fuori dal riferimento. Si può usare nei periodi di carico più intenso o prima delle gare, per lavorare su propriocezione e controllo del movimento.', 'Optional: no factor is outside the reference. It can be used in heavier training periods or before competitions, to work on proprioception and movement control.') } : null,
-      schedule: tr(sch.summary || ''),
-      remove: tr(sch.removeEarly || ''),
-      find: L('Prima di applicare, premi con il polpastrello attorno alla X (2–3 cm): applica il dispositivo solo se trovi un punto dolente. Se il punto non è dolente, quel muscolo non va trattato.', 'Before applying, press with your fingertip around the X (2–3 cm): apply the device only if you find a tender spot. If the spot is not tender, that muscle does not need treating.'),
-      combine: L('Il dispositivo accompagna gli esercizi indicati in «Cosa fare», non li sostituisce: forza e controllo si costruiscono con l’allenamento.', 'The device goes with the exercises listed under «What to do»; it does not replace them: strength and control are built with training.'),
-      retest: L('Ripeti l’analisi dopo 4–6 settimane, nelle stesse condizioni (stessa scarpa, stessa velocità, stessa inquadratura), per vedere se i fattori migliorano.', 'Repeat the analysis after 4–6 weeks under the same conditions (same shoes, speed and framing) to see whether the factors improve.'),
-      note: L('Indicazioni orientative ricavate dai fattori misurati, non una diagnosi né una prescrizione. Segui il foglietto illustrativo e, se hai dolore o un infortunio, il professionista che ti segue.', 'Indicative suggestions derived from the measured factors, not a diagnosis or prescription. Follow the package leaflet and, if you have pain or an injury, the professional who follows you.'),
+        ? L('Consigliato come base: tra i fattori ci sono segni di controllo motorio (bacino, ginocchio, tronco o differenza tra i lati).', 'Recommended as a base: the factors include signs of motor control (pelvis, knee, trunk or side-to-side difference).')
+        : out.length ? L('Utile come base per propriocezione e controllo del movimento.', 'Useful as a base for proprioception and movement control.')
+          : L('Facoltativo: nessun fattore è fuori dal riferimento. Si può usare nei periodi di carico più intenso o prima delle gare.', 'Optional: no factor is outside the reference. It can be used in heavier training periods or before competitions.') } : null,
+      fpfIntro: L('Il risultato riguarda il movimento: il metodo principale è la facilitazione propriocettiva funzionale (FPF). Il dispositivo va sul ventre del muscolo che deve lavorare di più (la parte centrale e carnosa) e si tiene mentre fai gli esercizi: la stimolazione propriocettiva, associata al movimento attivo, serve a favorire l’attivazione e il controllo di quel muscolo.', 'The result concerns movement: the main method is functional proprioceptive facilitation (FPF). The device goes on the belly of the muscle that needs to work more (the central, fleshy part) and is worn while you exercise: proprioceptive stimulation, combined with active movement, aims to favour activation and control of that muscle.'),
+      fpfHow: L('Esercizi lenti e controllati, senza dolore, con il dispositivo applicato. Prima e dopo la seduta ripeti lo stesso gesto (per esempio l’appoggio su una gamba davanti allo specchio) per vedere come risponde.', 'Slow, controlled, pain-free exercises with the device applied. Before and after the session repeat the same movement (for example single-leg stance in front of a mirror) to see how it responds.'),
+      mtpTxt: L('Solo se alla palpazione trovi un trigger point che riproduce il dolore abituale: sono muscoli che possono essere tesi o fare da compenso. Se il punto non è dolente, non serve trattarlo.', 'Only if palpation finds a trigger point that reproduces the usual pain: these muscles may be tight or compensating. If the point is not tender, there is no need to treat it.'),
+      msdTxt: L('Se c’è dolore intenso, irradiato o che segue un territorio preciso (per esempio dalla schiena alla gamba), il professionista valuta prima il percorso MSD (vertebra e dermatomero) e passa agli esercizi FPF quando il dolore è più tollerabile.', 'If there is intense or radiating pain, or pain following a specific territory (for example from the back to the leg), the professional first considers the MSD pathway (vertebra and dermatome) and moves on to FPF exercise once pain is more tolerable.'),
+      schedule: (ex.length ? L('Per gli esercizi FPF applica il dispositivo poco prima di iniziare e tienilo per tutta la seduta. In generale: ', 'For FPF exercise apply the device shortly before starting and keep it on for the whole session. In general: ') : '') + tr(sch.summary || ''), remove: tr(sch.removeEarly || ''),
+      retest: L('Ripeti l’analisi del cammino dopo 4–6 settimane, nelle stesse condizioni (stessa scarpa, velocità e inquadratura): è il modo per verificare se i fattori migliorano.', 'Repeat the gait analysis after 4–6 weeks under the same conditions (same shoes, speed and framing): this is how to check whether the factors improve.'),
+      note: L('Indicazioni orientative ricavate dai fattori misurati e dai percorsi Equistasi: le finalità sono ipotesi da verificare, non una diagnosi né una prescrizione. Segui le istruzioni d’uso e, se hai dolore o un infortunio, il professionista che ti segue.', 'Indicative suggestions derived from the measured factors and the Equistasi pathways: the goals are hypotheses to be verified, not a diagnosis or prescription. Follow the instructions for use and, if you have pain or an injury, the professional who follows you.'),
     };
   }
   function useHtml(entry) {
     const p = plan(entry); if (!p) return '';
     const step = (h, b) => '<li><b>' + h + '</b><br>' + b + '</li>';
+    const mLink = (m) => '<a href="#/m/' + m.id + '">' + esc(m.name) + '</a>' + (m.side ? ' · <b>' + esc(L('lato', 'side')) + ' ' + esc(m.side) + '</b>' : '');
+    const more = (href, t) => (p.pro ? ' <a class="small" href="' + href + '">' + esc(t) + ' ›</a>' : '');
     const items = [];
-    if (p.prot) items.push(step(esc(L('Protocollo base', 'Base protocol')) + ': <a href="#/protocollo/' + p.prot.id + '">' + esc(p.prot.title) + '</a> <span class="muted">(' + esc(p.prot.sub) + ')</span>', esc(p.prot.why)));
-    if (p.mus.length) items.push(step(esc(L('Punti legati ai fattori trovati', 'Points linked to the factors found')),
-      p.mus.map((m) => '• <a href="#/m/' + m.id + '">' + esc(m.name) + '</a>' + (m.side ? ' · <b>' + esc(L('lato', 'side')) + ' ' + esc(m.side) + '</b>' : '') + ' <span class="muted small">(' + esc(m.why) + ')</span><br>').join('') + '<span class="small">' + esc(p.find) + '</span>'));
+    if (p.fpf.length) items.push(step(esc(L('Attiva i muscoli durante gli esercizi (FPF)', 'Activate the muscles during exercise (FPF)')),
+      '<span class="small">' + esc(p.fpfIntro) + '</span><br>' +
+      p.fpf.map((m) => '• ' + mLink(m) + ' · ' + esc(L('sul ventre del muscolo', 'on the muscle belly')) + ' <span class="muted small">(' + esc(m.role) + ')</span><br>').join('') +
+      '<b class="small">' + esc(L('Esercizi da fare con il dispositivo applicato', 'Exercises to do with the device applied')) + ':</b><br>' + p.ex.map((e) => '• ' + esc(e) + '<br>').join('') +
+      '<span class="small">' + esc(p.fpfHow) + '</span>' + more('#/pro/razionale', L('Metodo FPF', 'FPF method'))));
+    if (p.prot) items.push(step(esc(L('Protocollo di base', 'Base protocol')) + ': <a href="#/protocollo/' + p.prot.id + '">' + esc(p.prot.title) + '</a> <span class="muted">(' + esc(p.prot.sub) + ')</span>', esc(p.prot.why)));
+    if (p.mtp.length) items.push(step(esc(L('Trigger point, solo se dolenti (MTP)', 'Trigger points, only if tender (MTP)')),
+      p.mtp.map((m) => '• ' + mLink(m) + '<br>').join('') + '<span class="small">' + esc(p.mtpTxt) + '</span>' + more('#/pro/mtp', L('Protocollo MTP', 'MTP protocol'))));
+    if (!p.none) items.push(step(esc(L('Se c’è dolore (MSD)', 'If there is pain (MSD)')), '<span class="small">' + esc(p.msdTxt) + '</span>' + more('#/pro/msd', L('Protocollo MSD', 'MSD protocol'))));
     if (p.schedule) items.push(step(esc(L('Quanto tenerlo', 'How long to wear it')), esc(p.schedule) + ' ' + esc(p.remove)));
-    if (!p.none) items.push(step(esc(L('Insieme agli esercizi', 'Together with exercise')), esc(p.combine)));
     items.push(step(esc(L('Ricontrolla', 'Recheck')), esc(p.retest)));
     return '<div class="gt-read gt-use"><h3>🎯 ' + L('Come usare Equistasi in base a questo risultato', 'How to use Equistasi based on this result') + '</h3>' +
       '<ol class="steps">' + items.join('') + '</ol>' +
@@ -334,11 +369,14 @@
   }
   function usePdf(entry) {
     const p = plan(entry); if (!p) return null;
+    const mt = (m) => '- ' + m.name + (m.side ? ', ' + L('lato', 'side') + ' ' + m.side : '');
     const items = [];
-    if (p.prot) items.push([L('Protocollo base', 'Base protocol') + ': ' + p.prot.title + ' (' + p.prot.sub + ')', p.prot.why]);
-    if (p.mus.length) items.push([L('Punti legati ai fattori trovati', 'Points linked to the factors found'), p.mus.map((m) => '- ' + m.name + (m.side ? ', ' + L('lato', 'side') + ' ' + m.side : '') + ' (' + m.why + ')').join('\n') + '\n' + p.find]);
+    if (p.fpf.length) items.push([L('Attiva i muscoli durante gli esercizi (FPF)', 'Activate the muscles during exercise (FPF)'),
+      [p.fpfIntro].concat(p.fpf.map((m) => mt(m) + ', ' + L('sul ventre del muscolo', 'on the muscle belly') + ' (' + m.role + ')'), [L('Esercizi da fare con il dispositivo applicato', 'Exercises to do with the device applied') + ':'], p.ex.map((e) => '- ' + e), [p.fpfHow]).join('\n')]);
+    if (p.prot) items.push([L('Protocollo di base', 'Base protocol') + ': ' + p.prot.title + ' (' + p.prot.sub + ')', p.prot.why]);
+    if (p.mtp.length) items.push([L('Trigger point, solo se dolenti (MTP)', 'Trigger points, only if tender (MTP)'), p.mtp.map(mt).concat([p.mtpTxt]).join('\n')]);
+    if (!p.none) items.push([L('Se c’è dolore (MSD)', 'If there is pain (MSD)'), p.msdTxt]);
     if (p.schedule) items.push([L('Quanto tenerlo', 'How long to wear it'), p.schedule + ' ' + p.remove]);
-    if (!p.none) items.push([L('Insieme agli esercizi', 'Together with exercise'), p.combine]);
     items.push([L('Ricontrolla', 'Recheck'), p.retest]);
     return { title: L('Come usare Equistasi in base a questo risultato', 'How to use Equistasi based on this result'), items, note: p.note };
   }
