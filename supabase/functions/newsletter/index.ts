@@ -8,7 +8,7 @@
 //   {action:"prova", campaign_id, to}            (login admin)     invia una copia di prova
 //   {action:"agenzia_lista" | "agenzia_crea" {email, note} | "agenzia_password" {email} | "agenzia_revoca" {email}}  (solo ufficio)
 //        accessi dell'agenzia: vedono solo Marketing; la password generata si mostra una sola volta all'ufficio
-//   {action:"ufficio_lista" | "ufficio_crea" {email, note} | "ufficio_password" {email} | "ufficio_revoca" {email}}  (solo ufficio)
+//   {action:"ufficio_lista" | "ufficio_crea" {email, note} | "ufficio_password" {email, password?} | "ufficio_nome" {email, note} | "ufficio_revoca" {email}}  (solo ufficio)
 //        utenti dell'ufficio (news_editors): vedono tutto l'admin. Lista: tutto l'ufficio; modifiche: solo i super admin
 //   {action:"ufficio_super", email, super:true|false}  (solo super admin)  dà o toglie il ruolo di super admin
 //   Le azioni dell'ufficio e dell'agenzia si registrano nella storia degli utenti (admin_log).
@@ -152,6 +152,12 @@ async function utentiUfficio(body: any, da: string) {
       if (row.super && (count || 0) <= 1) return { error: "ultimo_super" };
     }
     const { error } = await admin.from("news_editors").update({ super: on }).eq("email", row.email);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  }
+  if (body.action === "ufficio_nome") {
+    if (!row) return { error: "non_ufficio" };
+    const { error } = await admin.from("news_editors").update({ note: String(body.note || "").trim().slice(0, 120) }).eq("email", row.email);
     if (error) throw new Error(error.message);
     return { ok: true };
   }
