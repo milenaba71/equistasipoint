@@ -69,6 +69,12 @@
       <div id="st"><p class="muted">Caricamento…</p></div>
     </div>
 
+    <div class="card" id="ca-card">
+      <h2>Chi ha provato ad acquistare (pagamenti non finiti)</h2>
+      <p class="muted">Persone che hanno aperto la pagina di pagamento di un corso senza completarla. Chi poi compra sparisce da qui.</p>
+      <div id="ca"></div>
+    </div>
+
     <div class="card">
       <h2>Chi ha fatto il corso</h2>
       <p class="muted"><b>Abilitato</b> = ha finito il corso. Da qui puoi scrivergli per iniziare l’affiancamento.</p>
@@ -78,11 +84,6 @@
       <div id="pe" style="margin-top:12px"></div>
     </div>
 
-    <div class="card">
-      <h2>Pagamenti non finiti</h2>
-      <p class="muted">Persone che hanno aperto la pagina di pagamento di un corso senza completarla. Chi poi compra sparisce da qui.</p>
-      <div id="ca"></div>
-    </div>
 
     <div class="card">
       <h2>Noleggi Prof e Academy</h2>
@@ -196,7 +197,7 @@
     $('st').innerHTML = '<div class="counts"><div><b>' + (c.easy.bought + c.neuro.bought) + '</b>corsi comprati</div><div><b>' + ((c.easy.amount + c.neuro.amount) / 100).toFixed(2).replace('.', ',') + ' €</b>incasso</div>' +
       '<div><b>' + ST.prof_linked + '</b>Prof con accesso incluso</div><div><b>' + ST.prof_opened + '</b>Prof che hanno aperto un corso</div><div><b>' + ST.people.filter(function (p) { return state(p) === 'ok'; }).length + '</b>abilitati (corsi finiti)</div></div>' +
       '<table><thead><tr><th></th><th>Easy Start</th><th>Neuroriabilitazione</th></tr></thead><tbody>' +
-      line('Comprati', 'bought') + line('Pagamento iniziato e non finito (persone)', 'unpaid') + line('Accessi omaggio attivi', 'free') +
+      line('Comprati', 'bought') + line('Pagamento iniziato e non finito (persone) · <a href="#ca-card">vedi chi</a>', 'unpaid') + line('Accessi omaggio attivi', 'free') +
       line('Account che hanno aperto il corso', 'viewed') + line('Noleggi Prof che hanno aperto il corso', 'prof') + '</tbody></table>' +
       '<p class="muted" style="margin:8px 0 0">Noleggi Prof registrati: ' + ST.prof_total + ', di cui ' + ST.prof_linked + ' abbinati all’app. Gli account dell’ufficio e i pagamenti di prova non sono contati.</p>';
   }
