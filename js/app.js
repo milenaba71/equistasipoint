@@ -655,7 +655,7 @@
   // Video riservati ai dispositivi a noleggio professionale (non passano da Airtable)
   const PRO_VIDEOS = [
     { id: 'pro-msd', group: 'proto', title: 'Protocollo MSD – Modulazione segmentaria del dolore', title_en: 'MSD protocol – Segmental pain modulation', cat: 'pro', order: 1,
-      url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/c583761f-b334-4d83-b476-ce4d6e5e5c38.mp4', url_en: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/3e6dcff4-d4fe-4c43-912e-949504139d25.mp4', thumb: 'img/video-msd.jpg', link: '#/pro/msd' },
+      url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/568d4c53-063d-4821-a0fa-4e48ef83e7ac.mp4', url_en: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/9b7cdaf9-4135-4a47-b84d-a2f51503fa95.mp4', thumb: 'img/video-msd.jpg', link: '#/pro/msd' },
     { id: 'pro-fpf', group: 'proto', title: 'Metodo FPF – Facilitazione propriocettiva funzionale', title_en: 'FPF method – Functional proprioceptive facilitation', cat: 'pro', order: 2,
       url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/98289a59-7d6a-4d07-adf5-2afa1a89ce0b.mp4', url_en: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/0b215082-bd52-49e0-8de2-5e40c22ea606.mp4', thumb: 'img/video-fpf.jpg', link: '#/pro/razionale' },
     { id: 'pro-mtp', group: 'proto', title: 'Protocollo MTP – Modulazione dei trigger point miofasciali', title_en: 'MTP protocol – Myofascial trigger point modulation', cat: 'pro', order: 3,
