@@ -659,7 +659,11 @@
     { id: 'pro-fpf', group: 'proto', title: 'Metodo FPF – Facilitazione propriocettiva funzionale', title_en: 'FPF method – Functional proprioceptive facilitation', cat: 'pro', order: 2,
       url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/98289a59-7d6a-4d07-adf5-2afa1a89ce0b.mp4', url_en: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/0b215082-bd52-49e0-8de2-5e40c22ea606.mp4', thumb: 'img/video-fpf.jpg', link: '#/pro/razionale' },
     { id: 'pro-mtp', group: 'proto', title: 'Protocollo MTP – Modulazione dei trigger point miofasciali', title_en: 'MTP protocol – Myofascial trigger point modulation', cat: 'pro', order: 3,
-      url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/f84cd52d-eea1-4562-88ec-9b32f3353482.mp4', url_en: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/3523861e-1fd0-4d74-ad82-09e7e64babc7.mp4', thumb: 'img/video-mtp.jpg', link: '#/pro/mtp' },
+      url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/4adac4e6-263e-4886-beae-c78dfc8733e2.mp4', url_en: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/60989bc1-70af-4768-a03d-083d81624e95.mp4', thumb: 'img/video-mtp.jpg', link: '#/pro/mtp' },
+    { id: 'pro-tp-dolore', group: 'proto', title: 'Trigger point – Perché il trattamento riduce il dolore', title_en: 'Trigger points – Why treatment reduces pain', cat: 'pro', order: 3.1,
+      url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/15c96b19-fa7a-4138-a99c-8431a450cc42.mp4', url_en: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/0c16d4be-cb89-4cf4-b1a6-187ba09ece72.mp4', thumb: 'img/video-tp-dolore.jpg', link: '#/pro/mtp' },
+    { id: 'pro-tp-digito', group: 'proto', title: 'Trigger point – Equistasi e digitopressione: possono essere complementari?', title_en: 'Trigger points – Equistasi and acupressure: can they be complementary?', cat: 'pro', order: 3.2,
+      url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/b2d4a791-b235-4fab-a876-53525e1293f0.mp4', url_en: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/0dab6d53-d015-4922-91b4-4aef2fd27921.mp4', thumb: 'img/video-tp-digito.jpg', link: '#/pro/mtp' },
     { id: 'pro-mrs', group: 'neuro', title: 'Protocollo MRS – Muscolo spastico: ventre o tendine?', title_en: 'MRS protocol – Spastic muscle: belly or tendon?', cat: 'pro', order: 3.5,
       url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/6fdd4c72-76cd-443a-b239-af17dcaab847.mp4', url_en: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/67f5dae8-5ec0-4de1-81f5-afe69a0c2971.mp4', thumb: 'img/video-mrs.jpg' },
     { id: 'pro-fpf-ginocchio', group: 'casi', title: 'Protocollo FPF – Caso clinico: dolore al ginocchio', title_en: 'FPF protocol – Clinical case: knee pain', cat: 'pro', order: 4,
@@ -670,6 +674,8 @@
       url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/a36d923c-5ced-43e0-a574-cf3a611e8687.mp4', url_en: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/fcd69c7a-d8b6-4520-abf6-fe8a40fad4d5.mp4', thumb: 'img/video-fpf-spalla.jpg', link: '#/pro/razionale' },
     { id: 'pro-msd-spalla', group: 'casi', title: 'Protocollo MSD – Caso clinico: dolore alla spalla', title_en: 'MSD protocol – Clinical case: shoulder pain', cat: 'pro', order: 7,
       url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/4b186432-5445-4421-a80c-c3dc90bc1236.mp4', url_en: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/9d1fd591-3e63-4c9a-a7a2-cc88dbf9a298.mp4', thumb: 'img/video-msd-spalla.jpg', link: '#/pro/msd' },
+    { id: 'pro-misura', group: 'strum', title: 'Corso – Strumenti di misura: dove mettere il telefono e dove trovare i risultati', title_en: 'Course – Measurement tools: phone placement and where to find results (Italian)', cat: 'pro', order: 8,
+      url: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3DOukuRyFd7f2J84gGwrmduEdRX/2dacd6c6-e2d7-4726-968d-43b7c6676d2f.mp4', thumb: 'img/video-misura.jpg' },
   ];
   const isProUser = () => !!(window.EqPro && window.EqPro.isPro());
   const proVideos = () => (isProUser() ? PRO_VIDEOS.map((v) => { const e = window.LANG === 'en'; return Object.assign({}, v, { title: (e && v.title_en) || v.title, url: (e && v.url_en) || v.url, thumb: (e && v.thumb_en) || v.thumb }); }) : []);
@@ -716,7 +722,7 @@
     const grp = (k, title) => { const l = pv.filter((v) => v.group === k); return l.length ? '<div class="card"><h3>' + title + '</h3><div class="vgrid">' + l.map((v) => vcard(v)).join('') + '</div></div>' : ''; };
     app.innerHTML = '<div class="detail-head"><div class="eyebrow">' + T('Area professionisti') + '</div><h1>' + T('Video per professionisti') + '</h1>' +
       '<p class="muted small" style="margin:4px 0 14px">' + T('Riservati ai dispositivi Equistasi a noleggio professionale.') + '</p></div>' +
-      (pv.length ? academyCard() + grp('proto', T('Protocolli')) + grp('neuro', T('Protocolli neurologici')) + grp('casi', T('Casi clinici')) : '<div class="card"><p class="muted small" style="margin:0">' + T('Sezione riservata ai professionisti.') + '</p></div>') +
+      (pv.length ? academyCard() + grp('proto', T('Protocolli')) + grp('neuro', T('Protocolli neurologici')) + grp('casi', T('Casi clinici')) + grp('strum', T('Strumenti di misura')) : '<div class="card"><p class="muted small" style="margin:0">' + T('Sezione riservata ai professionisti.') + '</p></div>') +
       '<a class="btn" href="#/pro">‹ ' + T('Strumenti per il professionista') + '</a>';
   }
 
