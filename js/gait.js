@@ -645,6 +645,95 @@
       '<p class="small muted" style="margin:8px 0 0"><b>' + T('Affidabilità della misura') + ':</b> ' + p.notes.map(esc).join(' ') + '</p></div>';
   }
 
+  /* ───────── cosa monitorare per la prevenzione ─────────
+     Confronto con le prove precedenti della stessa persona, nelle stesse condizioni (stessa vista, con o senza Equistasi).
+     Solo misure attendibili con un video 2D: tempi di appoggio per lato, differenza tra i lati, cadenza.
+     Nessun semaforo, nessuna percentuale di rischio: descrive il cambiamento e dice come ripetere la prova. */
+  const MS_FRAME = Math.round(1000 / FPS);
+  function prevention(entry) {
+    const view = entry.view || 'fronte'; const r = entry.r;
+    const ms = (x, sd) => { const v = x.r[sd].stance / 100 * x.r[sd].cycle * 1000; return isFinite(v) ? Math.round(v / 10) * 10 : NaN; };
+    const meas = (x) => { const L = ms(x, 'L'); const R = ms(x, 'R'); return { L, R, diff: Math.abs(L - R), cad: Math.round(x.r.cadence), short: L < R ? 'L' : R < L ? 'R' : '' }; };
+    const usable = (x) => x && x.r && x.r.L && x.r.R && isFinite(ms(x, 'L')) && isFinite(ms(x, 'R')) && isFinite(x.r.cadence);
+    const sameSpeed = (a, b) => {
+      if (Math.abs(a.r.cadence - b.r.cadence) / b.r.cadence > 0.1) return false;
+      if (view === 'lato' && a.r.metric && b.r.metric && isFinite(a.r.speed) && isFinite(b.r.speed) && Math.abs(a.r.speed - b.r.speed) / b.r.speed > 0.15) return false;
+      return true;
+    };
+    const out = { title: T('Cosa monitorare per la prevenzione'), quality: [], rows: [], head: [], read: [], advice: '', flag: '' };
+    if (!usable(entry)) return null;
+    const now = meas(entry);
+    // qualità della prova
+    const cyc = Math.min(r.L.cycles || 0, r.R.cycles || 0);
+    out.quality.push((entry.act === 'corsa' ? T('Corsa') + ' · ' : '') + (view === 'lato' ? T('Video di lato') : T('Video di fronte')) + ' · ' + (entry.cond === 'con' ? T('con Equistasi') : T('senza Equistasi')) + ' · ' +
+      T('{n} contatti del piede', { n: r.nSteps }) + ' · ' + T('{n} cicli completi per lato', { n: cyc }) +
+      (view === 'lato' && r.metric && isFinite(r.speed) ? ' · ' + T('Velocità {v} m/s', { v: fmt(r.speed, 2) }) : ''));
+    if (view === 'lato' && !r.metric) out.quality.push(T('Velocità non misurata: manca l’altezza della persona. Inseriscila prima del video per poter confrontare le prove.'));
+    const poor = r.nSteps < 8 || cyc < 2;
+    if (poor) out.quality.push(T('Prova breve: con pochi passi le medie cambiano molto da un passo all’altro. Rifai il video partendo più lontano, con almeno 8 contatti del piede e la persona intera nell’inquadratura.'));
+    const sideName = (sd) => (sd === 'L' ? T('sinistro') : T('destro'));
+    const diffText = (m, when) => (m.short ? T('{when} il piede {a} resta a terra in media {n} millisecondi in meno del {b}.', { when, a: sideName(m.short), b: sideName(m.short === 'L' ? 'R' : 'L'), n: m.diff })
+      : T('{when} i due piedi restano a terra per lo stesso tempo.', { when }));
+    // prove precedenti nelle stesse condizioni
+    const prevAll = store.get(KEY, []).filter((x) => (x.view || 'fronte') === view && (x.act || 'cammino') === (entry.act || 'cammino') && x.cond === entry.cond && x.t < entry.t && usable(x)).sort((a, b) => a.t - b.t);
+    const comp = prevAll.filter((x) => sameSpeed(x, entry));
+    const row = (label, a, b, unit, signed) => ({ label, a: a == null ? '' : a + ' ' + unit, b: b + ' ' + unit, d: a == null ? '' : ((b - a > 0 ? '+' : b - a < 0 ? '−' : '') + Math.abs(b - a) + ' ' + unit) });
+    const table = (first) => {
+      const f = first ? meas(first) : null;
+      out.rows = [row(T('Appoggio sinistro'), f && f.L, now.L, 'ms'), row(T('Appoggio destro'), f && f.R, now.R, 'ms'),
+        row(T('Differenza assoluta tra lati'), f && f.diff, now.diff, 'ms'), row(T('Cadenza'), f && f.cad, now.cad, T('passi/min'))];
+      out.head = first ? [T('Misura'), T('Prima prova') + ' (' + dateStr(first.t) + ')', T('Questa prova') + ' (' + dateStr(entry.t) + ')', T('Variazione')] : [T('Misura'), '', T('Questa prova') + ' (' + dateStr(entry.t) + ')', ''];
+      return f;
+    };
+    const err = T('Un fotogramma del video dura circa {n} millisecondi: differenze di questo ordine rientrano nell’errore di misura. Senza più prove ripetute non sappiamo se il cambiamento superi la variabilità della prova.', { n: MS_FRAME });
+    if (!prevAll.length) {
+      table(null);
+      out.read.push(T('È la prima prova in queste condizioni: mostra i dati attuali e non indica una tendenza.'));
+      out.read.push(diffText(now, T('In questa prova')));
+      out.advice = T('Ripeti la prova tra qualche settimana alla stessa velocità e con la stessa inquadratura, mantenendo entrambi i piedi visibili: così si potrà vedere se qualcosa cambia.');
+    } else if (!comp.length) {
+      table(null);
+      const last = prevAll[prevAll.length - 1];
+      out.read.push(T('Le prove precedenti non sono confrontabili con questa: la velocità o la cadenza del cammino sono troppo diverse (ultima prova del {d}: {a} passi/min, questa: {b} passi/min). I risultati restano separati, perché a velocità diverse i tempi di appoggio cambiano anche senza un vero cambiamento della persona.', { d: dateStr(last.t), a: Math.round(last.r.cadence), b: now.cad }));
+      out.read.push(diffText(now, T('In questa prova')));
+      out.advice = T('Per un confronto ripeti la prova alla velocità abituale e con la stessa inquadratura delle volte precedenti, mantenendo entrambi i piedi visibili.');
+    } else {
+      const f = table(comp[0]);
+      out.read.push(diffText(now, T('In questa prova')) + ' ' + (f.diff === now.diff ? T('Alla prima prova la differenza era la stessa.') : T('Alla prima prova la differenza era di {n} millisecondi.', { n: f.diff })));
+      out.read.push(err);
+      if (comp.length < prevAll.length) out.read.push(T('{n} prove precedenti non sono state usate perché fatte a velocità o cadenza diverse.', { n: prevAll.length - comp.length }));
+      out.advice = T('Ripeti la prova alla stessa velocità e con la stessa inquadratura, mantenendo entrambi i piedi visibili. Se la differenza si ripresenta o avverti dolore, parlane con il professionista.');
+      // asimmetria ripetuta: stesso piede con appoggio più corto di almeno 30 ms (circa un fotogramma) in questa prova e nelle due precedenti confrontabili
+      const seq = comp.slice(-2).map(meas).concat([now]);
+      if (seq.length >= 3 && now.short && seq.every((m) => m.short === now.short && m.diff >= 30))
+        out.flag = T('La stessa differenza tra i due lati (appoggio più breve del piede {a}) si è ripresentata in {n} prove di seguito. È utile un approfondimento con il professionista. Non è una previsione di infortunio.', { a: sideName(now.short), n: seq.length });
+    }
+    if (poor) out.advice = T('Prima di trarre conclusioni rifai il video: partenza più lontana, almeno 8 contatti del piede, persona intera e piedi sempre visibili, stessa velocità delle altre prove.');
+    // stessa lettura della scheda del rischio: un riquadro neutro (niente semafori), poi «Misura», «Perché», «Cosa fare»
+    const cmpOk = !!out.head[1];
+    out.level = poor ? 'y' : out.flag ? 'r' : !cmpOk ? 'n' : now.diff >= 30 ? 'y' : 'g';
+    out.levelTitle = poor ? T('Prova da ripetere') : out.flag ? T('Differenza tra i lati che si ripete') : !prevAll.length ? T('Prima prova: nessuna tendenza') : !cmpOk ? T('Prove non confrontabili') : now.diff >= 30 ? T('Differenza tra i lati da osservare') : T('Andamento stabile');
+    out.levelText = poor ? out.quality[out.quality.length - 1] : out.flag ? out.flag : out.read[0];
+    out.measure = T('appoggio sinistro {a}, destro {b}, differenza {c}, cadenza {d}', { a: out.rows[0].b, b: out.rows[1].b, c: out.rows[2].b, d: out.rows[3].b });
+    out.why = out.read.filter((x) => x !== out.levelText).join(' ');
+    out.note = T('Il video 2D misura tempi e angoli, non le forze sulle articolazioni. Le differenze con e senza Equistasi sono riportate a parte nei «Confronti» e da sole non dimostrano un effetto preventivo del dispositivo. Dolore, fatica, infortuni precedenti e variazioni del carico di allenamento vanno considerati dal professionista insieme a questi numeri.');
+    return out;
+  }
+  function preventionHtml(entry) {
+    const p = prevention(entry); if (!p) return '';
+    const cmp = !!p.head[1];
+    return '<div class="gt-read gt-risk gt-prev"><h3>📈 ' + esc(p.title) + '</h3>' +
+      '<p class="small muted" style="margin:0 0 8px">' + T('Confronto con le prove precedenti della stessa persona, nelle stesse condizioni.') + ' <b>' + T('Qualità della prova') + ':</b> ' + p.quality.map(esc).join(' ') + '</p>' +
+      '<div class="gt-risk-level"><b>' + esc(p.levelTitle) + '</b><span>' + esc(p.levelText) + '</span></div>' +
+      '<div class="pz-table-wrap"><table class="pz-table gt-table"><thead><tr>' + p.head.filter((h, i) => cmp || i === 0 || i === 2).map((h) => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>' +
+      p.rows.map((x) => '<tr><th>' + esc(x.label) + '</th>' + (cmp ? '<td>' + esc(x.a) + '</td>' : '') + '<td><b>' + esc(x.b) + '</b></td>' + (cmp ? '<td>' + esc(x.d) + '</td>' : '') + '</tr>').join('') + '</tbody></table></div>' +
+      '<div class="gt-pat gt-rf"><h4>' + T('Tempi di appoggio e cadenza nel tempo') + '</h4>' +
+      '<p><b>' + T('Misura') + ':</b> ' + esc(p.measure) + '</p>' +
+      (p.why ? '<p><b>' + T('Perché') + ':</b> ' + esc(p.why) + '</p>' : '') +
+      '<p><b>' + T('Cosa fare') + ':</b> ' + esc(p.advice) + '</p></div>' +
+      '<p class="small muted" style="margin:8px 0 0">' + esc(p.note) + '</p></div>';
+  }
+
   function readingHtml(entry) {
     const rows = evaluate(entry.r, entry.view); const sum = summary(entry.r, entry.view, rows); const cmp = comparisons(entry);
     return '<div class="card gt-read"><h3>' + T('Lettura dei risultati') + '</h3><ul class="gt-sum">' + sum.map((x) => '<li><span aria-hidden="true">' + DOT[x.fl] + '</span> ' + esc(x.t) + '</li>').join('') + '</ul>' +
@@ -695,17 +784,45 @@
       y += 2.5;
     });
     font(8.5, false); ink('#5D6480'); { const t = doc.splitTextToSize(plain(T('Affidabilità della misura') + ': ' + pat.notes.join(' ')), CW); need(t.length * 4 + 2); doc.text(t, M, y + 3); y += t.length * 4 + 1; }
+    // cosa monitorare per la prevenzione
+    const prev = prevention(entry);
+    if (prev) {
+      const para = (txt, size, col, bold, ind) => { font(size, !!bold); ink(col); const t = doc.splitTextToSize(plain(txt), CW - (ind || 0)); const lh = size * 0.46; need(t.length * lh + 2); doc.text(t, M + (ind || 0), y + 3); y += t.length * lh + 1.5; };
+      y += 4; need(40); font(12, true); ink('#29235C'); doc.text(plain(prev.title), M, y + 4); y += 7;
+      para(T('Qualità della prova') + ': ' + prev.quality.join(' '), 8.5, '#5D6480');
+      const cmpP = !!prev.head[1]; const px = cmpP ? [M, M + 66, M + 106, M + 146] : [M, M + 100];
+      y += 1; need(8 + prev.rows.length * 7);
+      doc.setFillColor(...rgb('#29235C')); doc.rect(M, y, CW, 7, 'F'); font(8.5, true); ink('#FFFFFF');
+      prev.head.filter((h, i) => cmpP || i === 0 || i === 2).forEach((h, i) => doc.text(plain(h), px[i] + 2, y + 4.8)); y += 7;
+      prev.rows.forEach((x, k) => {
+        if (k % 2 === 0) { doc.setFillColor(...rgb('#F3F5FA')); doc.rect(M, y, CW, 7, 'F'); }
+        font(9.5, false); ink('#161A33'); doc.text(plain(x.label), px[0] + 2, y + 4.8);
+        if (cmpP) { doc.text(plain(x.a), px[1] + 2, y + 4.8); font(9.5, true); doc.text(plain(x.b), px[2] + 2, y + 4.8); font(9.5, false); doc.text(plain(x.d), px[3] + 2, y + 4.8); }
+        else { font(9.5, true); doc.text(plain(x.b), px[1] + 2, y + 4.8); }
+        y += 7;
+      });
+      y += 3;
+      { const lvc = '#29235C';
+        font(9.5, false); const lt = doc.splitTextToSize(plain(prev.levelText), CW - 10); const bh = lt.length * 4.4 + 11; need(bh + 2);
+        doc.setFillColor(...rgb('#F7F8FC')); doc.roundedRect(M, y, CW, bh, 2, 2, 'F'); doc.setFillColor(...rgb(lvc)); doc.rect(M, y, 2, bh, 'F');
+        font(10.5, true); ink('#161A33'); doc.text(plain(prev.levelTitle), M + 6, y + 6); font(9.5, false); doc.text(lt, M + 6, y + 11); y += bh + 3; }
+      [[T('Misura'), prev.measure], [T('Perché'), prev.why], [T('Cosa fare'), prev.advice]].forEach(([k, v]) => {
+        if (!v) return; font(9, false); const t = doc.splitTextToSize(plain(k + ': ' + v), CW - 8); need(t.length * 4.1 + 1); ink('#161A33'); doc.text(t, M + 6, y + 3); ink('#29235C'); doc.text(plain(k) + ':', M + 6, y + 3); y += t.length * 4.1 + 0.8;
+      });
+      y += 2;
+      para(prev.note, 8, '#5D6480');
+    }
     // rischio di infortunio nello sport (js/gait-risk.js)
     const rk = window.EqGaitRisk ? window.EqGaitRisk.pdfData(entry) : null;
     if (rk) {
       y += 4; need(30); font(12, true); ink('#29235C'); doc.text(plain(rk.title), M, y + 4); y += 8;
-      const lvc = { g: '#2FA36B', y: '#E0A419', r: '#C8372D', n: '#B8BCC8' }[rk.level];
+      const lvc = '#29235C';
       font(10, false); const lt = doc.splitTextToSize(plain(rk.levelText), CW - 10); const bh = lt.length * 4.4 + 11; need(bh + 2);
       doc.setFillColor(...rgb('#F7F8FC')); doc.roundedRect(M, y, CW, bh, 2, 2, 'F'); doc.setFillColor(...rgb(lvc)); doc.rect(M, y, 2, bh, 'F');
       font(10.5, true); ink('#161A33'); doc.text(plain(rk.levelTitle), M + 6, y + 6); font(9.5, false); doc.text(lt, M + 6, y + 11); y += bh + 4;
       rk.items.forEach((x) => {
         font(10, true); const tt = doc.splitTextToSize(plain(x.title), CW - 8); need(tt.length * 4.6 + 14);
-        doc.setFillColor(...rgb(FL[x.fl])); doc.circle(M + 2, y + 2.6, 1.6, 'F'); ink('#29235C'); doc.text(tt, M + 6, y + 4); y += tt.length * 4.6 + 1.5;
+        doc.setFillColor(...rgb('#29235C')); doc.circle(M + 2, y + 2.6, 1, 'F'); ink('#29235C'); doc.text(tt, M + 6, y + 4); y += tt.length * 4.6 + 1.5;
         x.lines.forEach(([k, v]) => { font(9, false); const t = doc.splitTextToSize(plain(k + ': ' + v), CW - 8); need(t.length * 4.1 + 1); ink('#161A33'); doc.text(t, M + 6, y + 3); ink('#29235C'); doc.text(plain(k) + ':', M + 6, y + 3); y += t.length * 4.1 + 0.6; });
         y += 2.5;
       });
@@ -769,6 +886,13 @@
     }
     return doc.output('blob');
   }
+  // immagini del video delle ultime prove (solo sul telefono): [{ t, s: [{ img, label }] }]
+  const SNAPS = 'tp-gait-snaps';
+  function saveSnaps(t, list) {
+    const all = store.get(SNAPS, []).filter((x) => x.t !== t); all.push({ t, s: list });
+    for (let keep = 6; keep >= 1; keep--) { try { localStorage.setItem(SNAPS, JSON.stringify(all.slice(-keep))); return; } catch (e) { /* spazio finito: ne tiene meno */ } }
+  }
+  function loadSnaps(t) { const x = store.get(SNAPS, []).find((y) => y.t === t); return x ? x.s : []; }
   async function deliverPdf(entry, snaps, dl, msgEl) {
     msgEl.className = 'small muted'; msgEl.textContent = T('Preparo il PDF…');
     try {
@@ -842,7 +966,7 @@
     app.querySelector('#gt-file').addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; if (f) run(app, f); e.target.value = ''; });
     app.querySelectorAll('[data-gt-pdf]').forEach((b) => b.addEventListener('click', () => {
       const t = +b.dataset.gtPdf; const e = store.get(KEY, []).find((x) => x.t === t); const m = app.querySelector('[data-gt-msg="' + t + '"]');
-      if (e && m) deliverPdf(Object.assign({ view: 'fronte' }, e), [], false, m);
+      if (e && m) deliverPdf(Object.assign({ view: 'fronte' }, e), loadSnaps(t), false, m);
     }));
   }
 
@@ -942,7 +1066,7 @@
       '<div class="gt-legend">' + ph.map((n, p) => '<button type="button" data-ph="' + p + '"><i style="background:' + PH_COL[p] + '"></i>' + (p + 1) + '. ' + n + '</button>').join('') + '</div>' +
       '<p class="small muted">' + T('Tocca una fase per fermare il video in quel momento (piede sinistro, primo ciclo).') + '</p>' +
       (side ? metricsSideHtml(r) : metricsHtml(r)) +
-      '<div class="gt-charts">' + charts + '</div>' + (entry ? readingHtml(entry).replace('<div class="card gt-read">', '<div class="gt-read">') + patternsHtml(entry) + (window.EqGaitRisk ? window.EqGaitRisk.html(entry) : '') : '') +
+      '<div class="gt-charts">' + charts + '</div>' + (entry ? readingHtml(entry).replace('<div class="card gt-read">', '<div class="gt-read">') + patternsHtml(entry) + preventionHtml(entry) + (window.EqGaitRisk ? window.EqGaitRisk.html(entry) : '') : '') +
       '<p class="small muted">' + T('Linee verdi: lato sinistro · blu: lato destro · gialle: bacino e spalle. La riga tratteggiata è l’orizzontale del bacino.') + '</p>' +
       '<div class="gt-pdf"><button type="button" class="btn primary" id="gt-pdf">📄 ' + T('Report PDF') + '</button><span id="gt-pdf-msg" class="small muted"></span></div>' +
       '<p class="small muted">' + ESTIMATE() + '. ' + (side ? T('Visto di lato, la gamba più lontana dal telefono è in parte nascosta: i suoi valori sono meno precisi.') : T('Velocità, lunghezza del passo e angoli di anca, ginocchio e caviglia si misurano con il video di lato.')) + '</p></div>';
@@ -968,21 +1092,33 @@
       const cyc = out.cycles.find((x) => x.side === 'L') || out.cycles[0]; const p = +b.dataset.ph;
       v.pause(); v.currentTime = Math.round((cyc.bounds[p] + cyc.bounds[p + 1]) / 2) / FPS;
     }));
-    // immagini dal video per il PDF: contatto iniziale, appoggio medio e oscillazione media del piede sinistro
+    // immagini dal video per il PDF: contatto iniziale, appoggio medio e oscillazione media del piede sinistro.
+    // Si prendono subito, da una copia nascosta del video (quella visibile resta libera), e si conservano sul telefono
+    // per le ultime prove: così il PDF le ha anche quando si riapre dallo storico.
     async function snaps() {
-      const cyc = out.cycles.find((x) => x.side === 'L') || out.cycles[0]; if (!cyc || !cyc.bounds) return [];
-      const k = Math.min(1, 480 / Math.max(rec.W, rec.H)); const cv = document.createElement('canvas'); cv.width = Math.round(rec.W * k); cv.height = Math.round(rec.H * k); const gg = cv.getContext('2d');
-      const sideName = cyc.side === 'L' ? T('sinistro') : T('destro');
-      const picks = [[cyc.bounds[0], T('Contatto iniziale')], [Math.round((cyc.bounds[2] + cyc.bounds[3]) / 2), T('Appoggio medio')], [Math.round((cyc.bounds[6] + cyc.bounds[7]) / 2), T('Oscillazione media')]];
-      const res = []; v.pause();
-      for (const [i0, label] of picks) {
-        const i = Math.max(0, Math.min(rec.frames.length - 1, Math.round(i0)));
-        await new Promise((ok) => { const done = () => { v.removeEventListener('seeked', done); ok(); }; v.addEventListener('seeked', done); setTimeout(done, 2000); v.currentTime = i / FPS; });
-        try { gg.drawImage(v, 0, 0, cv.width, cv.height); drawFrame(gg, rec.frames[i], k, out.cycles, i, out.J); res.push({ img: cv.toDataURL('image/jpeg', 0.82), label: label + ' (' + sideName + ')' }); } catch (e) { /* video non disegnabile */ }
-      }
+      const cyc = out.cycles.find((x) => x.side === 'L' && x.bounds) || out.cycles.find((x) => x.bounds);
+      const n = rec.frames.length;
+      const sideName = cyc ? (cyc.side === 'L' ? T('sinistro') : T('destro')) : '';
+      const picks = cyc ? [[cyc.bounds[0], T('Contatto iniziale') + ' (' + sideName + ')'], [Math.round((cyc.bounds[2] + cyc.bounds[3]) / 2), T('Appoggio medio') + ' (' + sideName + ')'], [Math.round((cyc.bounds[6] + cyc.bounds[7]) / 2), T('Oscillazione media') + ' (' + sideName + ')']]
+        : [0.3, 0.5, 0.7].map((f, q) => [Math.round(n * f), T('Fotogramma {n}', { n: q + 1 })]);
+      const bg = document.createElement('video'); bg.muted = true; bg.playsInline = true; bg.setAttribute('playsinline', ''); bg.preload = 'auto';
+      const url = URL.createObjectURL(file);
+      const res = [];
+      try {
+        await new Promise((ok, ko) => { bg.addEventListener('loadeddata', ok, { once: true }); bg.addEventListener('error', ko, { once: true }); setTimeout(ok, 6000); bg.src = url; bg.load(); });
+        const k = Math.min(1, 480 / Math.max(rec.W, rec.H)); const cv = document.createElement('canvas'); cv.width = Math.round(rec.W * k); cv.height = Math.round(rec.H * k); const gg = cv.getContext('2d');
+        for (const [i0, label] of picks) {
+          const i = Math.max(0, Math.min(n - 1, Math.round(i0)));
+          await new Promise((ok) => { const done = () => { bg.removeEventListener('seeked', done); ok(); }; bg.addEventListener('seeked', done); setTimeout(done, 2500); bg.currentTime = i / FPS + 0.001; });
+          try { gg.drawImage(bg, 0, 0, cv.width, cv.height); drawFrame(gg, rec.frames[i], k, out.cycles, i, out.J); res.push({ img: cv.toDataURL('image/jpeg', 0.8), label }); } catch (e) { /* video non disegnabile */ }
+        }
+      } catch (e) { /* video non leggibile */ }
+      bg.removeAttribute('src'); try { bg.load(); } catch (e) { /* niente */ } URL.revokeObjectURL(url);
+      if (entry && res.length) saveSnaps(entry.t, res);
       return res;
     }
-    if (entry) box.querySelector('#gt-pdf').onclick = async () => { const m = box.querySelector('#gt-pdf-msg'); m.textContent = T('Preparo il PDF…'); deliverPdf(entry, await snaps(), false, m); };
+    const snapsP = entry ? snaps() : Promise.resolve([]);
+    if (entry) box.querySelector('#gt-pdf').onclick = async () => { const m = box.querySelector('#gt-pdf-msg'); m.textContent = T('Preparo il PDF…'); deliverPdf(entry, await snapsP, false, m); };
     else box.querySelector('#gt-pdf').hidden = true;
     box.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
@@ -1030,5 +1166,5 @@
   }
 
   window.addEventListener('hashchange', cleanup);
-  window.EqGait = { render, reportGroups, _makePdf: makePdf, _evaluate: evaluate, _patterns: patterns, _analyse: analyse, _analyseSide: analyseSide, _show: showResult };
+  window.EqGait = { render, reportGroups, _prevention: prevention, _makePdf: makePdf, _evaluate: evaluate, _patterns: patterns, _analyse: analyse, _analyseSide: analyseSide, _show: showResult };
 })();

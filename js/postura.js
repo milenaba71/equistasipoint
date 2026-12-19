@@ -561,8 +561,24 @@
     if (data.chair.length) out.push('Alzate dalla sedia:\n' + data.chair.map((c) => '- ' + c.date + ' · ' + c.cond + ': ' + c.val).join('\n'));
     if (data.photos.length) out.push('Postura da foto (angoli stimati):\n' + data.photos.map((p) => '- ' + p.title + ': ' + p.metrics.map((m) => m.lab + ' ' + m.val + (m.note ? ' (' + m.note + ')' : '')).join(', ')).join('\n'));
     data.pro.forEach((g) => { if (g.rows.length) out.push(g.title + ':\n' + g.rows.map((r) => '- ' + r.label + (r.val ? ': ' + r.val : '')).join('\n')); });
+    // schemi riconosciuti dalle regole dell'app (cammino, movimento, postura): l'IA li verifica e li collega
+    (data.interp || []).forEach((sc) => {
+      if (!sc || !sc.p) return;
+      out.push('Schemi riconosciuti dalle regole dell’app · ' + sc.title + ':\n' + sc.p.synth + (sc.p.list.length ? '\n' + sc.p.list.map((x) => '- ' + x.title + (x.ev ? ' — dati: ' + x.ev : '')).join('\n') : '') + (sc.p.notes && sc.p.notes.length ? '\nAffidabilità: ' + sc.p.notes.join(' ') : ''));
+    });
+    // cammino: confronto con le prove precedenti nelle stesse condizioni
+    if (window.EqGait && window.EqGait._prevention) {
+      ['fronte', 'lato'].forEach((view) => {
+        const e = store.get('tp-gait', []).filter((x) => (x.view || 'fronte') === view).pop(); if (!e) return;
+        let pv = null; try { pv = window.EqGait._prevention(Object.assign({ view: 'fronte' }, e)); } catch (er) { pv = null; }
+        if (!pv) return;
+        out.push('Cammino nel tempo (video di ' + (view === 'lato' ? 'lato' : 'fronte') + '):\nQualità della prova: ' + pv.quality.join(' ') + '\n' +
+          pv.rows.map((x) => '- ' + x.label + ': ' + (x.a ? 'prima prova ' + x.a + ' · ' : '') + 'ultima prova ' + x.b + (x.d ? ' · variazione ' + x.d : '')).join('\n') + '\n' + pv.read.join(' ') + (pv.flag ? '\n' + pv.flag : ''));
+      });
+    }
     return out.join('\n\n').replace(/<[^>]+>/g, '');
   }
+  let aiLast = null;   // ultima lettura dell'IA: entra anche nel PDF del report
   function aiHtml(text) {
     return esc(text).split(/\n{2,}/).map((b) => {
       const lines = b.split('\n');
@@ -594,7 +610,7 @@
       '<div class="btn-col"><button class="btn primary" type="button" id="pz-pdf-open">📄 ' + T('Apri il PDF') + '</button><button class="btn" type="button" id="pz-pdf">' + (native ? T('Condividi o salva il PDF') : T('Condividi il PDF')) + '</button>' +
       (native ? '' : '<button class="btn" type="button" id="pz-pdf-dl">' + T('Scarica il PDF') + '</button>') + '</div>' +
       '<p class="gate-msg" id="pz-pdf-msg" role="status"></p></div>' +
-      (aiAllowed() ? '<div class="card ai-card"><div><b>' + T('Interpretazione con l’IA') + '</b> <span class="beta-tag">' + T('prova') + '</span><br><span class="small muted">' + T('Una lettura delle misure di questo report, scritta dall’IA per il professionista. Al servizio va solo il riepilogo dei numeri, senza nome e senza foto.') + '</span></div>' +
+      (aiAllowed() ? '<div class="card ai-card"><div><b>' + T('Interpretazione con l’IA') + '</b> <span class="beta-tag">' + T('prova') + '</span><br><span class="small muted">' + T('Analisi del movimento e lettura del report scritte dall’IA per il professionista: che cosa dicono le misure, che cosa significano e che cosa verificare. Al servizio va solo il riepilogo dei numeri, senza nome e senza foto.') + '</span></div>' +
         '<div class="btn-col"><button class="btn primary" type="button" id="ai-go">' + T('Interpreta i dati con l’IA') + '</button></div><p class="gate-msg" id="ai-msg" role="status"></p><div id="ai-out" class="ai-out" hidden></div>' +
         '<p class="small muted" style="margin:10px 0 0">' + T('Stima indicativa, non un’analisi medica: la valutazione resta del professionista.') + '</p></div>' : '') +
       (s ? '<div class="card pz-hero"><div class="pz-hero-top"><span>' + T('INDICE DI STABILITÀ') + '</span><span>' + s.date + '</span></div><div class="pz-hero-row"><b class="pz-rep-big">' + s.value + '<small>/100</small></b><div><b>' + s.eyes + ' · ' + s.cond + '</b><br><span>' + T('Area {a} cm² · velocità {v} mm/s', { a: s.area, v: s.vel }) + '</span>' +
@@ -614,7 +630,7 @@
       const btns = app.querySelectorAll('#pz-pdf-open, #pz-pdf, #pz-pdf-dl'); btns.forEach((b) => { b.disabled = true; });
       msg.className = 'gate-msg'; msg.textContent = T('Preparo il PDF…');
       try {
-        const blob = await window.EqReportPdf.make(reportData());
+        const blob = await window.EqReportPdf.make(Object.assign(reportData(), { ai: aiLast }));
         const name = 'Equistasi-report-' + new Date().toISOString().slice(0, 10) + '.pdf';
         const how = dl === 'view' ? await window.EqReportPdf.view(blob, name, undefined).catch(() => window.EqReportPdf.deliver(blob, name, false, undefined)) : await window.EqReportPdf.deliver(blob, name, dl, undefined);
         msg.className = how === 'download' || how === 'share' ? 'ts-done' : 'gate-msg'; msg.textContent = how === 'download' ? T('PDF scaricato: lo trovi nella cartella dei download.') : how === 'share' ? T('PDF pronto.') : '';
@@ -633,11 +649,12 @@
         const cfg = window.APP_CONFIG || {};
         const r = await fetch(cfg.supabaseUrl.replace(/\/$/, '') + '/functions/v1/interpreta', {
           method: 'POST', headers: { 'Content-Type': 'application/json', apikey: cfg.pointKey || '' },
-          body: JSON.stringify({ serial: AI_DEMO, summary }),
+          body: JSON.stringify({ serial: AI_DEMO, summary, lang: window.LANG === 'en' ? 'en' : 'it' }),
         });
         const j = await r.json().catch(() => ({}));
         if (!r.ok || !j.text) throw new Error(j.error || 'other');
-        ao.innerHTML = aiHtml(j.text); ao.hidden = false; am.className = 'ts-done'; am.textContent = '';
+        aiLast = { text: j.text, date: data.date };
+        ao.innerHTML = aiHtml(j.text); ao.hidden = false; am.className = 'ts-done'; am.textContent = T('Lettura pronta: la trovi anche nel PDF del report.');
       } catch (e) {
         am.className = 'gate-msg'; am.textContent = AI_ERR[e.message] || T('Non è stato possibile avere l’interpretazione. Riprova più tardi.');
       }

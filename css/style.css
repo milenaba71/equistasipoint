@@ -1392,9 +1392,16 @@ body.popup-open { overflow: hidden; }
 .pdfv-pages { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; padding: 10px 8px calc(16px + env(safe-area-inset-bottom)); text-align: center; }
 .pdfv-pages canvas { display: block; margin: 0 auto 10px; max-width: 100%; height: auto; background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,.35); }
 
+/* Analisi del cammino: cosa monitorare per la prevenzione */
+.gt-prev .pz-table-wrap { margin: 0 0 8px; }
+.gt-prev p { margin: 0 0 8px; line-height: 1.45; }
+.gt-prev-adv { background: rgba(41, 35, 92, .07); border-left: 4px solid var(--indigo, #29235C); border-radius: 10px; padding: 10px 12px; margin: 10px 0 0; }
+.gt-prev-adv p { margin: 4px 0 0; }
+.gt-prev-flag { font-weight: 700; }
 /* analisi del cammino: rischio di infortunio nello sport (js/gait-risk.js) */
 .gt-risk { border-top: 2px solid var(--border); padding-top: 6px; }
-.gt-risk-level { display: flex; flex-direction: column; gap: 4px; border-radius: 12px; padding: 10px 12px; margin: 6px 0 10px; background: var(--chip); border-left: 5px solid #B8BCC8; }
+.gt-risk-level { display: flex; flex-direction: column; gap: 4px; border-radius: 12px; padding: 10px 12px; margin: 6px 0 10px; background: var(--chip); border-left: 5px solid var(--indigo, #29235C); }
+.gt-tag { background: rgba(41, 35, 92, .1); color: inherit; }
 .gt-risk-level.lv-g { border-left-color: #2FA36B; }
 .gt-risk-level.lv-y { border-left-color: #E0A419; }
 .gt-risk-level.lv-r { border-left-color: #C8372D; }
