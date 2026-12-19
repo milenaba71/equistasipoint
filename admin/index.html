@@ -2596,7 +2596,7 @@
           var me = u.email.toLowerCase() === d.io, main = u.email.toLowerCase() === 'info@equistasi.com';
           return '<tr><td style="word-break:break-all;min-width:150px"><b>' + esc(u.email) + '</b>' + (me ? ' <span class="muted">(tu)</span>' : '') + (u.super ? '<br><span class="tag" style="display:inline-block;margin-top:4px;font-size:.78rem;padding:2px 8px;border-radius:99px;background:#fff1d6">⭐ Super admin</span>' : '') + '</td>' +
             '<td>' + esc(u.note || '') + '</td><td class="muted" style="white-space:nowrap">' + new Date(u.created_at).toLocaleDateString('it-IT') + '</td>' +
-            '<td>' + (!d.super ? '' : '<div class="act">' + '<button type="button" data-pw="' + esc(u.email) + '">Nuova password</button> ' +
+            '<td>' + (!d.super ? '' : '<div class="act">' + '<button type="button" data-nm="' + esc(u.email) + '" data-nt="' + esc(u.note || '') + '">Cambia nome</button> <button type="button" data-pw="' + esc(u.email) + '">Nuova password</button> ' +
             (u.super ? (me ? '' : '<button type="button" data-su="0" data-em="' + esc(u.email) + '">Togli super admin</button>') : '<button type="button" data-su="1" data-em="' + esc(u.email) + '">⭐ Rendi super admin</button>') +
             (me || main ? '' : '<button type="button" class="danger" data-rev="' + esc(u.email) + '">Togli accesso</button>') + '</div>') + '</td></tr>';
         }).join('') + '</tbody></table></div>';
@@ -2614,8 +2614,12 @@
     b.disabled = false;
   });
   $('uf-list').addEventListener('click', async function (e) {
-    var p = e.target.closest('[data-pw]'), r = e.target.closest('[data-rev]'), su = e.target.closest('[data-su]');
+    var p = e.target.closest('[data-pw]'), r = e.target.closest('[data-rev]'), su = e.target.closest('[data-su]'), nm = e.target.closest('[data-nm]');
     try {
+      if (nm) {
+        var nome = prompt('Nome o ruolo di ' + nm.dataset.nm, nm.dataset.nt || '');
+        if (nome !== null) { await call({ action: 'ufficio_nome', email: nm.dataset.nm, note: nome.trim() }); load(); }
+      }
       if (su) {
         var on = su.dataset.su === '1';
         if (confirm(on ? 'Rendere ' + su.dataset.em + ' super admin? Potrà creare e togliere utenti dell’ufficio, compreso te.' : 'Togliere il ruolo di super admin a ' + su.dataset.em + '? Resta utente dell’ufficio.')) { await call({ action: 'ufficio_super', email: su.dataset.em, super: on }); load(); }
@@ -2650,7 +2654,7 @@
     orders: 'Ordini', point_photos: 'Punti di applicazione', popups: 'Pop-up', site_content: 'Testi e immagini del sito', sito_stripe_prices: 'Prezzi Stripe',
     stores: 'Negozi', news_editors: 'Utenti ufficio', marketing_editors: 'Accesso agenzia', academy_access: 'Accessi Academy', pannello: 'Pannello', newsletter: 'Newsletter', shop: 'Shop' };
   var AZ = { accesso: '🔓 Entrato nel pannello', crea: '➕ Ha aggiunto', modifica: '✏️ Ha modificato', elimina: '🗑️ Ha eliminato',
-    ufficio_crea: '👤 Ha creato l’utente ufficio', ufficio_password: '🔑 Ha dato una nuova password a', ufficio_revoca: '⛔ Ha tolto l’accesso a', ufficio_super: '⭐ Ha cambiato il ruolo super admin di',
+    ufficio_crea: '👤 Ha creato l’utente ufficio', ufficio_password: '🔑 Ha dato una nuova password a', ufficio_nome: '✏️ Ha cambiato il nome di', ufficio_revoca: '⛔ Ha tolto l’accesso a', ufficio_super: '⭐ Ha cambiato il ruolo super admin di',
     agenzia_crea: '🔑 Ha creato l’accesso agenzia', agenzia_password: '🔑 Nuova password agenzia per', agenzia_revoca: '⛔ Ha tolto l’accesso agenzia a',
     newsletter_prova: '📧 Ha inviato una prova della newsletter', newsletter_invio: '🚀 Ha inviato la newsletter',
     sconto_crea: '🏷️ Ha creato il codice sconto', sconto_attiva: '🏷️ Ha riattivato un codice sconto', sconto_disattiva: '🏷️ Ha disattivato un codice sconto', promemoria_carrello: '🛒 Ha inviato il promemoria del carrello' };
