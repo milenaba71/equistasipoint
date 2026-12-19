@@ -878,6 +878,19 @@
       snaps.forEach((sn, i) => { const ip = doc.getImageProperties(sn.img); const ih = iw * ip.height / ip.width; doc.addImage(sn.img, 'JPEG', M + i * (iw + 4), y, iw, ih); font(8, false); ink('#5D6480'); doc.text(plain(sn.label), M + i * (iw + 4), y + ih + 4); });
       y += maxh + 8;
     }
+    // come usare Equistasi in base al risultato (in fondo al report)
+    const us = window.EqGaitRisk && window.EqGaitRisk.usePdf ? window.EqGaitRisk.usePdf(entry) : null;
+    if (us) {
+      y += 6; need(24); font(12, true); ink('#29235C'); doc.text(plain(us.title), M, y + 4); y += 8;
+      us.items.forEach(([h, b], i) => {
+        font(10, true); const ht = doc.splitTextToSize(plain((i + 1) + '. ' + h), CW - 4); font(9, false);
+        const bt = [].concat(...String(b).split('\n').map((ln) => doc.splitTextToSize(plain(ln), CW - 8)));
+        need(ht.length * 4.6 + Math.min(bt.length, 3) * 4.1 + 2);
+        font(10, true); ink('#29235C'); doc.text(ht, M, y + 4); y += ht.length * 4.6 + 0.5;
+        font(9, false); ink('#161A33'); bt.forEach((ln) => { need(4.3); doc.text(ln, M + 4, y + 3); y += 4.1; }); y += 2.5;
+      });
+      font(8.5, false); ink('#5D6480'); { const t = doc.splitTextToSize(plain(us.note), CW); need(t.length * 4 + 2); doc.text(t, M, y + 3); y += t.length * 4 + 3; }
+    }
     const tot = doc.getNumberOfPages();
     for (let n = 1; n <= tot; n++) {
       doc.setPage(n); font(7.5, false); ink('#5D6480');
@@ -1066,7 +1079,7 @@
       '<div class="gt-legend">' + ph.map((n, p) => '<button type="button" data-ph="' + p + '"><i style="background:' + PH_COL[p] + '"></i>' + (p + 1) + '. ' + n + '</button>').join('') + '</div>' +
       '<p class="small muted">' + T('Tocca una fase per fermare il video in quel momento (piede sinistro, primo ciclo).') + '</p>' +
       (side ? metricsSideHtml(r) : metricsHtml(r)) +
-      '<div class="gt-charts">' + charts + '</div>' + (entry ? readingHtml(entry).replace('<div class="card gt-read">', '<div class="gt-read">') + patternsHtml(entry) + preventionHtml(entry) + (window.EqGaitRisk ? window.EqGaitRisk.html(entry) : '') : '') +
+      '<div class="gt-charts">' + charts + '</div>' + (entry ? readingHtml(entry).replace('<div class="card gt-read">', '<div class="gt-read">') + patternsHtml(entry) + preventionHtml(entry) + (window.EqGaitRisk ? window.EqGaitRisk.html(entry) + window.EqGaitRisk.useHtml(entry) : '') : '') +
       '<p class="small muted">' + T('Linee verdi: lato sinistro · blu: lato destro · gialle: bacino e spalle. La riga tratteggiata è l’orizzontale del bacino.') + '</p>' +
       '<div class="gt-pdf"><button type="button" class="btn primary" id="gt-pdf">📄 ' + T('Report PDF') + '</button><span id="gt-pdf-msg" class="small muted"></span></div>' +
       '<p class="small muted">' + ESTIMATE() + '. ' + (side ? T('Visto di lato, la gamba più lontana dal telefono è in parte nascosta: i suoi valori sono meno precisi.') : T('Velocità, lunghezza del passo e angoli di anca, ginocchio e caviglia si misurano con il video di lato.')) + '</p></div>';

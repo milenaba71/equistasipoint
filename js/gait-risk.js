@@ -78,7 +78,7 @@
     if (view !== 'lato') {
       // 1. caduta controlaterale del bacino
       const s = worst(r.L.drop, r.R.drop); const v = r[s].drop;
-      if (ok(v)) add({ id: 'drop', fl: v > 8 ? 'r' : v > 5 ? 'y' : 'g', ev: run ? 'R' : 'B',
+      if (ok(v)) add({ id: 'drop', sd: s, fl: v > 8 ? 'r' : v > 5 ? 'y' : 'g', ev: run ? 'R' : 'B',
         title: L('Caduta controlaterale del bacino', 'Contralateral pelvic drop'),
         val: f1(v) + '° (' + L('appoggio', 'stance') + ' ' + side[s] + ')', ref: '< 5°',
         inj: L('dolore femoro-rotuleo, bandelletta ileotibiale, sindrome da stress tibiale mediale, tendinopatia d’Achille', 'patellofemoral pain, IT band syndrome, medial tibial stress syndrome, Achilles tendinopathy'),
@@ -88,7 +88,7 @@
         mus: ['gluteo_medio', 'gluteo_minimo', 'tensore_fascia_lata', 'quadrato_lombi'], refs: ['bramah2018', 'dingenen2019'] });
       // 2. valgo dinamico del ginocchio
       const kL = ok(r.L.knee) ? r.L.knee : NaN; const kR = ok(r.R.knee) ? r.R.knee : NaN; const sk = worst(kL, kR); const kv = r[sk].knee;
-      if (ok(kv)) add({ id: 'valgus', fl: kv > 12 ? 'r' : kv > 8 ? 'y' : 'g', ev: 'P',
+      if (ok(kv)) add({ id: 'valgus', sd: sk, fl: kv > 12 ? 'r' : kv > 8 ? 'y' : 'g', ev: 'P',
         title: L('Valgo dinamico del ginocchio', 'Dynamic knee valgus'),
         val: (kv > 0 ? f1(kv) + '° ' + L('valgo', 'valgus') : f1(-kv) + '° ' + L('varo', 'varus')) + ' (' + side[sk] + ')', ref: '< 8° ' + L('valgo', 'valgus'),
         inj: L('dolore femoro-rotuleo, bandelletta ileotibiale; nei salti e nei cambi di direzione lesione del crociato anteriore', 'patellofemoral pain, IT band syndrome; in jumps and cutting, ACL injury'),
@@ -97,7 +97,7 @@
         mus: ['gluteo_medio', 'grande_gluteo', 'piriforme', 'adduttori', 'tibiale_posteriore'], refs: ['noehren2013', 'noehren2007', 'hewett2005', 'dingenen2019'] });
       // 3. tronco che si inclina lateralmente
       const sl = worst(r.L.lean, r.R.lean); const lv = r[sl].lean;
-      if (ok(lv) && lv > 5) add({ id: 'lean', fl: lv > 8 ? 'r' : 'y', ev: run ? 'R' : 'B',
+      if (ok(lv) && lv > 5) add({ id: 'lean', sd: sl, fl: lv > 8 ? 'r' : 'y', ev: run ? 'R' : 'B',
         title: L('Inclinazione laterale del tronco', 'Lateral trunk lean'), val: f1(lv) + '° (' + side[sl] + ')', ref: '< 5°',
         inj: L('sovraccarico dell’anca e del gluteo, stiramento degli ischiocrurali nello sprint', 'hip and gluteal overload, hamstring strain in sprinting'),
         why: L('Il tronco si sposta sopra l’arto in appoggio per compensare abduttori deboli o dolore: nasconde la caduta del bacino ma la indica. Nei calciatori più inclinazione del tronco nello sprint ha preceduto lo stiramento degli ischiocrurali.', 'The trunk shifts over the stance limb to compensate for weak abductors or pain: it masks pelvic drop but signals it. In soccer players more trunk bending in sprinting preceded hamstring strain.'),
@@ -107,7 +107,7 @@
       const cL = r.L.cross; const cR = r.R.cross;
       if (ok(cL) || ok(cR)) {
         const sc = ok(cL) && (!ok(cR) || cL <= cR) ? 'L' : 'R'; const cv = r[sc].cross; const lim = run ? 0.1 : 0.2;
-        add({ id: 'cross', fl: cv < 0 ? 'r' : cv < lim ? 'y' : 'g', ev: 'B',
+        add({ id: 'cross', sd: sc, fl: cv < 0 ? 'r' : cv < lim ? 'y' : 'g', ev: 'B',
           title: L('Base d’appoggio stretta / piede che incrocia', 'Narrow base / crossover gait'),
           val: (cv < 0 ? L('incrocia la linea mediana', 'crosses the midline') : L('{v} della distanza tra le anche dalla linea mediana', '{v} of hip width from the midline').replace('{v}', f0(cv * 100) + '%')) + ' (' + side[sc] + ')',
           ref: run ? L('piede sotto l’anca, non oltre la linea mediana', 'foot under the hip, not past the midline') : L('≈ metà della distanza tra le anche', '≈ half of hip width'),
@@ -168,7 +168,7 @@
       const aL = r.L.ankle && r.L.ankle.max; const aR = r.R.ankle && r.R.ankle.max;
       if (!run && (ok(aL) || ok(aR))) {
         const sa = ok(aL) && (!ok(aR) || aL <= aR) ? 'L' : 'R'; const av = r[sa].ankle.max;
-        add({ id: 'dorsi', fl: av < 0 ? 'r' : av < 4 ? 'y' : 'g', ev: 'P',
+        add({ id: 'dorsi', sd: sa, fl: av < 0 ? 'r' : av < 4 ? 'y' : 'g', ev: 'P',
           title: L('Flessione dorsale della caviglia ridotta', 'Reduced ankle dorsiflexion'), val: f1(av) + '° (' + side[sa] + ')', ref: '≈ 10°',
           inj: L('tendinopatia rotulea, tendinopatia d’Achille, distorsioni di caviglia', 'patellar tendinopathy, Achilles tendinopathy, ankle sprains'),
           why: L('Se la tibia avanza poco sopra il piede il carico passa al tendine rotuleo e il tallone si stacca presto. Nei giovani cestisti una flessione dorsale limitata ha preceduto la tendinopatia rotulea.', 'If the tibia advances little over the foot, load shifts to the patellar tendon and the heel lifts early. In young basketball players limited dorsiflexion preceded patellar tendinopathy.'),
@@ -179,7 +179,7 @@
       const hL = r.L.hip && r.L.hip.min; const hR = r.R.hip && r.R.hip.min;
       if (!run && (ok(hL) || ok(hR))) {
         const sh = ok(hL) && (!ok(hR) || hL >= hR) ? 'L' : 'R'; const hv = r[sh].hip.min;
-        if (hv > -3) add({ id: 'hipext', fl: hv > 2 ? 'r' : 'y', ev: 'B',
+        if (hv > -3) add({ id: 'hipext', sd: sh, fl: hv > 2 ? 'r' : 'y', ev: 'B',
           title: L('Estensione dell’anca ridotta a fine appoggio', 'Reduced hip extension in late stance'), val: f1(hv) + '° (' + side[sh] + ')', ref: '≈ −10°',
           inj: L('stiramento degli ischiocrurali, sovraccarico lombare e dei flessori dell’anca', 'hamstring strain, low back and hip flexor overload'),
           why: L('Se l’anca non si estende il bacino tende ad andare in antiversione e il passo si accorcia: nei calciatori più antiversione del bacino ha preceduto lo stiramento degli ischiocrurali.', 'If the hip does not extend, the pelvis tends to tilt anteriorly and the step shortens: in soccer players more anterior pelvic tilt preceded hamstring strain.'),
@@ -274,5 +274,74 @@
     };
   }
 
-  window.EqGaitRisk = { assess, html, pdfData, REFS };
+  /* ───────── come usare Equistasi in base al risultato ─────────
+   * Regole semplici e trasparenti:
+   * - fattori di controllo motorio (bacino, ginocchio, tronco, piede che incrocia, asimmetrie) → protocollo
+   *   «Propriocezione e controllo motorio» (C7 e soleo bilaterale);
+   * - muscoli collegati ai fattori fuori dal riferimento, ordinati per peso (gravità × forza delle prove),
+   *   con il lato dove il fattore è peggiore; si applica solo se il trigger point è dolente alla pressione;
+   * - tempi dal foglietto (EQUISTASI.schedule), insieme agli esercizi, e nuova prova dopo 4–6 settimane. */
+  const MOTOR = ['drop', 'valgus', 'lean', 'cross', 'symlen', 'symst'];
+  function plan(entry) {
+    const a = assess(entry.r, entry.view || 'fronte', entry.act || 'cammino', entry.ctx);
+    if (a.level === 'n') return null;
+    const out = a.factors.filter((x) => x.fl !== 'g');
+    const sideTxt = { L: L('sinistro', 'left'), R: L('destro', 'right') };
+    const all = window.MUSCLES || [];
+    const w = {};
+    out.forEach((x) => (x.mus || []).forEach((id, i) => {
+      if (!all.find((m) => m.id === id)) return;
+      const o = w[id] || (w[id] = { id, p: 0, sides: [], why: [] });
+      o.p += (x.fl === 'r' ? 2 : 1) * EVW[x.ev] * (1 - i * 0.15);
+      if (x.sd && !o.sides.includes(x.sd)) o.sides.push(x.sd);
+      const t = x.title.toLowerCase(); if (!o.why.includes(t)) o.why.push(t);
+    }));
+    const mus = Object.values(w).sort((p, q) => q.p - p.p).slice(0, 3).map((o) => {
+      const m = all.find((z) => z.id === o.id);
+      return { id: o.id, name: m.name, side: o.sides.length === 1 ? sideTxt[o.sides[0]] : o.sides.length ? L('entrambi i lati', 'both sides') : '', why: o.why.slice(0, 2).join(', ') };
+    });
+    const prot = (window.APP_PROTOCOLS || []).find((p) => p.id === 'propriocezione');
+    const motor = out.some((x) => MOTOR.includes(x.id));
+    const sch = (window.EQUISTASI && window.EQUISTASI.schedule) || {};
+    const tr = (x) => (window.T ? window.T(x) : x);
+    return {
+      none: !out.length, motor, mus,
+      prot: prot ? { id: prot.id, title: tr(prot.title), sub: tr(prot.subtitle), why: motor
+        ? L('Consigliato: tra i fattori trovati ci sono segni di controllo motorio (bacino, ginocchio, tronco o asimmetria tra i lati). Il protocollo serve a migliorare propriocezione e controllo del movimento.', 'Recommended: the factors found include signs of motor control (pelvis, knee, trunk or side-to-side asymmetry). The protocol aims to improve proprioception and movement control.')
+        : out.length ? L('Utile come base per propriocezione e controllo del movimento, insieme ai punti qui sotto.', 'Useful as a base for proprioception and movement control, together with the points below.')
+          : L('Facoltativo: nessun fattore è fuori dal riferimento. Si può usare nei periodi di carico più intenso o prima delle gare, per lavorare su propriocezione e controllo del movimento.', 'Optional: no factor is outside the reference. It can be used in heavier training periods or before competitions, to work on proprioception and movement control.') } : null,
+      schedule: tr(sch.summary || ''),
+      remove: tr(sch.removeEarly || ''),
+      find: L('Prima di applicare, premi con il polpastrello attorno alla X (2–3 cm): applica il dispositivo solo se trovi un punto dolente. Se il punto non è dolente, quel muscolo non va trattato.', 'Before applying, press with your fingertip around the X (2–3 cm): apply the device only if you find a tender spot. If the spot is not tender, that muscle does not need treating.'),
+      combine: L('Il dispositivo accompagna gli esercizi indicati in «Cosa fare», non li sostituisce: forza e controllo si costruiscono con l’allenamento.', 'The device goes with the exercises listed under «What to do»; it does not replace them: strength and control are built with training.'),
+      retest: L('Ripeti l’analisi dopo 4–6 settimane, nelle stesse condizioni (stessa scarpa, stessa velocità, stessa inquadratura), per vedere se i fattori migliorano.', 'Repeat the analysis after 4–6 weeks under the same conditions (same shoes, speed and framing) to see whether the factors improve.'),
+      note: L('Indicazioni orientative ricavate dai fattori misurati, non una diagnosi né una prescrizione. Segui il foglietto illustrativo e, se hai dolore o un infortunio, il professionista che ti segue.', 'Indicative suggestions derived from the measured factors, not a diagnosis or prescription. Follow the package leaflet and, if you have pain or an injury, the professional who follows you.'),
+    };
+  }
+  function useHtml(entry) {
+    const p = plan(entry); if (!p) return '';
+    const step = (h, b) => '<li><b>' + h + '</b><br>' + b + '</li>';
+    const items = [];
+    if (p.prot) items.push(step(esc(L('Protocollo base', 'Base protocol')) + ': <a href="#/protocollo/' + p.prot.id + '">' + esc(p.prot.title) + '</a> <span class="muted">(' + esc(p.prot.sub) + ')</span>', esc(p.prot.why)));
+    if (p.mus.length) items.push(step(esc(L('Punti legati ai fattori trovati', 'Points linked to the factors found')),
+      p.mus.map((m) => '• <a href="#/m/' + m.id + '">' + esc(m.name) + '</a>' + (m.side ? ' · <b>' + esc(L('lato', 'side')) + ' ' + esc(m.side) + '</b>' : '') + ' <span class="muted small">(' + esc(m.why) + ')</span><br>').join('') + '<span class="small">' + esc(p.find) + '</span>'));
+    if (p.schedule) items.push(step(esc(L('Quanto tenerlo', 'How long to wear it')), esc(p.schedule) + ' ' + esc(p.remove)));
+    if (!p.none) items.push(step(esc(L('Insieme agli esercizi', 'Together with exercise')), esc(p.combine)));
+    items.push(step(esc(L('Ricontrolla', 'Recheck')), esc(p.retest)));
+    return '<div class="gt-read gt-use"><h3>🎯 ' + L('Come usare Equistasi in base a questo risultato', 'How to use Equistasi based on this result') + '</h3>' +
+      '<ol class="steps">' + items.join('') + '</ol>' +
+      '<p class="small muted" style="margin:6px 0 0">' + esc(p.note) + '</p></div>';
+  }
+  function usePdf(entry) {
+    const p = plan(entry); if (!p) return null;
+    const items = [];
+    if (p.prot) items.push([L('Protocollo base', 'Base protocol') + ': ' + p.prot.title + ' (' + p.prot.sub + ')', p.prot.why]);
+    if (p.mus.length) items.push([L('Punti legati ai fattori trovati', 'Points linked to the factors found'), p.mus.map((m) => '- ' + m.name + (m.side ? ', ' + L('lato', 'side') + ' ' + m.side : '') + ' (' + m.why + ')').join('\n') + '\n' + p.find]);
+    if (p.schedule) items.push([L('Quanto tenerlo', 'How long to wear it'), p.schedule + ' ' + p.remove]);
+    if (!p.none) items.push([L('Insieme agli esercizi', 'Together with exercise'), p.combine]);
+    items.push([L('Ricontrolla', 'Recheck'), p.retest]);
+    return { title: L('Come usare Equistasi in base a questo risultato', 'How to use Equistasi based on this result'), items, note: p.note };
+  }
+
+  window.EqGaitRisk = { assess, html, pdfData, plan, useHtml, usePdf, REFS };
 })();
