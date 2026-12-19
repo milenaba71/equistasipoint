@@ -394,6 +394,7 @@ window.I18N_EN = Object.assign(window.I18N_EN || {}, {
   "Area professionisti": "Professional area",
   "Casi clinici": "Clinical cases",
   "Protocolli neurologici": "Neurological protocols",
+  "Strumenti di misura": "Measurement tools",
   "Sezione riservata ai professionisti.": "Section reserved for professionals.",
   "Leggi il protocollo ›": "Read the protocol ›",
 });
