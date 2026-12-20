@@ -682,8 +682,12 @@
   window.EqProVideos = { list: proVideos, card: (id) => { const v = proVideos().find((x) => x.id === id); return v ? vcard(v) : ''; } };
   function renderVideos() {
     setBack(true);
-    app.innerHTML = T('<div class="detail-head"><div class="eyebrow">Impara a usare Equistasi</div><h1>Video <span class="hl">tutorial</span></h1>') +
-      T('<p class="muted small" style="margin:4px 0 14px">Guarda come applicare il dispositivo e dove posizionarlo sui singoli muscoli.</p></div>') +
+    const prof = isProUser();
+    app.innerHTML = (prof
+      ? '<div class="detail-head"><div class="eyebrow">' + T('Area professionisti') + '</div><h1>' + T('Corsi e video') + '</h1>' +
+        '<p class="muted small" style="margin:4px 0 14px">' + T('I corsi Equistasi Academy inclusi nel tuo noleggio e i video dei protocolli.') + '</p></div>' + coursesCard()
+      : T('<div class="detail-head"><div class="eyebrow">Impara a usare Equistasi</div><h1>Video <span class="hl">tutorial</span></h1>') +
+        T('<p class="muted small" style="margin:4px 0 14px">Guarda come applicare il dispositivo e dove posizionarlo sui singoli muscoli.</p></div>')) +
       T('<div id="vlist"><p class="muted small">Caricamento dei video…</p></div>') + '<div class="card" id="ptlist" hidden></div>';
     loadPointPhotos().then((l) => { const box = document.getElementById('ptlist'); if (!box) return; const h = pointPhotosHtml(l); box._list = l; box.innerHTML = h; box.hidden = !h; });
     loadVideos().then((list) => {
@@ -699,9 +703,10 @@
         groups.get(k).items.push(v);
       });
       let h = '';
-      h += tutCard;
       const pv = proVideos();
-      if (pv.length) h += '<a class="card vpromo vpromo-noico" href="#/pro/video"><span><b>' + T('Video per professionisti') + '</b><br><span class="small muted">' + T('Protocolli e casi clinici, riservati al noleggio professionale') + ' · ' + pv.length + ' video</span></span><span class="chev" aria-hidden="true">›</span></a>';
+      if (pv.length) h += '<h3 class="vsec">' + T('Video tutorial per il paziente') + '</h3>';
+      h += tutCard;
+      if (pv.length && !isProUser()) h += '<a class="card vpromo vpromo-noico" href="#/pro/video"><span><b>' + T('Video per professionisti') + '</b><br><span class="small muted">' + T('Protocolli e casi clinici, riservati al noleggio professionale') + ' · ' + pv.length + ' video</span></span><span class="chev" aria-hidden="true">›</span></a>';
       if (general.length) h += T('<div class="card"><h3>Guide all’applicazione</h3><div class="vgrid">') + general.map((v) => vcard(v)).join('') + '</div></div>';
       if (groups.size) {
         const keys = [...groups.keys()].sort((a, b) => (groups.get(b).m ? 1 : 0) - (groups.get(a).m ? 1 : 0) || a.localeCompare(b));
@@ -857,6 +862,18 @@
   /* ───────── Equistasi Academy: inclusa nel Noleggio Prof ─────────
      Sul sito l'Academy legge seriale e telefono dalla memoria del browser; nelle app per iPhone/Android si apre nel
      browser interno e li riceve nell'indirizzo (#prof=…), poi li toglie. Il server verifica dispositivo e telefono. */
+  // «Corsi e video» (scheda Video dei professionisti): i corsi dell'Academy, il corso sugli strumenti di misura e i video dei protocolli
+  function coursesCard() {
+    const row = (attrs, ico, title, sub) => '<a class="card vpromo" ' + attrs + '><span class="vpromo-ico" aria-hidden="true" style="font-size:22px">' + ico + '</span><span><b>' + title +
+      '</b><br><span class="small muted">' + sub + '</span></span><span class="chev" aria-hidden="true">›</span></a>';
+    const pv = proVideos(), mis = pv.find((v) => v.id === 'pro-misura');
+    return '<h3 class="vsec">' + T('Corsi') + '</h3>' +
+      row('href="academy/" data-academy', '🎓', T('Corso Easy Start'), T('15 moduli: dal dispositivo all’autonomia professionale, con attestato')) +
+      row('href="academy/neuro/" data-academy="neuro"', '🧠', T('Corso Neuroriabilitazione'), T('11 moduli: protocollo MRS, spasticità, Parkinson, sclerosi multipla, ictus, con attestato')) +
+      (mis ? row('href="#/video/pro-misura"', '📏', T('Strumenti di misura'), T('Dove mettere il telefono e dove trovare i risultati · video')) : '') +
+      '<h3 class="vsec">' + T('Video dei protocolli') + '</h3>' +
+      row('href="#/pro/video"', '🎬', T('Protocolli e casi clinici'), T('MSD, MTP, FPF, MRS e casi clinici') + ' · ' + pv.length + ' video');
+  }
   function academyCard() {
     if (!(window.EqPro && window.EqPro.isPro())) return '';
     return '<a class="card vpromo" href="academy/" data-academy><span class="vpromo-ico" aria-hidden="true" style="font-size:22px">🎓</span><span><b>' +
@@ -870,7 +887,7 @@
     if (!(C && C.isNativePlatform && C.isNativePlatform())) return; // sul sito basta il link
     ev.preventDefault();
     const serial = String(store.get('tp-serial', '')).replace(/[^\w-]/g, '');
-    const url = 'https://app.equistasi.com/academy/' + (serial ? '#prof=' + serial + '~' + phoneId() : '');
+    const url = 'https://app.equistasi.com/academy/' + (a.dataset.academy === 'neuro' ? 'neuro/' : '') + (serial ? '#prof=' + serial + '~' + phoneId() : '');
     const B = C.Plugins && C.Plugins.Browser;
     if (B) B.open({ url, toolbarColor: '#29235C' }).catch(() => { location.href = url; }); else location.href = url;
   });
@@ -1000,6 +1017,7 @@
     }
     const h = location.hash.replace(/^#\/?/, '');
     const [page, arg, arg2, arg3] = h.split('/');
+    { const tv = document.querySelector('#tabbar [data-tab="video"] span:last-child'); if (tv) tv.textContent = isProUser() ? T('Corsi') : T('Video'); }
     // protocolli e materiali: nota di proprietà in fondo alla pagina (sotto i video la mette js/video-mark.js)
     app.classList.toggle('copy', page === 'protocollo' || page === 'pdf' || (page === 'pro' && ['protocolli', 'video', 'razionale', 'percorsi', 'msd', 'mtp', 'entesi'].includes(arg)));
     app.dataset.copy = T('© Equistasi S.r.l. Video, protocolli e materiali sono di proprietà di Equistasi e non possono essere riprodotti o copiati senza autorizzazione.');

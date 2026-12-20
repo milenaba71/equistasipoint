@@ -1419,3 +1419,6 @@ body.popup-open { overflow: hidden; }
 
 /* Nota di proprietà in fondo alle pagine dei protocolli e dei materiali */
 #app.copy::after { content: attr(data-copy); display: block; margin: 18px 4px 0; font-size: .78rem; line-height: 1.4; color: var(--muted); text-align: center; }
+
+/* Titoli delle sezioni nella scheda «Corsi e video» */
+.vsec { margin: 18px 4px 8px; font-size: 1rem; }
