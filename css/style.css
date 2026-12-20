@@ -1231,7 +1231,7 @@ button.vpromo { width: 100%; text-align: left; font: inherit; color: inherit; bo
 /* ───────── Pop-up all'apertura e calendario dell'Avvento (js/popup.js) ───────── */
 .pop-ov { position: fixed; inset: 0; z-index: 150; background: rgba(10, 12, 30, .62); display: grid; place-items: center; padding: 16px; overflow: auto; animation: popIn .25s ease; }
 @keyframes popIn { from { opacity: 0; } to { opacity: 1; } }
-.pop-card { position: relative; width: min(440px, 100%); max-height: calc(100vh - 32px); overflow: auto; background: #fff; color: var(--txt); border-radius: 22px; box-shadow: 0 20px 60px rgba(0, 0, 0, .35); }
+.pop-card { position: relative; width: min(440px, 100%); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow: auto; background: #fff; color: var(--txt); border-radius: 22px; box-shadow: 0 20px 60px rgba(0, 0, 0, .35); }
 .pop-inner { padding: 20px 18px 20px; }
 .pop-x { position: absolute; top: 10px; right: 10px; z-index: 2; width: 36px; height: 36px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .92); box-shadow: 0 2px 8px rgba(0, 0, 0, .15); font-size: 16px; cursor: pointer; }
 .pop-img { display: block; width: calc(100% + 36px); margin: -20px -18px 14px; max-height: 280px; object-fit: cover; }
@@ -1422,3 +1422,11 @@ body.popup-open { overflow: hidden; }
 
 /* Titoli delle sezioni nella scheda «Corsi e video» */
 .vsec { margin: 18px 4px 8px; font-size: 1rem; }
+
+/* Calendario dell'Avvento: condizioni generali richiuse sotto le caselle, caselle più basse sui telefoni */
+.adv-cond { margin-top: 12px; font-size: .78rem; color: rgba(255, 255, 255, .85); }
+.adv-cond summary { cursor: pointer; text-align: center; text-decoration: underline; padding: 6px; }
+.adv-cond p { white-space: pre-line; margin: 6px 0 0; line-height: 1.4; }
+.pop-ov.advent .adv-head > span { font-size: 26px; }
+.pop-ov.advent .adv-grid { grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.pop-ov.advent .adv-door { font-size: 1rem; }
