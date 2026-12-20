@@ -377,6 +377,7 @@ window.I18N_EN = Object.assign(window.I18N_EN || {}, {
   "Copiato ✓": "Copied ✓",
   "Casella {n}": "Door {n}",
   "Tocca la casella di oggi per scoprire la sorpresa.": "Tap today's door to discover your surprise.",
+  "Condizioni generali": "General conditions",
   "Giorno {n}": "Day {n}",
   "Torna al calendario": "Back to the calendar",
   "Cervicale": "Neck",

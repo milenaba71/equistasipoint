@@ -93,8 +93,11 @@
       cells += '<button type="button" class="adv-door' + (n === 25 ? ' xmas' : '') + (isToday ? ' today' : '') + (open && has ? '' : ' locked') + (opened.includes(n) ? ' seen' : '') + '"' +
         (open && has ? ' data-adv-door="' + n + '"' : ' disabled') + ' aria-label="' + T('Casella {n}', { n }) + '"><span>' + (n === 25 ? '🎁 25' : n) + '</span>' + (open ? '' : '<i aria-hidden="true">🔒</i>') + '</button>';
     }
-    return '<div class="adv-head"><span aria-hidden="true">🎄</span><h2 class="pop-title">' + esc(p.title) + '</h2>' + (p.body ? '<p class="pop-body">' + esc(p.body) + '</p>' : '') +
-      '<p class="small muted">' + T('Tocca la casella di oggi per scoprire la sorpresa.') + '</p></div><div class="adv-grid">' + cells + '</div>';
+    // un testo lungo (es. le condizioni generali) non deve spingere le caselle fuori dallo schermo: va sotto, richiuso
+    const body = String(p.body || '').trim(); const long = body.length > 140;
+    return '<div class="adv-head"><span aria-hidden="true">🎄</span><h2 class="pop-title">' + esc(p.title) + '</h2>' + (body && !long ? '<p class="pop-body">' + esc(body) + '</p>' : '') +
+      '<p class="small muted">' + T('Tocca la casella di oggi per scoprire la sorpresa.') + '</p></div><div class="adv-grid">' + cells + '</div>' +
+      (long ? '<details class="adv-cond"><summary>' + T('Condizioni generali') + '</summary><p>' + esc(body.replace(/^\s*CONDIZIONI GENERALI\s*:?\s*/i, '')) + '</p></details>' : '');
   }
 
   function show(p) {
