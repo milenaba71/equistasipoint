@@ -12,7 +12,7 @@ on:
       build:
         description: "Numero di build da collegare (es. 33)"
         required: true
-        default: "54"
+        default: "80"
       notes:
         description: "Note per i revisori Apple ({CODICE} viene sostituito dal secret REVIEW_CODE)"
         required: true
@@ -44,8 +44,8 @@ jobs:
           CONTACT_LAST: Baroni
           CONTACT_PHONE: "+39 3355849343"
           CONTACT_EMAIL: info@equistasi.com
-          WHATS_NEW_IT: "• Per i professionisti: l’analisi del cammino ora analizza anche la corsa, di fronte e di lato\n• Nuovo riquadro «Rischio di infortunio nello sport»: fattori indicati dagli studi scientifici, cosa fare, trigger point da controllare e bibliografia, anche nel report PDF\n• Nuova lettura con l’IA dell’analisi del movimento e del report\n• Piccoli miglioramenti e correzioni"
-          WHATS_NEW_EN: "• For professionals: gait analysis now also analyses running, from the front and the side\n• New «Sports injury risk» panel: factors identified by scientific studies, what to do, trigger points to check and references, also in the PDF report\n• New AI reading of the movement analysis and of the report\n• Minor improvements and fixes"
+          WHATS_NEW_IT: "• Per i professionisti: nuova sezione «Corsi» con i corsi Equistasi Academy e i video dei protocolli\n• Nuovi video: protocolli MSD e MTP con introduzione, trigger point, strumenti di misura\n• Analisi del cammino: nuova lettura per la prevenzione e report in PDF che si apre dentro l’app\n• Piccoli miglioramenti e correzioni"
+          WHATS_NEW_EN: "• For professionals: new «Courses» section with the Equistasi Academy courses and the protocol videos\n• New videos: MSD and MTP protocols with introduction, trigger points, measurement tools\n• Gait analysis: new prevention reading and PDF report that opens inside the app\n• Minor improvements and fixes"
         run: |
           P=mobile/ios/App/App.xcodeproj/project.pbxproj
           BUNDLE=$(grep 'PRODUCT_BUNDLE_IDENTIFIER' $P | grep -v watchkitapp | head -1 | sed 's/.*= *//; s/;//')
