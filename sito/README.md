@@ -83,6 +83,8 @@ Pannello ufficio: `https://app.equistasi.com/admin/` (stesso accesso delle novit
 - **Negozi e farmacie** (scheda 🏪): aggiungi, modifica, nascondi, metti in evidenza; importa ed esporta CSV (anche da Excel);
   «Trova dall'indirizzo» / «Trova le coordinate mancanti» mettono il punto sulla mappa (OpenStreetMap Nominatim, una ricerca al secondo).
   Tabella `stores`, migrazione `supabase/migrations/20261213120000_sito_negozi.sql` (già applicata al database).
+- **Testi dei prodotti** (✏️ Testi e immagini → «Prodotti: foto e descrizioni»): descrizione, punti elenco ed etichetta, salvati in `site_content`
+  con chiave `catalogo:<prodotto>:~short|~bullets|~badge`. Nome, varianti e prezzi restano in `js/catalogo.js` (legati a Stripe).
 - **L’azienda** (scheda 🏭): sezioni di tipo apertura, testo con foto, galleria (es. produzione) e numeri; si caricano più foto per
   sezione (ridotte a 2000 px, bucket `sito`), con descrizione e didascalia. «Parti dal testo predefinito» copia il testo iniziale.
   Il build scrive nell'HTML i contenuti salvati (per Google); il browser li aggiorna comunque subito.

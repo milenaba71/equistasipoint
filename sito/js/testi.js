@@ -64,9 +64,15 @@
   scan(document.querySelector('footer'), 'comune');
 
   // Foto dei prodotti: catalogo:<prodotto> oppure catalogo:<prodotto>:<variante>
+  // Testi dei prodotti: catalogo:<prodotto>:~short | ~bullets (uno per riga) | ~badge. Nome, varianti e prezzi restano nel catalogo (Stripe).
   function prodotti(rows) {
     const P = window.PRODUCTS || []; let n = 0;
     (rows || []).forEach((r) => {
+      const t = /^catalogo:([\w-]+):~(short|bullets|badge)$/.exec(r.key);
+      if (t) {
+        const q = P.find((x) => x.id === t[1]), v = String(r.value || '').trim(); if (!q || r.kind !== 'text' || !v) return;
+        q[t[2]] = t[2] === 'bullets' ? v.split('\n').map((x) => x.trim()).filter(Boolean) : v; n++; return;
+      }
       const m = /^catalogo:([\w-]+)(?::([\w-]+))?$/.exec(r.key); if (!m || r.kind !== 'img' || !/^https:\/\//.test(r.value)) return;
       const p = P.find((x) => x.id === m[1]); if (!p) return;
       if (m[2]) { const v = (p.variants || []).find((x) => x.key === m[2]); if (v) { v.img = r.value; n++; } } else { p.img = r.value; n++; }
