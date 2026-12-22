@@ -173,7 +173,7 @@ def product_ld(p):
     return {'@type': 'Product', 'name': p['name'], 'description': p['short'], 'image': absimg(p['img']),
             'brand': {'@type': 'Brand', 'name': 'Equistasi'}, 'sku': p['id'],
             'offers': offers[0] if len(offers) == 1 else {'@type': 'AggregateOffer', 'priceCurrency': 'EUR',
-                     'lowPrice': min(o['price'] for o in offers), 'highPrice': max(o['price'] for o in offers),
+                     'lowPrice': min((o['price'] for o in offers), key=float), 'highPrice': max((o['price'] for o in offers), key=float),
                      'offerCount': len(offers), 'offers': offers}}
 
 

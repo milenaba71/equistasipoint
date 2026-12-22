@@ -241,7 +241,7 @@
         <label for="tx-page" class="sr-only">Pagina</label>
         <select id="tx-page">
           <option value="index">🏠 Home</option><option value="prodotti">🛍️ Prodotti</option><option value="professionisti">🩺 Area professionisti</option>
-          <option value="negozi">🏪 Dove acquistare</option><option value="novita">📰 Novità</option><option value="carrello">🛒 Carrello</option><option value="catalogo">🖼️ Foto dei prodotti</option>
+          <option value="negozi">🏪 Dove acquistare</option><option value="novita">📰 Novità</option><option value="carrello">🛒 Carrello</option><option value="catalogo">🛍️ Prodotti: foto e descrizioni</option>
         </select>
         <div class="seg" id="tx-vw" role="group" aria-label="Vista"><button type="button" data-vw="" class="on">🖥️ Computer</button><button type="button" data-vw="mob">📱 Telefono</button></div>
         <span class="sp"></span>
@@ -2368,7 +2368,7 @@
         '<li>I testi già modificati hanno lo sfondo giallo chiaro.</li>' +
         '<li>Il <b>menu</b> e il <b>piè di pagina</b> sono uguali in tutte le pagine: cambiarli qui li cambia ovunque.</li>' +
         '<li>Premi <b>Salva modifiche</b>: il sito si aggiorna subito.</li></ul>' +
-        '<p class="small muted">Non si modificano qui: schede, prezzi e varianti dei prodotti (sono legati ai pagamenti Stripe: chiedi a chi cura il sito), <a href="#novita">Novità</a>, <a href="#negozi">Negozi</a> e la pagina <a href="#azienda">L’azienda</a>, che hanno la loro sezione.</p>' +
+        '<p class="small muted">Non si modificano qui: nomi, prezzi e varianti dei prodotti (sono legati ai pagamenti Stripe: chiedi a chi cura il sito). Foto e descrizioni dei prodotti: scegli «Prodotti: foto e descrizioni» nell’elenco delle pagine. Hanno la loro sezione anche <a href="#novita">Novità</a>, <a href="#negozi">Negozi</a> e la pagina <a href="#azienda">L’azienda</a>.</p>' +
         (mine ? '<p class="small">In questa pagina ' + (mine === 1 ? 'c’è 1 elemento modificato' : 'ci sono ' + mine + ' elementi modificati') + '.</p>' : '');
       return;
     }
@@ -2447,17 +2447,43 @@
   }
 
   // ── Foto dei prodotti: una foto per prodotto e, se serve, una per ogni variante (chiavi catalogo:<id>[:<variante>])
-  var CAT = null, catTarget = null;
+  var CAT = null, catTarget = null, drafts = {}, catBy = {};
+  var CAMPI = [['short', 'Descrizione', 3], ['bullets', 'Punti elenco (uno per riga)', 5], ['badge', 'Etichetta', 1]];
+  var catOrig = function (p, c) { return c === 'bullets' ? (p.bullets || []).join('\n') : p[c] || ''; };
+  var catClean = function (c, v) { return c === 'bullets' ? v.split('\n').map(norm).filter(Boolean).join('\n') : norm(v); };
+  function catTesti(p) {
+    return CAMPI.filter(function (c) { return c[0] !== 'badge' || p.badge; }).map(function (c) {
+      var k = 'catalogo:' + p.id + ':~' + c[0], v = k in drafts ? drafts[k] : catBy[k] ? catBy[k].value : catOrig(p, c[0]);
+      return '<label class="small" for="' + esc(k) + '">' + c[1] + (catBy[k] ? ' <span class="muted">· modificato</span>' : '') + '</label><textarea id="' + esc(k) + '" data-ct="' + esc(k) + '" rows="' + c[2] + '">' + esc(v) + '</textarea>';
+    }).join('') + '<button type="button" class="primary" data-cs="' + esc(p.id) + '"' + (Object.keys(drafts).some(function (k) { return k.indexOf('catalogo:' + p.id + ':~') === 0; }) ? '' : ' disabled') + '>Salva testi</button>';
+  }
+  async function catSave(id) {
+    var p = CAT.find(function (x) { return x.id === id; }), pre = 'catalogo:' + id + ':~', up = [], del = [];
+    var who = null; try { who = JSON.parse(sessionStorage.getItem('eq-admin')).email; } catch (x) {}
+    var keys = Object.keys(drafts).filter(function (k) { return k.indexOf(pre) === 0; });
+    keys.forEach(function (k) {
+      var c = k.slice(pre.length), v = catClean(c, drafts[k]), o = catOrig(p, c);
+      if (!v || v === o) { if (catBy[k]) del.push(k); }
+      else up.push({ key: k, page: 'catalogo', kind: 'text', value: v, alt: null, originale: o.slice(0, 300), updated_at: new Date().toISOString(), updated_by: who });
+    });
+    msg('Salvataggio…');
+    try {
+      if (up.length) await A().api('/rest/v1/site_content?on_conflict=key', { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(up) });
+      for (var i = 0; i < del.length; i++) await A().api('/rest/v1/site_content?key=eq.' + encodeURIComponent(del[i]), { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+      keys.forEach(function (k) { delete drafts[k]; });
+      await catalogo(); msg('✓ Testi di «' + p.name + '» salvati: sono già online.', 'okmsg');
+    } catch (err) { msg('Non salvato: ' + err.message, 'err'); }
+  }
   async function catalogo() {
     if (!CAT) {
       var src = await (await fetch('../sito/js/catalogo.js?' + Date.now(), { cache: 'no-store' })).text();
       var fake = {}; new Function('window', src)(fake); CAT = fake.PRODUCTS || [];
     }
     var rows = await A().api('/rest/v1/site_content?select=key,value,updated_at,updated_by&page=eq.catalogo');
-    var by = {}; (rows || []).forEach(function (r) { by[r.key] = r; });
+    var by = {}; (rows || []).forEach(function (r) { by[r.key] = r; }); catBy = by;
     var G = { dispositivi: 'Dispositivi', accessori: 'Accessori', servizi: 'Servizi', pro: 'Professionisti' };
     var abs = function (u) { return /^https?:/.test(u) ? u : '../sito/' + u; };
-    $('tx-cat').innerHTML = '<p class="muted" style="margin-top:0">La foto cambia ovunque compare il prodotto: schede, carrello, test «Trova il tuo Equistasi». Meglio foto orizzontali 4:3; le ridimensioniamo noi. Le foto cambiate hanno il bordo arancione.</p><div class="pc-grid">' +
+    $('tx-cat').innerHTML = '<p class="muted" style="margin-top:0">La foto cambia ovunque compare il prodotto: schede, carrello, test «Trova il tuo Equistasi». Meglio foto orizzontali 4:3; le ridimensioniamo noi. Le foto cambiate hanno il bordo arancione. Per i testi scrivi nei riquadri e premi «Salva testi»; svuota un riquadro e salva per tornare al testo originale. Nome, varianti e prezzi non si cambiano qui perché sono legati ai pagamenti.</p><div class="pc-grid">' +
       CAT.map(function (p) {
         var k = 'catalogo:' + p.id, o = by[k];
         var vv = (p.variants || []).length > 1 ? p.variants.map(function (v) {
@@ -2468,10 +2494,15 @@
         return '<div class="pc' + (o ? ' mod' : '') + '"><img src="' + esc(abs(o ? o.value : p.img)) + '" alt="" loading="lazy" />' +
           '<div><span class="muted small">' + esc(G[p.group] || p.group) + '</span><br><b>' + esc(p.name) + '</b></div>' +
           '<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="primary" data-cf="' + esc(k) + '">Cambia foto</button>' + (o ? '<button type="button" data-cr="' + esc(k) + '">↺ Originale</button>' : '') + '</div>' +
-          (o ? '<span class="small muted">Cambiata il ' + new Date(o.updated_at).toLocaleDateString('it-IT') + (o.updated_by ? ' da ' + esc(o.updated_by) : '') + '</span>' : '') + vv + '</div>';
+          (o ? '<span class="small muted">Cambiata il ' + new Date(o.updated_at).toLocaleDateString('it-IT') + (o.updated_by ? ' da ' + esc(o.updated_by) : '') + '</span>' : '') + catTesti(p) + vv + '</div>';
       }).join('') + '</div>';
   }
+  $('tx-cat').addEventListener('input', function (e) {
+    var k = e.target.dataset.ct; if (!k) return;
+    drafts[k] = e.target.value; e.target.closest('.pc').querySelector('[data-cs]').disabled = false;
+  });
   $('tx-cat').addEventListener('click', async function (e) {
+    var s = e.target.closest('[data-cs]'); if (s) { s.disabled = true; await catSave(s.dataset.cs); s.disabled = false; return; }
     var f = e.target.closest('[data-cf]'), r = e.target.closest('[data-cr]');
     if (f) { catTarget = f.dataset.cf; $('tx-file').click(); }
     if (r && confirm('Tornare alla foto originale?')) {
@@ -2495,7 +2526,8 @@
   }
 
   async function open(p) {
-    if (Object.keys(pending).length && !confirm('Ci sono modifiche non salvate in questa pagina. Lasciarle perdere?')) { $('tx-page').value = page; return; }
+    if ((Object.keys(pending).length || Object.keys(drafts).length) && !confirm('Ci sono modifiche non salvate in questa pagina. Lasciarle perdere?')) { $('tx-page').value = page; return; }
+    drafts = {};
     var cat = p === 'catalogo'; catTarget = null;
     $('tx-cat').hidden = !cat; $('tx-ed').hidden = cat; $('tx-vw').hidden = cat; $('tx-save').hidden = cat; $('tx-undo').hidden = cat; $('tx-n').hidden = cat;
     if (cat) { page = p; pending = {}; msg(''); $('tx-cat').innerHTML = '<p class="muted">Caricamento…</p>'; try { await catalogo(); } catch (err) { msg('Errore: ' + err.message, 'err'); } return; }
@@ -2569,7 +2601,7 @@
     f.style.width = (fr.clientWidth < 1280 ? 1280 : fr.clientWidth) + 'px'; f.style.height = Math.round(fr.clientHeight / k) + 'px'; f.style.transform = 'scale(' + k + ')';
   }
   if (window.ResizeObserver) new ResizeObserver(fit).observe($('tx-fr')); else window.addEventListener('resize', fit);
-  window.addEventListener('beforeunload', function (e) { if (Object.keys(pending).length) { e.preventDefault(); e.returnValue = ''; } });
+  window.addEventListener('beforeunload', function (e) { if (Object.keys(pending).length || Object.keys(drafts).length) { e.preventDefault(); e.returnValue = ''; } });
   window.EqTestiAdmin = { load: function () { if (!started) { started = true; open(page); } } };
 })();
 </script>
