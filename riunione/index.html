@@ -58,7 +58,7 @@
     var nome = $('nome').value.trim().slice(0, 60); if (!nome || !$('ok').checked) return;
     try { localStorage.setItem('eq-riunione-nome', nome); } catch (e2) { }
     var box = document.createElement('div'); $('main').innerHTML = ''; $('main').appendChild(box);
-    EqRiunione.start({ el: box, sb: sb, codice: codice, nome: nome, host: false });
+    EqRiunione.start({ el: box, sb: sb, iceUrl: SB + '/functions/v1/riunione-turn', apikey: KEY, codice: codice, nome: nome, host: false });
   };
 })();
 </script>

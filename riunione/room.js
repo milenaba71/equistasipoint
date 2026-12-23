@@ -4,7 +4,7 @@
    registrazione dal proprio computer in parti da 3 minuti caricate nel bucket privato «riunioni».
    Uso: EqRiunione.start({ el, sb, codice, nome, host, meetingId, uploadPart, onFine }) */
 (function () {
-  var ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
+  var ICE_BASE = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }];
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var CSS = '.rr{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px}@media(max-width:900px){.rr{grid-template-columns:1fr}}' +
     '.rr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;background:#0f1230;border-radius:14px;padding:8px;min-height:300px}' +
@@ -20,7 +20,7 @@
   function start(o) {
     if (!document.getElementById('rr-css')) { var st = document.createElement('style'); st.id = 'rr-css'; st.textContent = CSS; document.head.appendChild(st); }
     var me = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
-    var peers = {}, attesa = {}, local = null, cam = null, screen = null, micOn = true, camOn = true, chiuso = false;
+    var turnOk = false, ICE = ICE_BASE, peers = {}, attesa = {}, local = null, cam = null, screen = null, micOn = true, camOn = true, chiuso = false;
     var el = o.el;
     el.innerHTML = '<div class="rr-note">🔴 Questa riunione viene <b>trascritta</b> per creare il verbale' + (o.host ? ' e la puoi <b>registrare</b> con il tasto ⏺' : '') + '. Tutti i partecipanti lo vedono.</div>' +
       '<div class="rr"><div><div class="rr-grid" id="rr-grid"></div>' +
@@ -62,7 +62,7 @@
     function videoTrack() { return screen ? screen.getVideoTracks()[0] : (cam && cam.getVideoTracks()[0]) || null; }
     function nuovaPc(id, nome, iniziatore) {
       if (peers[id]) return peers[id];
-      var pc = new RTCPeerConnection({ iceServers: ICE });
+      var pc = new RTCPeerConnection({ iceServers: ICE, iceTransportPolicy: 'all' });
       var p = peers[id] = { pc: pc, nome: nome, stream: new MediaStream() };
       pc.onicecandidate = function (e) { if (e.candidate) invia(id, { c: e.candidate }); };
       pc.ontrack = function (e) {
@@ -70,7 +70,15 @@
         var v = tile(id, p.nome).querySelector('video'); if (v.srcObject !== p.stream) v.srcObject = p.stream;
         if (e.track.kind === 'audio') mixa(new MediaStream([e.track]));
       };
-      pc.onconnectionstatechange = function () { if (pc.connectionState === 'failed') msg('⚠️ Connessione con ' + p.nome + ' non riuscita (rete aziendale o firewall).'); };
+      pc.onconnectionstatechange = function () {
+        if (pc.connectionState === 'failed') {
+          msg('⚠️ Connessione con ' + p.nome + ' non riuscita: riprovo…');
+          // ritenta da capo (chi ha iniziato rifà l'offerta, con un nuovo giro di candidati)
+          if (iniziatore && !p.ritentato) { p.ritentato = true; pc.restartIce && pc.restartIce(); pc.createOffer({ iceRestart: true }).then(function (d) { return pc.setLocalDescription(d); }).then(function () { invia(id, { sdp: pc.localDescription, nome: o.nome }); }); }
+          else if (p.ritentato || !iniziatore) msg('⚠️ Connessione con ' + p.nome + ' non riuscita (rete o firewall).' + (turnOk ? '' : ' Manca il server ponte (TURN): avvisa l’ufficio.'));
+        }
+        if (pc.connectionState === 'connected') msg('');
+      };
       if (iniziatore) {
         var a = pc.addTransceiver('audio', { direction: 'sendrecv' }), v = pc.addTransceiver('video', { direction: 'sendrecv' });
         a.sender.replaceTrack(local && local.getAudioTracks()[0] || null); v.sender.replaceTrack(videoTrack());
@@ -81,7 +89,11 @@
     async function segnale(m) {
       if (m.to !== me) return;
       var d = m.data, p = peers[m.from];
-      if (d.sdp && d.sdp.type === 'offer') {
+      if (d.sdp && d.sdp.type === 'offer' && p && p.pc && p.pc.remoteDescription) {
+        await p.pc.setRemoteDescription(d.sdp);
+        await p.pc.setLocalDescription(await p.pc.createAnswer());
+        invia(m.from, { sdp: p.pc.localDescription, nome: o.nome });
+      } else if (d.sdp && d.sdp.type === 'offer') {
         p = nuovaPc(m.from, d.nome || (p && p.nome) || 'Ospite', false);
         p.coda = (attesa[m.from] || []).concat(p.coda || []); delete attesa[m.from];
         await p.pc.setRemoteDescription(d.sdp);
@@ -124,6 +136,10 @@
       cam = local;
       var t = tile(me, o.nome + ' (tu)'); var v = t.querySelector('video'); v.muted = true; v.srcObject = local;
       aggiornaTasti();
+      try {
+        var ri = await fetch(o.iceUrl, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: o.apikey || '' }, body: JSON.stringify({ codice: o.codice }) });
+        var dj = await ri.json(); if (dj.iceServers && dj.iceServers.length) { ICE = dj.iceServers; turnOk = !!dj.turn; }
+      } catch (e) { }
       ch.subscribe(function (s) {
         if (s === 'SUBSCRIBED') { ch.track({ nome: o.nome }); salva('evento', o.nome + ' è entrato nella riunione'); }
         else if (s === 'CHANNEL_ERROR' || s === 'TIMED_OUT') msg('⚠️ Collegamento alla riunione non riuscito: ricarica la pagina.');

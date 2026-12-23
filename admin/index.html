@@ -3081,7 +3081,7 @@
     $('rn-room').innerHTML = '<h3 style="margin:0 0 10px">🎥 ' + esc(m.titolo) + '</h3><div id="rn-box"></div>';
     var registrate = [];
     EqRiunione.start({
-      el: $('rn-box'), sb: client(), codice: m.codice, nome: nome, host: true, meetingId: m.id,
+      el: $('rn-box'), sb: client(), iceUrl: A().SB + '/functions/v1/riunione-turn', apikey: A().KEY, codice: m.codice, nome: nome, host: true, meetingId: m.id,
       uploadPart: async function (blob, file) {
         var path = m.id + '/' + file;
         var up = await client().storage.from('riunioni').upload(path, blob, { contentType: blob.type, upsert: true });
