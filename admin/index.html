@@ -2976,6 +2976,7 @@
   }
   // ── in ascolto da quando si entra nel pannello: chat nuova, chiamate in arrivo, riunioni aggiornate ──
   var inAscolto = false, corrente = null;
+  var canaleChiamate = null;
   function ascolta() {
     if (inAscolto) return; inAscolto = true;
     client().channel('ufficio-live').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages' }, function (e) {
@@ -2994,9 +2995,17 @@
       if (!inRiunione && !$('tab-rn').hidden) aperte();
       if (window.EqVerbaliAdmin.visibile()) window.EqVerbaliAdmin.load();
     }).subscribe();
-    // chiamate partite negli ultimi 2 minuti (es. pannello aperto adesso)
-    client().from('meetings').select('*').eq('stato', 'aperta').contains('invitati', [A().email().toLowerCase()]).gte('creato_il', new Date(Date.now() - 120000).toISOString())
-      .then(function (r) { (r.data || []).forEach(squilla); });
+    // avviso diretto da chi chiama (non dipende dagli aggiornamenti del database)
+    canaleChiamate = client().channel('ufficio-chiamate', { config: { broadcast: { self: false } } })
+      .on('broadcast', { event: 'chiamata' }, function (e) { if (e.payload && e.payload.m) squilla(e.payload.m); }).subscribe();
+    // controllo di riserva ogni 10 secondi: chiamate partite negli ultimi 2 minuti (anche col pannello appena aperto)
+    var me = A().email().toLowerCase();
+    var controlla = function () {
+      if (inRiunione || squillo || !A().email()) return;
+      client().from('meetings').select('*').eq('stato', 'aperta').contains('invitati', [me]).gte('creato_il', new Date(Date.now() - 120000).toISOString())
+        .then(function (r) { (r.data || []).forEach(squilla); });
+    };
+    controlla(); setInterval(controlla, 10000);
     utenti();
   }
   // ── utenti da chiamare ──
@@ -3036,7 +3045,7 @@
     var me = A().email().toLowerCase();
     if (!m || m.stato !== 'aperta' || (m.invitati || []).indexOf(me) < 0 || m.creato_da === me || (m.rifiutati || []).indexOf(me) >= 0) return;
     if (inRiunione || squillo) return;
-    if (Date.now() - new Date(m.creato_il).getTime() > 120000) return;
+    if (Date.now() - new Date(m.creato_il).getTime() > 180000) return;
     squillo = m; var chi = nomeDi(m.creato_da);
     var box = document.createElement('div'); box.id = 'rn-ring';
     box.style.cssText = 'position:fixed;inset:0;z-index:9998;background:rgba(15,18,48,.6);display:flex;align-items:center;justify-content:center;padding:16px';
@@ -3085,6 +3094,7 @@
     $('rn-msg').textContent = ''; $('rn-tit').value = '';
     $('rn-inv').querySelectorAll('input:checked').forEach(function (c) { c.checked = false; });
     entra(r.data);
+    if (invitati.length && canaleChiamate) canaleChiamate.send({ type: 'broadcast', event: 'chiamata', payload: { m: r.data } });
     if (invitati.length) avviso('📞 Sto chiamando ' + invitati.map(nomeDi).join(', ') + '…');
   };
   function entra(m) {
