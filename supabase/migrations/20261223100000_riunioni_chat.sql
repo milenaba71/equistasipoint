@@ -7,3 +7,5 @@
 -- Realtime: chat_messages e meetings nella pubblicazione supabase_realtime.
 -- Migrazione «riunioni_invitati»: meetings.invitati e meetings.rifiutati (text[]), funzioni riunione_utenti()
 -- (elenco utenti ufficio da chiamare) e riunione_rifiuta(id) (l'invitato rifiuta la chiamata).
+-- Migrazione «riunioni_turn_vault»: riunione_turn_set (solo super admin, salva nel Vault le chiavi Cloudflare TURN),
+-- riunione_turn_stato (sì/no, utenti ufficio), riunione_turn_keys_get (solo service_role, per la funzione riunione-turn).
