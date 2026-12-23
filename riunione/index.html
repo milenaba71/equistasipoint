@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Riunione Equistasi</title>
+  <style>
+    :root { --navy: #23266f; --bg: #f3f5fa; --card: #fff; --txt: #161a33; --muted: #5d6480; --border: #e1e5ef; --red: #c8372d; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--txt); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    header { background: var(--navy); color: #fff; padding: 14px 16px; font-weight: 700; }
+    main { max-width: 1300px; margin: 0 auto; padding: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; max-width: 520px; margin: 30px auto; }
+    .muted { color: var(--muted); font-size: .9rem; }
+    input[type=text], input:not([type]) { width: 100%; font: inherit; padding: 9px 11px; border: 1px solid var(--border); border-radius: 10px; }
+    button { font: inherit; padding: 9px 16px; border: 1px solid var(--border); border-radius: 10px; background: #fff; cursor: pointer; }
+    button.primary { background: var(--navy); border-color: var(--navy); color: #fff; }
+    button:disabled { opacity: .5; cursor: default; }
+    label { display: block; margin: 12px 0 4px; font-weight: 600; }
+    .err { color: var(--red); }
+  </style>
+</head>
+<body>
+<header>Equistasi · Riunione</header>
+<main id="main">
+  <div class="card" id="entra">
+    <h2 style="margin-top:0" id="titolo">Riunione</h2>
+    <p class="muted" id="stato">Controllo il link…</p>
+    <form id="f" hidden>
+      <label for="nome">Il tuo nome</label>
+      <input id="nome" maxlength="60" required autocomplete="name" />
+      <label style="font-weight:400;display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="ok" required style="margin-top:4px" />
+        <span>Ho capito che la riunione viene <b>trascritta</b> e può essere <b>registrata</b> da Equistasi per scriverne il verbale, conservato solo dall'ufficio Equistasi.</span></label>
+      <p class="muted">Per la trascrizione usa Chrome o Edge. Il browser ti chiederà il permesso per microfono e telecamera.</p>
+      <button class="primary" id="go">Entra nella riunione</button>
+    </form>
+  </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="room.js"></script>
+<script>
+(function () {
+  var SB = 'https://lxnntieqcumhjnvfbbgu.supabase.co', KEY = 'sb_publishable_TYFg4ICPgE_FSTCCYPf4Zg_AyvuPXrO';
+  var $ = function (id) { return document.getElementById(id); };
+  var codice = (new URLSearchParams(location.search).get('c') || '').replace(/[^a-f0-9]/g, '');
+  var sb = supabase.createClient(SB, KEY, { auth: { persistSession: false } });
+  try { $('nome').value = localStorage.getItem('eq-riunione-nome') || ''; } catch (e) { }
+  sb.rpc('riunione_info', { p_codice: codice }).then(function (r) {
+    var m = r.data && r.data[0];
+    if (!m) { $('stato').className = 'err'; $('stato').textContent = 'Link non valido o scaduto. Chiedi un nuovo link a chi ti ha invitato.'; return; }
+    $('titolo').textContent = m.titolo;
+    if (m.stato !== 'aperta') { $('stato').textContent = 'Questa riunione è terminata.'; return; }
+    $('stato').textContent = 'Scrivi il tuo nome per entrare.'; $('f').hidden = false;
+  });
+  $('f').onsubmit = function (e) {
+    e.preventDefault();
+    var nome = $('nome').value.trim().slice(0, 60); if (!nome || !$('ok').checked) return;
+    try { localStorage.setItem('eq-riunione-nome', nome); } catch (e2) { }
+    var box = document.createElement('div'); $('main').innerHTML = ''; $('main').appendChild(box);
+    EqRiunione.start({ el: box, sb: sb, codice: codice, nome: nome, host: false });
+  };
+})();
+</script>
+</body>
+</html>

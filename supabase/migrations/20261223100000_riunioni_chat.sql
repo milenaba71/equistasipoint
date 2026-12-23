@@ -1,0 +1,7 @@
+-- Applicata dal pannello (migrazioni «riunioni_chat» e «chat_realtime»): chat dell'ufficio, riunioni video,
+-- trascrizioni e bucket privato «riunioni» (registrazioni e verbali PDF). Vedi riunione/room.js e
+-- supabase/functions/riunione-verbale.
+-- Tabelle: chat_messages, meetings, meeting_lines (RLS: solo news_editors).
+-- Ospiti esterni: solo le funzioni riunione_info(codice) e riunione_riga(codice, chi, tipo, testo),
+-- con il codice segreto di 32 caratteri del link di invito (valido 2 giorni).
+-- Realtime: chat_messages e meetings nella pubblicazione supabase_realtime.
