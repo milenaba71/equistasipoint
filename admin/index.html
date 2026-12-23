@@ -202,6 +202,9 @@
         <div class="grp">Utenti</div>
         <button type="button" class="tab" data-tab="uf" data-group="Utenti" data-title="Utenti ufficio" data-desc="Chi entra nel pannello con l’accesso completo. Solo i super admin possono creare utenti, cambiare password, togliere l’accesso e nominare altri super admin."><span class="ico">👤</span>Utenti ufficio</button>
         <button type="button" class="tab" data-tab="lg" data-group="Utenti" data-title="Storia utenti" data-desc="Chi è entrato nel pannello e cosa ha fatto: modifiche al sito, agli ordini, alla newsletter, agli utenti. La vedono solo i super admin." hidden><span class="ico">🕘</span>Storia utenti</button>
+        <div class="grp">Vendite e Rodolfo</div>
+        <button type="button" class="tab" data-tab="rod" data-group="Vendite e Rodolfo" data-title="Rodolfo e agenti" data-desc="Le telefonate di Rodolfo, gli appuntamenti fissati per gli agenti e i contatti da seguire. Dati presi da Airtable (EQUITUTTO)."><span class="ico">🤖</span>Rodolfo e agenti</button>
+        <a class="ext" href="https://milenaba71.github.io/dashboard-equitutto/admin.html" target="_blank" rel="noopener"><span class="ico">🗂️</span>Gestionale amministrazione</a>
         <div class="grp">App e Academy</div>
         <button type="button" class="tab" data-tab="pop" data-group="App e Academy" data-title="Pop-up e calendario dell’Avvento" data-desc="Messaggi che compaiono nell’app all’apertura e calendario dell’Avvento."><span class="ico">🎁</span>Pop-up e Avvento</button>
         <button type="button" class="tab" data-tab="pts" data-group="App e Academy" data-title="Foto dei punti di applicazione" data-desc="Foto che l’app mostra per ogni punto di applicazione del dispositivo."><span class="ico">📍</span>Punti di applicazione</button>
@@ -230,11 +233,38 @@
         <button type="button" class="tile" data-go="news"><div class="n" id="h-news">–</div><div class="l">Novità pubblicate sul sito</div></button>
         <button type="button" class="tile" data-go="st"><div class="n" id="h-st">–</div><div class="l">Negozi e farmacie in elenco</div></button>
       </div>
+      <div class="home-sec">Vendite e Rodolfo</div>
+      <div class="tiles">
+        <button type="button" class="tile" data-go="rod"><div class="n">🤖</div><div class="l">Telefonate e appuntamenti di Rodolfo</div></button>
+        <a class="tile" href="https://milenaba71.github.io/dashboard-equitutto/admin.html" target="_blank" rel="noopener"><div class="n">🗂️</div><div class="l">Apri il gestionale amministrazione</div></a>
+      </div>
       <div class="home-sec">Marketing</div>
       <div class="tiles">
         <button type="button" class="tile" data-go="nc"><div class="n" id="h-nl">–</div><div class="l">Iscritti alla newsletter</div></button>
         <button type="button" class="tile" data-go="nl"><div class="n">📧</div><div class="l">Scrivi una newsletter</div></button>
       </div>
+    </div>
+    <div id="tab-rod" hidden>
+      <div class="card" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <a class="btn" style="background:var(--navy);border-color:var(--navy);color:#fff" href="https://milenaba71.github.io/dashboard-equitutto/admin.html" target="_blank" rel="noopener">🗂️ Apri il gestionale amministrazione</a>
+        <a class="btn" href="https://airtable.com/appI8mMIC0khEkLqK/pagfht3EUuNxLKH7d" target="_blank" rel="noopener">📊 Dashboard Rodolfo in Airtable</a>
+        <span style="flex:1"></span>
+        <label for="rod-per" class="muted">Periodo</label>
+        <select id="rod-per" style="width:auto"><option value="0">Oggi</option><option value="7" selected>Ultimi 7 giorni (report settimanale)</option><option value="30">Ultimi 30 giorni</option></select>
+        <button type="button" id="rod-ref">↻ Aggiorna</button>
+      </div>
+      <p id="rod-msg" class="muted">Carico i dati da Airtable…</p>
+      <div class="tiles">
+        <div class="tile"><div class="n" id="rod-chi">–</div><div class="l">Contatti chiamati da Rodolfo</div></div>
+        <div class="tile"><div class="n" id="rod-app">–</div><div class="l">Appuntamenti fissati</div></div>
+        <div class="tile"><div class="n" id="rod-perc">–</div><div class="l">Appuntamenti ogni 100 contatti chiamati</div></div>
+        <div class="tile warn"><div class="n" id="rod-opc">–</div><div class="l">Da richiamare a mano (Rodolfo ha finito i tentativi)</div></div>
+        <div class="tile"><div class="n" id="rod-est">–</div><div class="l">🌍 Contatti dall’estero (Stefano Marcandalli)</div></div>
+      </div>
+      <div class="home-sec">Per agente</div>
+      <div class="card" style="overflow-x:auto"><table style="width:100%;border-collapse:collapse" id="rod-ag"></table></div>
+      <div class="home-sec">Prossimi appuntamenti (7 giorni)</div>
+      <div class="card" style="overflow-x:auto"><table style="width:100%;border-collapse:collapse" id="rod-next"></table></div>
     </div>
     <div id="tab-tx" hidden>
       <div class="card tx-bar">
@@ -950,8 +980,8 @@
   window.EqAdmin = { api: api, esc: esc, SB: SB, statusOf: function () {} };
   // storia utenti: azioni fatte su Stripe (le modifiche alle tabelle le registra il database da solo)
   window.EqLog = function (azione, dettaglio) { api('/rest/v1/rpc/admin_log_evento', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ azione: azione, dettaglio: dettaglio || null }) }).catch(function () {}); };
-  var LOADERS = { pop: 'EqPopAdmin', pts: 'EqPtsAdmin', st: 'EqStoresAdmin', or: 'EqOrdersAdmin', ct: 'EqContractsAdmin', az: 'EqAziendaAdmin', sp: 'EqPrezziAdmin', sc: 'EqScontiAdmin', seo: 'EqSeoAdmin', nl: 'EqNewsletterAdmin', nc: 'EqContattiAdmin', ag: 'EqAgenziaAdmin', tx: 'EqTestiAdmin', uf: 'EqUfficioAdmin', lg: 'EqStoriaAdmin', home: 'EqHomeAdmin' };
-  var HASH = { home: 'panoramica', az: 'azienda', news: 'novita', st: 'negozi', seo: 'seo', or: 'ordini', sc: 'sconti', sp: 'prezzi', ct: 'contratti', pop: 'popup', pts: 'punti', nl: 'newsletter', nc: 'contatti', ag: 'agenzia', tx: 'testi', uf: 'utenti', lg: 'storia' };
+  var LOADERS = { pop: 'EqPopAdmin', pts: 'EqPtsAdmin', st: 'EqStoresAdmin', or: 'EqOrdersAdmin', ct: 'EqContractsAdmin', az: 'EqAziendaAdmin', sp: 'EqPrezziAdmin', sc: 'EqScontiAdmin', seo: 'EqSeoAdmin', nl: 'EqNewsletterAdmin', nc: 'EqContattiAdmin', ag: 'EqAgenziaAdmin', tx: 'EqTestiAdmin', uf: 'EqUfficioAdmin', lg: 'EqStoriaAdmin', home: 'EqHomeAdmin', rod: 'EqRodolfoAdmin' };
+  var HASH = { home: 'panoramica', az: 'azienda', news: 'novita', st: 'negozi', seo: 'seo', or: 'ordini', sc: 'sconti', sp: 'prezzi', ct: 'contratti', pop: 'popup', pts: 'punti', nl: 'newsletter', nc: 'contatti', ag: 'agenzia', tx: 'testi', uf: 'utenti', lg: 'storia', rod: 'rodolfo' };
   var SOLO = null; // per l'agenzia: solo le sezioni di Marketing
   function go(key, noHash) {
     if (SOLO && SOLO.indexOf(key) < 0) key = SOLO[0];
@@ -2778,6 +2808,88 @@
     b.disabled = false;
   };
   window.EqStoriaAdmin = { load: function () { people(); load(false); } };
+})();
+</script>
+<script>
+/* Vendite e Rodolfo: dati da Airtable (base EQUITUTTO) tramite il proxy del gestionale */
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  if (!$('tab-rod')) return;
+  var PROXY = 'https://equitutto-proxy.equistasi.workers.dev';
+  var RUBRICA = 'tbllNx7iSqpAtbQde', APPUNT = 'tblLzXSzXDaQ68n2N';
+  var cache = null, loading = null;
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  async function get(table, qs) {
+    var all = [], off = null, n = 0;
+    do {
+      var q = qs + (off ? '&offset=' + encodeURIComponent(off) : '');
+      var d = null;
+      for (var t = 0; t < 5; t++) {
+        if (t) await new Promise(function (r) { setTimeout(r, 700 * t); });
+        try { var r = await fetch(PROXY + '?table=' + table + '&qs=' + encodeURIComponent(q)); d = await r.json(); if (r.ok && d && d.records) break; } catch (e) { }
+        d = null;
+      }
+      if (!d) throw new Error('Airtable non risponde, riprova tra poco.');
+      all = all.concat(d.records); off = d.offset; n++;
+    } while (off && n < 60);
+    return all;
+  }
+  function isTest(nome) { return /\btest\b/i.test(String(nome || '')); }
+  function first(v) { return Array.isArray(v) ? (v[0] || '') : (v || ''); }
+  async function fetchAll() {
+    var campi = ['Nome e cognome', 'Codice Equipoint', 'Status', 'data ultima telefonata', 'Tentativi Rodolfo', 'Contatto straniero'].map(function (f) { return 'fields[]=' + encodeURIComponent(f); }).join('&');
+    var res = await Promise.all([
+      get(APPUNT, 'pageSize=100'),
+      get(RUBRICA, campi + '&pageSize=100&filterByFormula=' + encodeURIComponent("AND({Chiamato da Rodolfo},IS_AFTER({data ultima telefonata},DATEADD(TODAY(),-32,'days')))")),
+      get(RUBRICA, campi + '&pageSize=100&filterByFormula=' + encodeURIComponent("OR(FIND('OPERATORE DEVE RICONTATTARE',UPPER({Status}&'')),{Contatto straniero}!='')"))
+    ]);
+    return { app: res[0], chi: res[1], alt: res[2] };
+  }
+  function giorno(d) { var x = new Date(d); x.setHours(0, 0, 0, 0); return x; }
+  function render() {
+    var giorni = +$('rod-per').value, oggi = giorno(new Date());
+    var da = new Date(oggi); da.setDate(da.getDate() - giorni);
+    var inPer = function (v) { if (!v) return false; var d = giorno(v); return d >= da && d <= oggi; };
+    var app = cache.app.filter(function (r) { var f = r.fields; return f['Fonte'] === 'Telefonata AI' && f['Stato'] !== 'Annullato' && !isTest(f['Appuntamento']); });
+    var appPer = app.filter(function (r) { return inPer(r.fields['Creato il'] || r.createdTime); });
+    var chi = cache.chi.filter(function (r) { return !isTest(r.fields['Nome e cognome']) && inPer(r.fields['data ultima telefonata']); });
+    $('rod-chi').textContent = chi.length;
+    $('rod-app').textContent = appPer.length;
+    $('rod-perc').textContent = chi.length ? Math.round(appPer.length * 100 / chi.length) : '–';
+    $('rod-opc').textContent = cache.alt.filter(function (r) { return /OPERATORE DEVE RICONTATTARE/i.test(r.fields['Status'] || ''); }).length;
+    $('rod-est').textContent = cache.alt.filter(function (r) { return String(r.fields['Contatto straniero'] || '').trim(); }).length;
+    var ag = {};
+    function slot(k) { k = String(k || '— senza agente').trim(); return ag[k] || (ag[k] = { c: 0, a: 0 }); }
+    chi.forEach(function (r) { slot(r.fields['Codice Equipoint']).c++; });
+    appPer.forEach(function (r) { slot(first(r.fields['Agente (Codice Equipoint)'])).a++; });
+    var th = 'style="text-align:left;padding:8px;border-bottom:1px solid var(--border);font-size:.85rem;color:var(--muted)"', td = 'style="padding:8px;border-bottom:1px solid var(--border)"';
+    var keys = Object.keys(ag).sort(function (a, b) { return ag[b].a - ag[a].a || ag[b].c - ag[a].c; });
+    $('rod-ag').innerHTML = '<tr><th ' + th + '>Agente</th><th ' + th + '>Contatti chiamati</th><th ' + th + '>Appuntamenti fissati</th></tr>' +
+      (keys.length ? keys.map(function (k) { return '<tr><td ' + td + '>' + esc(k) + '</td><td ' + td + '>' + ag[k].c + '</td><td ' + td + '><b>' + ag[k].a + '</b></td></tr>'; }).join('') : '<tr><td ' + td + ' colspan="3" class="muted">Nessuna telefonata nel periodo.</td></tr>');
+    var ora = new Date(), tra7 = new Date(oggi); tra7.setDate(tra7.getDate() + 8);
+    var next = app.filter(function (r) { var d = r.fields['Data e ora'] && new Date(r.fields['Data e ora']); return d && d >= ora && d < tra7; })
+      .sort(function (a, b) { return new Date(a.fields['Data e ora']) - new Date(b.fields['Data e ora']); });
+    $('rod-next').innerHTML = '<tr><th ' + th + '>Quando</th><th ' + th + '>Cliente</th><th ' + th + '>Agente</th><th ' + th + '>Telefono</th></tr>' +
+      (next.length ? next.map(function (r) { var f = r.fields;
+        var quando = new Date(f['Data e ora']).toLocaleString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Rome' });
+        var nome = String(f['Appuntamento'] || '').replace(/\s*–\s*appuntamento Equistasi\s*$/i, '');
+        var tel = String(f['Telefono'] || '');
+        return '<tr><td ' + td + '>' + esc(quando) + '</td><td ' + td + '>' + esc(nome) + '</td><td ' + td + '>' + esc(first(f['Agente (Codice Equipoint)']) || '—') + '</td><td ' + td + '>' + (tel ? '<a href="tel:' + esc(tel.replace(/\s/g, '')) + '">' + esc(tel) + '</a>' : '—') + '</td></tr>'; }).join('')
+        : '<tr><td ' + td + ' colspan="4" class="muted">Nessun appuntamento nei prossimi 7 giorni.</td></tr>');
+    $('rod-msg').textContent = 'Aggiornato alle ' + new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) + '. Esclusi i contatti di prova e gli appuntamenti annullati.';
+  }
+  async function load(force) {
+    if (cache && !force) return render();
+    if (loading) return loading;
+    $('rod-msg').className = 'muted'; $('rod-msg').textContent = 'Carico i dati da Airtable…';
+    loading = fetchAll().then(function (d) { cache = d; render(); })
+      .catch(function (e) { $('rod-msg').className = 'err'; $('rod-msg').textContent = 'Dati non caricati: ' + e.message; })
+      .finally(function () { loading = null; });
+    return loading;
+  }
+  $('rod-per').onchange = function () { if (cache) render(); };
+  $('rod-ref').onclick = function () { load(true); };
+  window.EqRodolfoAdmin = { load: function () { load(false); } };
 })();
 </script>
 </body>
