@@ -4,6 +4,8 @@
 // Risponde { iceServers } con credenziali temporanee (12 ore). Senza chiavi risponde solo i server STUN.
 //   CF_TURN_KEY_ID     «Turn Token ID» del server TURN creato su Cloudflare (Realtime → TURN Server)
 //   CF_TURN_API_TOKEN  «API Token» dello stesso server TURN
+// In alternativa ai secret, le chiavi si inseriscono dal pannello (Videochiamate e chat → Ponte video, solo super admin):
+// finiscono nel Vault (riunione_turn_set) e qui si leggono con riunione_turn_keys_get.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const ORIGINS = ["https://app.equistasi.com", "http://localhost:8765", "http://localhost:8000"];
@@ -29,7 +31,14 @@ Deno.serve(async (req) => {
     .gte("creato_il", new Date(Date.now() - 2 * 864e5).toISOString()).maybeSingle();
   if (!m) return reply({ error: "riunione" }, 404, o);
 
-  const id = Deno.env.get("CF_TURN_KEY_ID"), tok = Deno.env.get("CF_TURN_API_TOKEN");
+  let id = Deno.env.get("CF_TURN_KEY_ID"), tok = Deno.env.get("CF_TURN_API_TOKEN");
+  if (!id || !tok) {
+    // chiavi inserite dal pannello (super admin), cifrate nel Vault
+    const { data } = await admin.rpc("riunione_turn_keys_get");
+    // deno-lint-ignore no-explicit-any
+    const k = Object.fromEntries(((data || []) as any[]).map((r) => [r.name, r.value]));
+    id = id || k.CF_TURN_KEY_ID; tok = tok || k.CF_TURN_API_TOKEN;
+  }
   if (!id || !tok) return reply({ iceServers: STUN, turn: false }, 200, o);
   try {
     const r = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${id}/credentials/generate-ice-servers`, {

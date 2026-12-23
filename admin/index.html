@@ -286,6 +286,17 @@
             <p id="rn-msg"></p>
           </form>
           <div class="card"><h3 style="margin-top:0">🟢 Riunioni aperte</h3><div id="rn-open" class="muted">–</div></div>
+          <form class="card" id="rn-turn" hidden autocomplete="off">
+            <h3 style="margin-top:0">🔒 Ponte video (solo super admin)</h3>
+            <p class="muted" style="margin-top:0">Fa passare audio e video quando i computer non riescono a collegarsi direttamente. Incolla qui i due valori del <b>TURN Server</b> di Cloudflare (Realtime → TURN Server → Crea). Vengono salvati cifrati e non si possono più leggere da qui.</p>
+            <p id="rn-turn-st" style="font-weight:600"></p>
+            <label for="rn-turn-id">Turn Token ID</label>
+            <input type="text" id="rn-turn-id" maxlength="200" required spellcheck="false" autocomplete="off" />
+            <label for="rn-turn-tok">API Token</label>
+            <input type="password" id="rn-turn-tok" maxlength="400" required spellcheck="false" autocomplete="new-password" />
+            <div class="actions" style="margin-top:12px"><button class="primary">💾 Salva le chiavi</button></div>
+            <p id="rn-turn-msg"></p>
+          </form>
         </div>
         <div class="card" style="display:flex;flex-direction:column;min-height:480px">
           <h3 style="margin-top:0">💬 Chat dell’ufficio</h3>
@@ -849,6 +860,7 @@
     var sup = await api('/rest/v1/rpc/is_super_admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(function () { return false; });
     var lgTab = document.querySelector('.side .tab[data-tab="lg"]');
     if (sup) lgTab.hidden = false; else { lgTab.remove(); var lgS = $('tab-lg'); if (lgS) lgS.remove(); }
+    if (sup && window.EqRiunioniAdmin) window.EqRiunioniAdmin.ponte(); else { var tf = $('rn-turn'); if (tf) tf.remove(); }
     window.EqNav.start();
     if (window.EqRiunioniAdmin) window.EqRiunioniAdmin.ascolta();
   }
@@ -3108,6 +3120,25 @@
       return { ok: true };
     } catch (e) { return { ok: false, error: e.message }; }
   }
+  // 🔒 Ponte video (Cloudflare TURN): pagina solo per i super admin; le chiavi vanno nel Vault e non tornano indietro
+  async function ponte() {
+    var f = $('rn-turn'); if (!f) return; f.hidden = false;
+    async function stato() {
+      var r = await client().rpc('riunione_turn_stato');
+      $('rn-turn-st').textContent = r.data ? '✅ Ponte attivo: le chiavi sono salvate.' : '⚠️ Ponte non ancora attivo: mancano le chiavi.';
+      $('rn-turn-st').style.color = r.data ? '#1e7b4f' : '#b05a00';
+    }
+    stato();
+    f.onsubmit = async function (e) {
+      e.preventDefault();
+      var b = f.querySelector('button.primary'); b.disabled = true; $('rn-turn-msg').textContent = 'Salvo…';
+      var r = await client().rpc('riunione_turn_set', { p_key_id: $('rn-turn-id').value.trim(), p_token: $('rn-turn-tok').value.trim() });
+      b.disabled = false;
+      var esito = r.error ? 'errore: ' + r.error.message : r.data;
+      $('rn-turn-msg').textContent = esito === 'ok' ? '✅ Salvate. Da adesso le videochiamate usano il ponte di Cloudflare.' : esito === 'non_valida' ? '⚠️ Valori non validi: controlla di aver copiato tutto il Turn Token ID e l’API Token.' : esito === 'non_autorizzato' ? '⛔ Solo un super admin può farlo.' : '⚠️ ' + esito;
+      if (esito === 'ok') { $('rn-turn-id').value = ''; $('rn-turn-tok').value = ''; stato(); }
+    };
+  }
   window.EqRiunioniAdmin = { load: function () {
     if (!$('rn-nome').value) $('rn-nome').value = mioNome();
     nonLetti = 0; $('nav-rn').hidden = true;
@@ -3116,7 +3147,7 @@
       $('rn-notif').hidden = false;
       $('rn-notif').onclick = function () { Notification.requestPermission().then(function (p) { $('rn-notif').hidden = true; if (p === 'granted') avviso('🔔 Fatto: le chiamate ti avvisano anche se il pannello è dietro ad altre finestre.'); }); };
     }
-  }, verbale: verbale, client: client, ascolta: ascolta };
+  }, verbale: verbale, client: client, ascolta: ascolta, ponte: ponte };
 })();
 </script>
 <script>
