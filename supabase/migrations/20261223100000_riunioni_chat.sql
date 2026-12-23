@@ -5,3 +5,5 @@
 -- Ospiti esterni: solo le funzioni riunione_info(codice) e riunione_riga(codice, chi, tipo, testo),
 -- con il codice segreto di 32 caratteri del link di invito (valido 2 giorni).
 -- Realtime: chat_messages e meetings nella pubblicazione supabase_realtime.
+-- Migrazione «riunioni_invitati»: meetings.invitati e meetings.rifiutati (text[]), funzioni riunione_utenti()
+-- (elenco utenti ufficio da chiamare) e riunione_rifiuta(id) (l'invitato rifiuta la chiamata).

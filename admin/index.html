@@ -279,7 +279,9 @@
             <input type="text" id="rn-tit" maxlength="200" required placeholder="Es. Riunione commerciale di gennaio" />
             <label for="rn-nome">Il tuo nome nella riunione</label>
             <input type="text" id="rn-nome" maxlength="60" required />
-            <div class="actions" style="margin-top:12px"><button class="primary">Avvia la videochiamata</button></div>
+            <label>Chi vuoi chiamare <span class="muted">(squilla nel loro pannello)</span></label>
+            <div id="rn-inv" class="muted" style="display:grid;gap:4px">Carico gli utenti…</div>
+            <div class="actions" style="margin-top:12px"><button class="primary">📞 Avvia e chiama</button> <button type="button" id="rn-notif" hidden>🔔 Attiva le notifiche delle chiamate</button></div>
             <p class="muted" style="margin-bottom:0">Dentro la riunione trovi il tasto <b>🔗 Copia link per gli ospiti</b>: chi lo apre entra scrivendo il suo nome. Per trascrizione e registrazione usate Chrome o Edge.</p>
             <p id="rn-msg"></p>
           </form>
@@ -848,6 +850,7 @@
     var lgTab = document.querySelector('.side .tab[data-tab="lg"]');
     if (sup) lgTab.hidden = false; else { lgTab.remove(); var lgS = $('tab-lg'); if (lgS) lgS.remove(); }
     window.EqNav.start();
+    if (window.EqRiunioniAdmin) window.EqRiunioniAdmin.ascolta();
   }
 
   $('login-f').addEventListener('submit', async function (e) {
@@ -2958,11 +2961,90 @@
     var r = await client().from('chat_messages').select('*').order('created_at', { ascending: false }).limit(150);
     $('rn-chat').innerHTML = (r.data && r.data.length) ? '' : '<p class="muted">Nessun messaggio. Scrivi il primo!</p>';
     (r.data || []).reverse().forEach(mostra);
-    client().channel('chat-ufficio').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages' }, function (e) {
-      if ($('rn-chat').querySelector('p.muted')) $('rn-chat').innerHTML = '';
-      mostra(e.new);
+  }
+  // ── in ascolto da quando si entra nel pannello: chat nuova, chiamate in arrivo, riunioni aggiornate ──
+  var inAscolto = false, corrente = null;
+  function ascolta() {
+    if (inAscolto) return; inAscolto = true;
+    client().channel('ufficio-live').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages' }, function (e) {
+      if (chatOn) { if ($('rn-chat').querySelector('p.muted')) $('rn-chat').innerHTML = ''; mostra(e.new); }
       if ($('tab-rn').hidden && e.new.email !== A().email().toLowerCase()) { nonLetti++; $('nav-rn').textContent = nonLetti; $('nav-rn').hidden = false; }
-    }).on('postgres_changes', { event: '*', schema: 'public', table: 'meetings' }, function () { aperte(); if (window.EqVerbaliAdmin.visibile()) window.EqVerbaliAdmin.load(); }).subscribe();
+    }).on('postgres_changes', { event: '*', schema: 'public', table: 'meetings' }, function (e) {
+      var m = e.new || {};
+      if (e.eventType === 'INSERT') squilla(m);
+      if (e.eventType === 'UPDATE') {
+        if (squillo && squillo.id === m.id && m.stato !== 'aperta') ferma('La chiamata è terminata.');
+        if (corrente && corrente.id === m.id) {
+          var prima = corrente.rifiutati || []; (m.rifiutati || []).forEach(function (r) { if (prima.indexOf(r) < 0) avviso('📵 ' + nomeDi(r) + ' ha rifiutato la chiamata'); });
+          corrente.rifiutati = m.rifiutati || [];
+        }
+      }
+      if (!inRiunione && !$('tab-rn').hidden) aperte();
+      if (window.EqVerbaliAdmin.visibile()) window.EqVerbaliAdmin.load();
+    }).subscribe();
+    // chiamate partite negli ultimi 2 minuti (es. pannello aperto adesso)
+    client().from('meetings').select('*').eq('stato', 'aperta').contains('invitati', [A().email().toLowerCase()]).gte('creato_il', new Date(Date.now() - 120000).toISOString())
+      .then(function (r) { (r.data || []).forEach(squilla); });
+    utenti();
+  }
+  // ── utenti da chiamare ──
+  var UT = [];
+  function nomeDi(email) { var u = UT.filter(function (x) { return x.email === email; })[0]; return u ? u.nome : email; }
+  async function utenti() {
+    var r = await client().rpc('riunione_utenti');
+    UT = r.data || [];
+    var me = A().email().toLowerCase();
+    $('rn-inv').innerHTML = UT.filter(function (u) { return u.email !== me; }).map(function (u) {
+      return '<label style="display:flex;gap:8px;align-items:center;font-weight:400;margin:0;color:var(--txt)"><input type="checkbox" value="' + esc(u.email) + '" style="width:auto" /> ' + esc(u.nome) + ' <span class="muted">' + esc(u.email) + '</span></label>';
+    }).join('') || 'Nessun altro utente ufficio.';
+  }
+  // ── squillo ──
+  var squillo = null, suono = null, tSquillo = null, titoloPagina = document.title, lampeggio = null;
+  function avviso(t) {
+    var d = document.createElement('div'); d.textContent = t;
+    d.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:9999;background:#23266f;color:#fff;padding:12px 16px;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.25);max-width:340px';
+    document.body.appendChild(d); setTimeout(function () { d.remove(); }, 7000);
+  }
+  function suona() {
+    try {
+      var ctx = new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume();
+      var giro = function () {
+        [0, 0.45].forEach(function (t0) {
+          var o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = 880;
+          g.gain.setValueAtTime(0, ctx.currentTime + t0); g.gain.linearRampToValueAtTime(0.25, ctx.currentTime + t0 + 0.02);
+          g.gain.setValueAtTime(0.25, ctx.currentTime + t0 + 0.3); g.gain.linearRampToValueAtTime(0, ctx.currentTime + t0 + 0.35);
+          o.connect(g).connect(ctx.destination); o.start(ctx.currentTime + t0); o.stop(ctx.currentTime + t0 + 0.4);
+        });
+      };
+      giro(); var iv = setInterval(giro, 2500);
+      return { stop: function () { clearInterval(iv); ctx.close().catch(function () { }); } };
+    } catch (e) { return { stop: function () { } }; }
+  }
+  function squilla(m) {
+    var me = A().email().toLowerCase();
+    if (!m || m.stato !== 'aperta' || (m.invitati || []).indexOf(me) < 0 || m.creato_da === me || (m.rifiutati || []).indexOf(me) >= 0) return;
+    if (inRiunione || squillo) return;
+    if (Date.now() - new Date(m.creato_il).getTime() > 120000) return;
+    squillo = m; var chi = nomeDi(m.creato_da);
+    var box = document.createElement('div'); box.id = 'rn-ring';
+    box.style.cssText = 'position:fixed;inset:0;z-index:9998;background:rgba(15,18,48,.6);display:flex;align-items:center;justify-content:center;padding:16px';
+    box.innerHTML = '<div class="card" style="max-width:420px;width:100%;text-align:center;margin:0"><div style="font-size:48px;animation:rnp 1s infinite">📞</div>' +
+      '<h2 style="margin:6px 0">' + esc(chi) + ' ti sta chiamando</h2><p class="muted" style="margin:0 0 16px">' + esc(m.titolo) + '</p>' +
+      '<div style="display:flex;gap:10px;justify-content:center"><button type="button" class="primary" id="rn-ok" style="background:#1d7a46;border-color:#1d7a46">🎥 Rispondi</button><button type="button" class="danger" id="rn-no">📵 Rifiuta</button></div></div>' +
+      '<style>@keyframes rnp{0%,100%{transform:rotate(0)}25%{transform:rotate(-15deg)}75%{transform:rotate(15deg)}}</style>';
+    document.body.appendChild(box);
+    suono = suona();
+    lampeggio = setInterval(function () { document.title = document.title === titoloPagina ? '📞 Chiamata da ' + chi : titoloPagina; }, 1000);
+    if (window.Notification && Notification.permission === 'granted') {
+      try { var n = new Notification('📞 ' + chi + ' ti sta chiamando', { body: m.titolo, requireInteraction: true, tag: 'eq-' + m.id }); n.onclick = function () { window.focus(); n.close(); }; } catch (e) { }
+    }
+    $('rn-ok').onclick = function () { var mm = squillo; ferma(); window.EqNav.go('rn'); entra(mm); };
+    $('rn-no').onclick = function () { var mm = squillo; ferma(); client().rpc('riunione_rifiuta', { p_id: mm.id }); };
+    tSquillo = setTimeout(function () { var mm = squillo; ferma('📵 Chiamata persa da ' + chi + ': «' + mm.titolo + '». La trovi in Videochiamate e chat → Riunioni aperte.'); }, 60000);
+  }
+  function ferma(t) {
+    if (suono) suono.stop(); suono = null; clearTimeout(tSquillo); clearInterval(lampeggio); document.title = titoloPagina;
+    var b = $('rn-ring'); if (b) b.remove(); squillo = null; if (t) avviso(t);
   }
   $('rn-chat-f').onsubmit = async function (e) {
     e.preventDefault(); var t = $('rn-chat-t').value.trim(); if (!t) return;
@@ -2985,14 +3067,17 @@
     e.preventDefault();
     var nome = $('rn-nome').value.trim(); try { localStorage.setItem('eq-riunione-nome', nome); } catch (e2) { }
     $('rn-msg').className = 'muted'; $('rn-msg').textContent = 'Preparo la riunione…';
-    var r = await client().from('meetings').insert({ titolo: $('rn-tit').value.trim(), creato_da: A().email().toLowerCase() }).select().single();
+    var invitati = [].map.call($('rn-inv').querySelectorAll('input:checked'), function (c) { return c.value; });
+    var r = await client().from('meetings').insert({ titolo: $('rn-tit').value.trim(), creato_da: A().email().toLowerCase(), invitati: invitati }).select().single();
     if (r.error) { $('rn-msg').className = 'err'; $('rn-msg').textContent = 'Riunione non creata: ' + r.error.message; return; }
     $('rn-msg').textContent = ''; $('rn-tit').value = '';
+    $('rn-inv').querySelectorAll('input:checked').forEach(function (c) { c.checked = false; });
     entra(r.data);
+    if (invitati.length) avviso('📞 Sto chiamando ' + invitati.map(nomeDi).join(', ') + '…');
   };
   function entra(m) {
     var nome = ($('rn-nome').value || mioNome()).trim();
-    inRiunione = true; $('rn-home').hidden = true; $('rn-home').style.display = 'none'; $('rn-room').hidden = false;
+    inRiunione = true; corrente = m; $('rn-home').hidden = true; $('rn-home').style.display = 'none'; $('rn-room').hidden = false;
     $('rn-room').innerHTML = '<h3 style="margin:0 0 10px">🎥 ' + esc(m.titolo) + '</h3><div id="rn-box"></div>';
     var registrate = [];
     EqRiunione.start({
@@ -3005,6 +3090,7 @@
         await client().from('meetings').update({ registrazioni: registrate }).eq('id', m.id);
       },
       onFine: async function () {
+        inRiunione = false; corrente = null;
         $('rn-room').innerHTML = '<div class="card"><h3 style="margin-top:0">📝 Creo il verbale…</h3><p class="muted">Claude sta scrivendo il verbale dalla trascrizione: ci vuole circa un minuto. Lo trovi poi in <b>📄 Verbali delle riunioni</b>.</p></div>';
         var esito = await verbale(m.id);
         $('rn-room').innerHTML = '<div class="card"><h3 style="margin-top:0">' + (esito.ok ? '✅ Verbale pronto' : '⚠️ Verbale non creato') + '</h3><p>' + esc(esito.ok ? 'Il PDF è in «Verbali delle riunioni».' : esito.error) + '</p>' +
@@ -3013,7 +3099,7 @@
       }
     });
   }
-  function esci() { inRiunione = false; $('rn-room').hidden = true; $('rn-room').innerHTML = ''; $('rn-home').hidden = false; $('rn-home').style.display = 'grid'; aperte(); }
+  function esci() { inRiunione = false; corrente = null; $('rn-room').hidden = true; $('rn-room').innerHTML = ''; $('rn-home').hidden = false; $('rn-home').style.display = 'grid'; aperte(); }
   async function verbale(id) {
     try {
       var r = await fetch(A().SB + '/functions/v1/riunione-verbale', { method: 'POST', headers: { apikey: A().KEY, Authorization: 'Bearer ' + await A().token(), 'Content-Type': 'application/json' }, body: JSON.stringify({ id: id }) });
@@ -3025,8 +3111,12 @@
   window.EqRiunioniAdmin = { load: function () {
     if (!$('rn-nome').value) $('rn-nome').value = mioNome();
     nonLetti = 0; $('nav-rn').hidden = true;
-    avviaChat(); if (!inRiunione) aperte();
-  }, verbale: verbale, client: client };
+    ascolta(); avviaChat(); if (!inRiunione) aperte();
+    if (window.Notification && Notification.permission === 'default') {
+      $('rn-notif').hidden = false;
+      $('rn-notif').onclick = function () { Notification.requestPermission().then(function (p) { $('rn-notif').hidden = true; if (p === 'granted') avviso('🔔 Fatto: le chiamate ti avvisano anche se il pannello è dietro ad altre finestre.'); }); };
+    }
+  }, verbale: verbale, client: client, ascolta: ascolta };
 })();
 </script>
 <script>
