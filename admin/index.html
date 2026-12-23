@@ -1022,7 +1022,7 @@
     } catch (err) { $('ed-msg').className = 'err'; $('ed-msg').textContent = 'Non eliminata: ' + err.message; }
   };
 
-  window.EqAdmin = { api: api, esc: esc, SB: SB, KEY: KEY, token: token, email: function () { return (sess && sess.email) || ''; }, statusOf: function () {} };
+  window.EqAdmin = { api: api, esc: esc, SB: SB, KEY: KEY, token: token, email: function () { if (sess && sess.email) return sess.email; try { var pl = JSON.parse(atob(sess.at.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); if (pl.email) { sess.email = pl.email; return pl.email; } } catch (e) { } return ''; }, statusOf: function () {} };
   // storia utenti: azioni fatte su Stripe (le modifiche alle tabelle le registra il database da solo)
   window.EqLog = function (azione, dettaglio) { api('/rest/v1/rpc/admin_log_evento', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ azione: azione, dettaglio: dettaglio || null }) }).catch(function () {}); };
   var LOADERS = { pop: 'EqPopAdmin', pts: 'EqPtsAdmin', st: 'EqStoresAdmin', or: 'EqOrdersAdmin', ct: 'EqContractsAdmin', az: 'EqAziendaAdmin', sp: 'EqPrezziAdmin', sc: 'EqScontiAdmin', seo: 'EqSeoAdmin', nl: 'EqNewsletterAdmin', nc: 'EqContattiAdmin', ag: 'EqAgenziaAdmin', tx: 'EqTestiAdmin', uf: 'EqUfficioAdmin', lg: 'EqStoriaAdmin', home: 'EqHomeAdmin', rod: 'EqRodolfoAdmin', rn: 'EqRiunioniAdmin', vb: 'EqVerbaliAdmin' };
