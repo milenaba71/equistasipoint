@@ -205,6 +205,9 @@
         <div class="grp">Vendite e Rodolfo</div>
         <button type="button" class="tab" data-tab="rod" data-group="Vendite e Rodolfo" data-title="Rodolfo e agenti" data-desc="Le telefonate di Rodolfo, gli appuntamenti fissati per gli agenti e i contatti da seguire. Dati presi da Airtable (EQUITUTTO)."><span class="ico">🤖</span>Rodolfo e agenti</button>
         <a class="ext" href="https://milenaba71.github.io/dashboard-equitutto/admin.html" target="_blank" rel="noopener"><span class="ico">🗂️</span>Gestionale amministrazione</a>
+        <div class="grp">Riunioni</div>
+        <button type="button" class="tab" data-tab="rn" data-group="Riunioni" data-title="Videochiamate e chat" data-desc="Chat dell’ufficio e videochiamate con condivisione dello schermo. Puoi invitare ospiti esterni con un link. Ogni riunione viene trascritta e, alla fine, diventa un verbale in PDF."><span class="ico">🎥</span>Videochiamate e chat<span class="cnt" id="nav-rn" hidden></span></button>
+        <button type="button" class="tab" data-tab="vb" data-group="Riunioni" data-title="Verbali delle riunioni" data-desc="Tutte le riunioni fatte dal pannello, con il verbale in PDF creato in automatico, la trascrizione e le registrazioni."><span class="ico">📄</span>Verbali delle riunioni</button>
         <div class="grp">App e Academy</div>
         <button type="button" class="tab" data-tab="pop" data-group="App e Academy" data-title="Pop-up e calendario dell’Avvento" data-desc="Messaggi che compaiono nell’app all’apertura e calendario dell’Avvento."><span class="ico">🎁</span>Pop-up e Avvento</button>
         <button type="button" class="tab" data-tab="pts" data-group="App e Academy" data-title="Foto dei punti di applicazione" data-desc="Foto che l’app mostra per ogni punto di applicazione del dispositivo."><span class="ico">📍</span>Punti di applicazione</button>
@@ -265,6 +268,33 @@
       <div class="card" style="overflow-x:auto"><table style="width:100%;border-collapse:collapse" id="rod-ag"></table></div>
       <div class="home-sec">Prossimi appuntamenti (7 giorni)</div>
       <div class="card" style="overflow-x:auto"><table style="width:100%;border-collapse:collapse" id="rod-next"></table></div>
+    </div>
+    <div id="tab-rn" hidden>
+      <div id="rn-room" hidden></div>
+      <div id="rn-home" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px">
+        <div>
+          <form class="card" id="rn-new">
+            <h3 style="margin-top:0">🎥 Nuova videochiamata</h3>
+            <label for="rn-tit">Argomento della riunione</label>
+            <input type="text" id="rn-tit" maxlength="200" required placeholder="Es. Riunione commerciale di gennaio" />
+            <label for="rn-nome">Il tuo nome nella riunione</label>
+            <input type="text" id="rn-nome" maxlength="60" required />
+            <div class="actions" style="margin-top:12px"><button class="primary">Avvia la videochiamata</button></div>
+            <p class="muted" style="margin-bottom:0">Dentro la riunione trovi il tasto <b>🔗 Copia link per gli ospiti</b>: chi lo apre entra scrivendo il suo nome. Per trascrizione e registrazione usate Chrome o Edge.</p>
+            <p id="rn-msg"></p>
+          </form>
+          <div class="card"><h3 style="margin-top:0">🟢 Riunioni aperte</h3><div id="rn-open" class="muted">–</div></div>
+        </div>
+        <div class="card" style="display:flex;flex-direction:column;min-height:480px">
+          <h3 style="margin-top:0">💬 Chat dell’ufficio</h3>
+          <div id="rn-chat" style="flex:1;overflow:auto;max-height:60vh;font-size:14px"></div>
+          <form id="rn-chat-f" style="display:flex;gap:6px;margin-top:8px"><input type="text" id="rn-chat-t" maxlength="4000" placeholder="Scrivi all’ufficio…" autocomplete="off" style="flex:1" /><button class="primary">Invia</button></form>
+        </div>
+      </div>
+    </div>
+    <div id="tab-vb" hidden>
+      <div class="card" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><input type="text" id="vb-q" placeholder="Cerca per argomento o partecipante…" style="flex:1;min-width:200px" /><button type="button" id="vb-ref">↻ Aggiorna</button></div>
+      <div id="vb-list"><p class="muted">Carico…</p></div>
     </div>
     <div id="tab-tx" hidden>
       <div class="card tx-bar">
@@ -977,11 +1007,11 @@
     } catch (err) { $('ed-msg').className = 'err'; $('ed-msg').textContent = 'Non eliminata: ' + err.message; }
   };
 
-  window.EqAdmin = { api: api, esc: esc, SB: SB, statusOf: function () {} };
+  window.EqAdmin = { api: api, esc: esc, SB: SB, KEY: KEY, token: token, email: function () { return (sess && sess.email) || ''; }, statusOf: function () {} };
   // storia utenti: azioni fatte su Stripe (le modifiche alle tabelle le registra il database da solo)
   window.EqLog = function (azione, dettaglio) { api('/rest/v1/rpc/admin_log_evento', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ azione: azione, dettaglio: dettaglio || null }) }).catch(function () {}); };
-  var LOADERS = { pop: 'EqPopAdmin', pts: 'EqPtsAdmin', st: 'EqStoresAdmin', or: 'EqOrdersAdmin', ct: 'EqContractsAdmin', az: 'EqAziendaAdmin', sp: 'EqPrezziAdmin', sc: 'EqScontiAdmin', seo: 'EqSeoAdmin', nl: 'EqNewsletterAdmin', nc: 'EqContattiAdmin', ag: 'EqAgenziaAdmin', tx: 'EqTestiAdmin', uf: 'EqUfficioAdmin', lg: 'EqStoriaAdmin', home: 'EqHomeAdmin', rod: 'EqRodolfoAdmin' };
-  var HASH = { home: 'panoramica', az: 'azienda', news: 'novita', st: 'negozi', seo: 'seo', or: 'ordini', sc: 'sconti', sp: 'prezzi', ct: 'contratti', pop: 'popup', pts: 'punti', nl: 'newsletter', nc: 'contatti', ag: 'agenzia', tx: 'testi', uf: 'utenti', lg: 'storia', rod: 'rodolfo' };
+  var LOADERS = { pop: 'EqPopAdmin', pts: 'EqPtsAdmin', st: 'EqStoresAdmin', or: 'EqOrdersAdmin', ct: 'EqContractsAdmin', az: 'EqAziendaAdmin', sp: 'EqPrezziAdmin', sc: 'EqScontiAdmin', seo: 'EqSeoAdmin', nl: 'EqNewsletterAdmin', nc: 'EqContattiAdmin', ag: 'EqAgenziaAdmin', tx: 'EqTestiAdmin', uf: 'EqUfficioAdmin', lg: 'EqStoriaAdmin', home: 'EqHomeAdmin', rod: 'EqRodolfoAdmin', rn: 'EqRiunioniAdmin', vb: 'EqVerbaliAdmin' };
+  var HASH = { home: 'panoramica', az: 'azienda', news: 'novita', st: 'negozi', seo: 'seo', or: 'ordini', sc: 'sconti', sp: 'prezzi', ct: 'contratti', pop: 'popup', pts: 'punti', nl: 'newsletter', nc: 'contatti', ag: 'agenzia', tx: 'testi', uf: 'utenti', lg: 'storia', rod: 'rodolfo', rn: 'riunioni', vb: 'verbali' };
   var SOLO = null; // per l'agenzia: solo le sezioni di Marketing
   function go(key, noHash) {
     if (SOLO && SOLO.indexOf(key) < 0) key = SOLO[0];
@@ -2890,6 +2920,167 @@
   $('rod-per').onchange = function () { if (cache) render(); };
   $('rod-ref').onclick = function () { load(true); };
   window.EqRodolfoAdmin = { load: function () { load(false); } };
+})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="../riunione/room.js"></script>
+<script>
+/* Riunioni: chat dell'ufficio (chat_messages), videochiamate (meetings, meeting_lines, ../riunione/room.js)
+   e verbali in PDF (funzione riunione-verbale, bucket privato «riunioni») */
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  if (!$('tab-rn')) return;
+  var A = function () { return window.EqAdmin; };
+  var esc = function (t) { return A().esc(t == null ? '' : String(t)); };
+  var sb = null, chatOn = false, inRiunione = false, nonLetti = 0;
+  function client() {
+    if (!sb) sb = supabase.createClient(A().SB, A().KEY, { accessToken: function () { return A().token(); } });
+    return sb;
+  }
+  function mioNome() {
+    try { var n = localStorage.getItem('eq-riunione-nome'); if (n) return n; } catch (e) { }
+    var e = A().email().split('@')[0].replace(/[._-]+/g, ' ');
+    return e.replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+  }
+  var quando = function (d) { return new Date(d).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); };
+
+  // ── chat dell'ufficio ──
+  function mostra(m) {
+    var mio = m.email === A().email().toLowerCase();
+    var d = document.createElement('div');
+    d.style.cssText = 'margin:0 0 8px;display:flex;flex-direction:column;align-items:' + (mio ? 'flex-end' : 'flex-start');
+    d.innerHTML = '<div class="muted" style="font-size:11px">' + esc(m.nome || m.email) + ' · ' + quando(m.created_at) + '</div>' +
+      '<div style="background:' + (mio ? 'var(--navy);color:#fff' : '#eef1fb') + ';padding:7px 11px;border-radius:12px;max-width:85%;white-space:pre-wrap;word-break:break-word">' + esc(m.testo) + '</div>';
+    $('rn-chat').appendChild(d); $('rn-chat').scrollTop = $('rn-chat').scrollHeight;
+  }
+  async function avviaChat() {
+    if (chatOn) return; chatOn = true;
+    var r = await client().from('chat_messages').select('*').order('created_at', { ascending: false }).limit(150);
+    $('rn-chat').innerHTML = (r.data && r.data.length) ? '' : '<p class="muted">Nessun messaggio. Scrivi il primo!</p>';
+    (r.data || []).reverse().forEach(mostra);
+    client().channel('chat-ufficio').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages' }, function (e) {
+      if ($('rn-chat').querySelector('p.muted')) $('rn-chat').innerHTML = '';
+      mostra(e.new);
+      if ($('tab-rn').hidden && e.new.email !== A().email().toLowerCase()) { nonLetti++; $('nav-rn').textContent = nonLetti; $('nav-rn').hidden = false; }
+    }).on('postgres_changes', { event: '*', schema: 'public', table: 'meetings' }, function () { aperte(); if (window.EqVerbaliAdmin.visibile()) window.EqVerbaliAdmin.load(); }).subscribe();
+  }
+  $('rn-chat-f').onsubmit = async function (e) {
+    e.preventDefault(); var t = $('rn-chat-t').value.trim(); if (!t) return;
+    $('rn-chat-t').value = '';
+    var r = await client().from('chat_messages').insert({ testo: t, nome: mioNome(), email: A().email().toLowerCase() });
+    if (r.error) { $('rn-chat-t').value = t; alert('Messaggio non inviato: ' + r.error.message); }
+  };
+
+  // ── riunioni aperte ──
+  async function aperte() {
+    var r = await client().from('meetings').select('id,titolo,codice,creato_da,creato_il,partecipanti').eq('stato', 'aperta').gte('creato_il', new Date(Date.now() - 2 * 864e5).toISOString()).order('creato_il', { ascending: false });
+    var l = r.data || [];
+    $('rn-open').innerHTML = l.length ? l.map(function (m) {
+      return '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--border);padding:8px 0"><div style="flex:1;min-width:160px"><b>' + esc(m.titolo) + '</b><div class="muted">' + esc(m.creato_da) + ' · ' + quando(m.creato_il) + '</div></div>' +
+        '<button type="button" class="primary" data-entra="' + m.id + '">Entra</button></div>';
+    }).join('') : 'Nessuna riunione in corso.';
+    l.forEach(function (m) { var b = $('rn-open').querySelector('[data-entra="' + m.id + '"]'); if (b) b.onclick = function () { entra(m); }; });
+  }
+  $('rn-new').onsubmit = async function (e) {
+    e.preventDefault();
+    var nome = $('rn-nome').value.trim(); try { localStorage.setItem('eq-riunione-nome', nome); } catch (e2) { }
+    $('rn-msg').className = 'muted'; $('rn-msg').textContent = 'Preparo la riunione…';
+    var r = await client().from('meetings').insert({ titolo: $('rn-tit').value.trim(), creato_da: A().email().toLowerCase() }).select().single();
+    if (r.error) { $('rn-msg').className = 'err'; $('rn-msg').textContent = 'Riunione non creata: ' + r.error.message; return; }
+    $('rn-msg').textContent = ''; $('rn-tit').value = '';
+    entra(r.data);
+  };
+  function entra(m) {
+    var nome = ($('rn-nome').value || mioNome()).trim();
+    inRiunione = true; $('rn-home').hidden = true; $('rn-home').style.display = 'none'; $('rn-room').hidden = false;
+    $('rn-room').innerHTML = '<h3 style="margin:0 0 10px">🎥 ' + esc(m.titolo) + '</h3><div id="rn-box"></div>';
+    var registrate = [];
+    EqRiunione.start({
+      el: $('rn-box'), sb: client(), codice: m.codice, nome: nome, host: true, meetingId: m.id,
+      uploadPart: async function (blob, file) {
+        var path = m.id + '/' + file;
+        var up = await client().storage.from('riunioni').upload(path, blob, { contentType: blob.type, upsert: true });
+        if (up.error) throw up.error;
+        registrate.push(path);
+        await client().from('meetings').update({ registrazioni: registrate }).eq('id', m.id);
+      },
+      onFine: async function () {
+        $('rn-room').innerHTML = '<div class="card"><h3 style="margin-top:0">📝 Creo il verbale…</h3><p class="muted">Claude sta scrivendo il verbale dalla trascrizione: ci vuole circa un minuto. Lo trovi poi in <b>📄 Verbali delle riunioni</b>.</p></div>';
+        var esito = await verbale(m.id);
+        $('rn-room').innerHTML = '<div class="card"><h3 style="margin-top:0">' + (esito.ok ? '✅ Verbale pronto' : '⚠️ Verbale non creato') + '</h3><p>' + esc(esito.ok ? 'Il PDF è in «Verbali delle riunioni».' : esito.error) + '</p>' +
+          '<div class="actions"><button type="button" class="primary" data-go="vb">📄 Vai ai verbali</button> <button type="button" id="rn-back">Torna alla chat</button></div></div>';
+        $('rn-back').onclick = esci;
+      }
+    });
+  }
+  function esci() { inRiunione = false; $('rn-room').hidden = true; $('rn-room').innerHTML = ''; $('rn-home').hidden = false; $('rn-home').style.display = 'grid'; aperte(); }
+  async function verbale(id) {
+    try {
+      var r = await fetch(A().SB + '/functions/v1/riunione-verbale', { method: 'POST', headers: { apikey: A().KEY, Authorization: 'Bearer ' + await A().token(), 'Content-Type': 'application/json' }, body: JSON.stringify({ id: id }) });
+      var d = await r.json().catch(function () { return {}; });
+      if (!r.ok) return { ok: false, error: d.error === 'vuota' ? 'Nessuna frase trascritta: la trascrizione funziona solo con Chrome o Edge e con il microfono acceso.' : (d.error || 'errore ' + r.status) };
+      return { ok: true };
+    } catch (e) { return { ok: false, error: e.message }; }
+  }
+  window.EqRiunioniAdmin = { load: function () {
+    if (!$('rn-nome').value) $('rn-nome').value = mioNome();
+    nonLetti = 0; $('nav-rn').hidden = true;
+    avviaChat(); if (!inRiunione) aperte();
+  }, verbale: verbale, client: client };
+})();
+</script>
+<script>
+/* Riunioni → Verbali: elenco delle riunioni con PDF, trascrizione e registrazioni */
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  if (!$('tab-vb')) return;
+  var A = function () { return window.EqAdmin; }, R = function () { return window.EqRiunioniAdmin; };
+  var esc = function (t) { return A().esc(t == null ? '' : String(t)); };
+  var lista = [];
+  var STATO = { aperta: '🟢 In corso', chiusa: '⏳ Verbale in preparazione', verbale: '✅ Verbale pronto', errore: '⚠️ Verbale non creato' };
+  async function apri(path) {
+    var w = window.open('', '_blank');
+    var r = await R().client().storage.from('riunioni').createSignedUrl(path, 3600);
+    if (r.error) { if (w) w.close(); alert('File non disponibile: ' + r.error.message); return; }
+    if (w) w.location = r.data.signedUrl; else location.href = r.data.signedUrl;
+  }
+  function disegna() {
+    var q = ($('vb-q').value || '').toLowerCase();
+    var l = lista.filter(function (m) { return !q || (m.titolo + ' ' + (m.partecipanti || []).join(' ') + ' ' + m.creato_da).toLowerCase().indexOf(q) >= 0; });
+    $('vb-list').innerHTML = l.length ? l.map(function (m) {
+      var d = new Date(m.iniziata || m.creato_il).toLocaleString('it-IT', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+      return '<div class="card"><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start"><div style="flex:1;min-width:220px">' +
+        '<h3 style="margin:0 0 4px">' + esc(m.titolo) + '</h3><div class="muted">' + esc(d) + ' · ' + esc(STATO[m.stato] || m.stato) + '</div>' +
+        '<div class="muted">Partecipanti: ' + esc((m.partecipanti || []).join(', ') || '—') + ' · organizzata da ' + esc(m.creato_da) + '</div>' +
+        (m.errore ? '<div class="err" style="font-size:.9rem">' + esc(m.errore) + '</div>' : '') + '</div>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
+        (m.pdf_path ? '<button type="button" class="primary" data-pdf="' + esc(m.pdf_path) + '">📄 Verbale PDF</button>' : '') +
+        (m.registrazioni || []).map(function (p, i) { return '<button type="button" data-pdf="' + esc(p) + '">🎬 Registrazione ' + (m.registrazioni.length > 1 ? (i + 1) : '') + '</button>'; }).join('') +
+        (m.stato !== 'aperta' ? '<button type="button" data-rifai="' + m.id + '">🔁 ' + (m.pdf_path ? 'Rifai il verbale' : 'Crea il verbale') + '</button>' : '') +
+        '<button type="button" class="danger" data-del="' + m.id + '">🗑️</button></div></div>' +
+        (m.verbale ? '<details style="margin-top:10px"><summary>Leggi il verbale</summary><div style="white-space:pre-wrap;font-size:.95rem;margin-top:8px">' + esc(m.verbale) + '</div></details>' : '') + '</div>';
+    }).join('') : '<p class="muted">Nessuna riunione' + (q ? ' trovata' : ' ancora: avviala da «Videochiamate e chat»') + '.</p>';
+  }
+  $('vb-list').addEventListener('click', async function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.pdf) apri(b.dataset.pdf);
+    if (b.dataset.rifai) { b.disabled = true; b.textContent = '⏳ Claude sta scrivendo…'; var r = await R().verbale(b.dataset.rifai); if (!r.ok) alert(r.error); load(); }
+    if (b.dataset.del) {
+      var m = lista.filter(function (x) { return x.id === b.dataset.del; })[0];
+      if (!m || !confirm('Eliminare la riunione «' + m.titolo + '» con verbale, trascrizione e registrazioni?')) return;
+      var files = (m.registrazioni || []).concat(m.pdf_path ? [m.pdf_path] : []);
+      if (files.length) await R().client().storage.from('riunioni').remove(files);
+      var r2 = await R().client().from('meetings').delete().eq('id', m.id);
+      if (r2.error) alert('Non eliminata: ' + r2.error.message); load();
+    }
+  });
+  $('vb-q').oninput = disegna; $('vb-ref').onclick = function () { load(); };
+  async function load() {
+    var r = await R().client().from('meetings').select('*').order('creato_il', { ascending: false }).limit(300);
+    if (r.error) { $('vb-list').innerHTML = '<p class="err">Non caricate: ' + esc(r.error.message) + '</p>'; return; }
+    lista = r.data || []; disegna();
+  }
+  window.EqVerbaliAdmin = { load: load, visibile: function () { return !$('tab-vb').hidden; } };
 })();
 </script>
 </body>
