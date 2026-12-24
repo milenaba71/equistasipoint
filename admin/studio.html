@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Equistasi Studio · Reel (ufficio)</title>
+  <!-- Programma dell'ufficio: un agente (Claude, ChatGPT o Grok) monta reel dalle foto, con voce, sottotitoli e musica.
+       Montaggio, pulizia della voce ed esportazione avvengono nel browser; l'agente passa dalla funzione Edge «studio-agent». -->
+  <style>
+    :root { --navy: #23266f; --red: #b52f26; --bg: #eef0f7; --card: #fff; --txt: #161a33; --muted: #5d6480; --border: #d9deeb; --yellow: #FADC00; }
+    * { box-sizing: border-box; } [hidden] { display: none !important; }
+    body { margin: 0; background: var(--bg); color: var(--txt); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    header { background: var(--navy); color: #fff; padding: 10px 16px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    header h1 { font-size: 1.05rem; margin: 0; } header .sp { flex: 1; } header a { color: #fff; } header .who { font-size: .85rem; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    input:not([type=range]):not([type=checkbox]):not([type=color]), select, textarea { padding: 7px 9px; border: 1px solid var(--border); border-radius: 8px; background: #fff; min-width: 0; }
+    textarea { width: 100%; resize: vertical; }
+    button, .file { padding: 8px 14px; border: 1px solid var(--border); border-radius: 8px; background: #fff; cursor: pointer; display: inline-block; }
+    button:hover, .file:hover { border-color: var(--navy); } button:disabled { opacity: .45; cursor: default; }
+    :focus-visible, .file:focus-within { outline: 3px solid #6f8cff; outline-offset: 1px; }
+    .primary { background: var(--navy); border-color: var(--navy); color: #fff; } .go { background: var(--yellow); border-color: var(--yellow); color: #1b1e5c; font-weight: 700; }
+    .small { padding: 4px 9px; } .file input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .muted { color: var(--muted); font-size: .87rem; } .err { color: var(--red); }
+    #login { max-width: 400px; margin: 40px auto; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; } #login label { display: block; font-weight: 600; margin: 12px 0 4px; } #login input { width: 100%; } #login button { margin-top: 14px; }
+    #studio { display: grid; grid-template-columns: minmax(290px, 1fr) minmax(260px, .9fr) minmax(340px, 1.25fr); height: calc(100vh - 55px); }
+    #studio > section { min-height: 0; overflow: auto; padding: 14px 16px; }
+    .left { background: var(--card); border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
+    #media { display: flex; flex-wrap: wrap; gap: 6px; max-height: 150px; overflow: auto; flex: none; }
+    .ph { position: relative; width: 64px; height: 64px; } .ph img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; }
+    .ph button { position: absolute; bottom: 2px; padding: 0; width: 24px; height: 24px; line-height: 1; } .ph button:nth-of-type(1) { left: 2px; } .ph button:nth-of-type(2) { right: 2px; }
+    #chat { flex: 1; min-height: 160px; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
+    .b { padding: 9px 12px; border-radius: 12px; max-width: 92%; white-space: pre-wrap; overflow-wrap: anywhere; } .b.ai { background: var(--bg); align-self: flex-start; } .b.me { background: var(--navy); color: #fff; align-self: flex-end; } .b.err { background: #fdecea; }
+    #status { min-height: 1.4em; } #ask { display: grid; gap: 8px; } #ask .line { display: flex; gap: 8px; } #ai { flex: 1; }
+    .mid { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+    #stage { flex: 1; min-height: 220px; width: 100%; display: flex; align-items: center; justify-content: center; position: relative; }
+    #view { max-width: 100%; max-height: 100%; border-radius: 12px; background: #0d0f33; } #empty { position: absolute; color: #fff; text-align: center; padding: 0 20%; }
+    .ctl { display: flex; gap: 8px; align-items: center; width: 100%; } #seek { flex: 1; min-width: 60px; } #time { font-variant-numeric: tabular-nums; }
+    .right h2 { font-size: 1rem; margin: 20px 0 8px; } .right h2:first-child { margin-top: 0; } .line { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    #scenes { list-style: none; padding: 0; margin: 0 0 8px; display: grid; gap: 8px; } #scenes li { display: flex; gap: 10px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 8px; }
+    #scenes img, .cardpic { width: 62px; height: 84px; object-fit: cover; border-radius: 8px; cursor: pointer; flex: none; } .cardpic { background: var(--navy); color: #fff; display: grid; place-items: center; font-size: .8rem; }
+    .sc { flex: 1; min-width: 0; display: grid; gap: 6px; } .sc select, .sc input { font-size: .85rem; padding: 4px 6px !important; } .sc input { width: 62px; }
+    #rec.on { background: var(--red); color: #fff; } #meter { width: 100%; } #v-box { margin-top: 10px; display: grid; gap: 8px; }
+    #note { position: fixed; top: 62px; left: 50%; transform: translateX(-50%); background: #161a33; color: #fff; padding: 11px 18px; border-radius: 10px; max-width: 90vw; z-index: 5; }
+    @media (max-width: 1000px) { #studio { display: block; height: auto; } #studio > section { overflow: visible; } #chat { max-height: 45vh; } #stage { height: 60vh; flex: none; } .left { border: 0; } }
+  </style>
+</head>
+<body>
+<header><h1>Equistasi Studio</h1><a href="./">Pannello ufficio</a><span class="sp"></span><span class="who" id="who"></span></header>
+<div id="login" hidden>
+  <h2>Accesso ufficio</h2>
+  <form id="login-f"><label for="em">Email</label><input type="email" id="em" autocomplete="username" required />
+    <label for="pw">Password</label><input type="password" id="pw" autocomplete="current-password" required />
+    <button class="primary">Entra</button><p id="login-msg" class="err" role="alert"></p></form>
+</div>
+<main id="studio" hidden>
+  <section class="left">
+    <div class="line"><label class="file">Carica foto<input type="file" id="files" accept="image/*" multiple /></label><button type="button" id="new">Nuovo reel</button><button type="button" id="undo" disabled>Annulla modifica</button><button type="button" id="out">Esci</button></div>
+    <div id="media"></div>
+    <div id="chat" role="log" aria-live="polite"></div>
+    <div id="status" class="muted" role="status"></div>
+    <form id="ask"><textarea id="msg" rows="3" placeholder="Es. Reel di 20 secondi sul nuovo kit, tono caldo, con la mia voce" aria-label="Messaggio per l’agente"></textarea>
+      <div class="line"><select id="ai" aria-label="Intelligenza artificiale"><option value="claude">Claude</option><option value="openai">ChatGPT</option><option value="grok">Grok</option></select><button class="primary" id="send">Invia</button></div>
+      <span class="muted">Le foto e i testi vengono inviati all’IA scelta. Usa foto di pazienti solo con il loro consenso.</span></form>
+  </section>
+  <section class="mid">
+    <div id="stage"><canvas id="view" width="1080" height="1920"></canvas><p id="empty">Carica le foto e chiedi all’agente il tuo reel</p></div>
+    <div class="ctl"><button type="button" id="play">▶ Anteprima</button><input type="range" id="seek" min="0" max="1" step="0.05" value="0" aria-label="Posizione nel video" /><span id="time" class="muted"></span></div>
+    <button type="button" class="go" id="export">Scarica video</button>
+  </section>
+  <section class="right">
+    <h2>Montaggio</h2>
+    <div class="line" style="margin-bottom:8px"><input id="title" maxlength="80" aria-label="Titolo" style="flex:1" /><select id="format" aria-label="Formato"><option value="9:16">9:16 Reel</option><option value="4:5">4:5 Post</option><option value="1:1">1:1 Quadrato</option><option value="16:9">16:9 YouTube</option></select></div>
+    <ol id="scenes"></ol><button type="button" id="add-card">Aggiungi scena con logo</button>
+    <h2>Voce</h2>
+    <textarea id="script" rows="4" maxlength="3000" placeholder="Copione da leggere (lo può scrivere l’agente)" aria-label="Copione"></textarea>
+    <div class="line" style="margin-top:6px"><button type="button" id="rec">● Registra</button><label class="file">Usa un file audio<input type="file" id="v-file" accept="audio/*" /></label></div>
+    <meter id="meter" min="0" max="1" high="0.95" hidden></meter>
+    <div id="v-box" hidden><span id="v-info" class="muted"></span>
+      <div class="line"><label for="level">Miglioramento</label><select id="level"><option value="off">Nessuno</option><option value="light">Leggero</option><option value="strong">Forte (stanza rumorosa)</option><option value="ai">Professionale IA (usa crediti)</option></select></div>
+      <div class="line"><button type="button" class="small" id="v-a">Ascolta prima</button><button type="button" class="small" id="v-b">Ascolta dopo</button><button type="button" class="small" id="v-s">Ferma ascolto</button><button type="button" class="small" id="v-del">Elimina voce</button></div>
+      <div class="line"><button type="button" class="small" id="v-fit">Adatta scene alla voce</button><button type="button" class="small" id="v-cap">Crea sottotitoli</button></div></div>
+    <h2>Musica</h2>
+    <div class="line"><label class="file">Carica musica<input type="file" id="m-file" accept="audio/*" /></label><span id="m-info" class="muted"></span><button type="button" class="small" id="m-del">Togli</button></div>
+    <div class="line" style="margin-top:6px"><label for="m-vol">Volume</label><input type="range" id="m-vol" min="0" max="1" step="0.05" /></div>
+    <p class="muted" style="margin:4px 0">Usa solo musica di cui avete i diritti.</p>
+    <h2>Aspetto</h2>
+    <div class="line"><label><input type="checkbox" id="l-logo" /> Logo</label><label><input type="checkbox" id="l-cap" /> Sottotitoli</label><label>Risalto <input type="color" id="l-acc" /></label><label>Scena logo <input type="color" id="l-card" /></label></div>
+  </section>
+</main>
+<div id="note" role="alert" hidden></div>
+<script type="module" src="studio/app.js"></script>
+</body>
+</html>

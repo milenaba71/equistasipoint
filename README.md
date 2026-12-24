@@ -45,6 +45,12 @@ Nella cartella [`elvy/`](elvy/README.md) c'è **Elvy**, l'app per lo sport: test
 - **Inglese**: la lingua segue quella dell'app (`localStorage` `tp-lang`; se manca, la lingua del telefono) e si cambia con il pulsante IT/EN in alto o con `?lang=en`. Il corso inglese sta nel bucket in `en/course.js` e `neuro/en/course.js` (stessi moduli e stessi progressi della versione italiana), i titoli dei video in `en/videos.json` e `neuro/en/videos.json`; per un video inglese aggiungere `url_en` alla voce. I PDF inglesi stanno in `en/docs/` (Easy Start: protocolli FPF, FPF muscolo-tendine-entesi, MSD, MTP, procedura neurologica e corso completo) e `neuro/en/docs/` (corso completo Neuro), con nomi inglesi: `accesso.js` (`EN_PDF`) traduce i nomi italiani usati dal corso; se un PDF inglese manca nella mappa si apre quello italiano. Se cambia una lezione italiana va aggiornata anche quella inglese.
 - Per modificare le lezioni: scaricare `course.js` dal bucket `academy`, modificarlo e ricaricarlo (Supabase → Storage), **non** rimetterlo nel repository.
 
+## Equistasi Studio (reel con l'IA, solo ufficio)
+[`admin/studio.html`](admin/studio.html): un agente (Claude, ChatGPT o Grok, a scelta) monta reel dalle foto; voce registrata e migliorata, sottotitoli, musica, esportazione MP4. Accesso con l'account dell'ufficio (`news_editors`).
+- Montaggio, pulizia della voce ed esportazione avvengono nel browser (`admin/studio/`: `app.js` pagina, `agent.js` ciclo dell'agente, `render.js` disegno e MP4, `audio.js` voce e missaggio; `mp4-muxer.js` è una libreria MIT). Il lavoro resta salvato in quel browser. Usare Chrome o Edge su computer.
+- Funzione Edge `studio-agent` (deploy con verify_jwt = false): istruzioni e strumenti dell'agente in `tools.ts`. Uno strumento nuovo va descritto lì ed eseguito in `agent.js`.
+- Segreti: `ANTHROPIC_API_KEY` (o quella del chatbot nel Vault), `OPENAI_API_KEY` per ChatGPT, `XAI_API_KEY` per Grok; modelli modificabili con `STUDIO_OPENAI_MODEL` e `STUDIO_XAI_MODEL`. Voce generata, pulizia professionale e sottotitoli precisi usano la chiave ElevenLabs di ELYOU.
+
 ## Struttura
 | File | Contenuto |
 |---|---|

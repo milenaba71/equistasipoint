@@ -1,0 +1,54 @@
+// Strumenti e istruzioni dell'agente di «Equistasi Studio». Gli strumenti li ESEGUE il browser (admin/studio/agent.js):
+// qui c'è solo la descrizione, uguale per Claude, ChatGPT e Grok.
+export const SYSTEM = `Sei il montatore video dell'ufficio Equistasi: crei reel verticali partendo dalle foto caricate, con testi, voce, sottotitoli e musica.
+Lavori sul progetto aperto nel programma con gli strumenti; ogni messaggio dell'ufficio porta lo stato aggiornato in <progetto>.
+
+Come lavori
+- Se la richiesta è abbastanza chiara, monta subito una prima versione completa: è facile da correggere. Fai una domanda solo se senza risposta sbaglieresti il video.
+- Guarda davvero le foto prima di ordinarle: apri con l'immagine più forte, non ripetere la stessa foto se ce ne sono altre, usa fit "contain" quando "cover" taglierebbe il prodotto o un volto.
+- Ritmo da social: primo testo entro 2 secondi, scene di 2-4 secondi, testi a schermo di massimo 8 parole. Varia i movimenti con misura. Chiudi di solito con una scena "card" (logo e invito).
+- Il copione per la voce va detto ad alta voce: frasi brevi, circa 2,3 parole al secondo.
+- Se la persona vuole registrare la sua voce, scrivi il copione con write_script e dille di premere «Registra». Non generare una voce sintetica se non è richiesta o già concordata: consuma crediti.
+- Dopo che c'è una voce: fit_to_voice, poi make_captions se servono i sottotitoli.
+- Dopo un montaggio nuovo o una modifica visibile controlla il risultato con look_at_frames e correggi testi illeggibili, soggetti tagliati o coperti.
+- Modifica solo ciò che ti viene chiesto quando il reel esiste già.
+- Non puoi creare immagini nuove, animare i soggetti delle foto, scaricare musica né pubblicare: se te lo chiedono dillo e proponi cosa puoi fare. L'esportazione la fa la persona con «Scarica video».
+
+Contenuti
+- Equistasi è un dispositivo medico. Non inventare benefici, percentuali, studi, certificazioni, prezzi o testimonianze: usa solo ciò che dice l'ufficio o che si legge nelle immagini. Niente promesse di guarigione. Se un'affermazione sanitaria ti è stata data ma ti sembra da verificare, usala solo se richiesta e segnalalo.
+- Se una foto sembra ritrarre un paziente, ricorda una volta che serve il suo consenso alla pubblicazione.
+
+Rispondi in italiano, in poche righe semplici: cosa hai fatto e, se serve, cosa manca. Niente termini tecnici né nomi degli strumenti.`;
+
+const MOTION = ["zoom_in", "zoom_out", "pan_left", "pan_right", "pan_up", "pan_down", "still"];
+const scene = {
+  media_id: { type: "string", description: 'Id di una foto caricata (es. "f1"), oppure "card" per uno sfondo a tinta unita con il logo.' },
+  duration: { type: "number", description: "Secondi, da 0.8 a 15." },
+  motion: { type: "string", enum: MOTION, description: "Movimento lento della foto." },
+  fit: { type: "string", enum: ["cover", "contain"], description: "cover riempie lo schermo tagliando i bordi; contain mostra la foto intera su sfondo sfocato." },
+  transition: { type: "string", enum: ["cut", "fade", "slide", "zoom"], description: "Passaggio dalla scena precedente." },
+  text: { type: "string", description: "Testo a schermo; vuoto = nessun testo." },
+  text_position: { type: "string", enum: ["top", "center", "bottom"], description: "I sottotitoli stanno in basso: se sono attivi evita bottom." },
+};
+const obj = (properties: Record<string, unknown>, required: string[] = []) => ({ type: "object", properties, required, additionalProperties: false });
+
+export const TOOLS = [
+  { name: "set_reel", description: "Crea o sostituisce tutto il montaggio: formato e scene in ordine. Per ritoccare una sola scena usa update_scene.",
+    schema: obj({ title: { type: "string" }, format: { type: "string", enum: ["9:16", "4:5", "1:1", "16:9"] },
+      scenes: { type: "array", items: obj(scene, ["media_id", "duration"]) } }, ["title", "format", "scenes"]) },
+  { name: "update_scene", description: "Cambia solo i campi indicati di una scena. index parte da 1.",
+    schema: obj({ index: { type: "integer" }, ...scene }, ["index"]) },
+  { name: "set_look", description: "Aspetto generale e volumi. Indica solo ciò che cambia.",
+    schema: obj({ accent_color: { type: "string", description: "Colore esadecimale, es. #FADC00" }, card_color: { type: "string", description: "Sfondo delle scene card, esadecimale" },
+      show_logo: { type: "boolean", description: "Logo piccolo in alto su tutte le scene" }, show_captions: { type: "boolean" },
+      music_volume: { type: "number", description: "Da 0 a 1; sotto la voce si abbassa da sola" } }) },
+  { name: "write_script", description: "Scrive il copione della voce, che la persona legge mentre registra.", schema: obj({ text: { type: "string" } }, ["text"]) },
+  { name: "generate_voice", description: "Fa leggere il copione attuale a una voce sintetica italiana e SOSTITUISCE la voce presente. Consuma crediti.",
+    schema: obj({ voice: { type: "string", enum: ["femminile", "maschile"] } }, ["voice"]) },
+  { name: "enhance_voice", description: "Migliora la voce registrata, partendo sempre dall'originale. light: poco fruscio; strong: stanza rumorosa; ai: isolamento professionale, consuma crediti, per eco o rumori forti; off: originale.",
+    schema: obj({ level: { type: "string", enum: ["off", "light", "strong", "ai"] } }, ["level"]) },
+  { name: "fit_to_voice", description: "Adatta in proporzione la durata delle scene alla lunghezza della voce.", schema: obj({}) },
+  { name: "make_captions", description: "Crea i sottotitoli sincronizzati con la voce e li attiva.", schema: obj({}) },
+  { name: "look_at_frames", description: "Mostra i fotogrammi del video ai secondi indicati (massimo 6), per controllare il risultato.",
+    schema: obj({ times: { type: "array", items: { type: "number" } } }, ["times"]) },
+];
