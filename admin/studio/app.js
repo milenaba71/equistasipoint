@@ -17,9 +17,9 @@ async function api(action, body, signal) {
   if (!sess) throw new Error('Entra con l’account dell’ufficio.');
   if (Date.now() > sess.exp - 60000) { try { await auth('refresh_token', { refresh_token: sess.rt }); } catch { logout(); throw new Error('Sessione scaduta: entra di nuovo.'); } }
   const blob = body instanceof Blob;
-  let r; try { r = await fetch(SB + '/functions/v1/studio-agent?action=' + action, { method: 'POST', signal, headers: { apikey: KEY, Authorization: 'Bearer ' + sess.at, 'Content-Type': blob ? 'audio/wav' : 'application/json' }, body: blob ? body : JSON.stringify(body || {}) }); }
+  let r; try { r = await fetch(SB + '/functions/v1/studio-agent?action=' + action, { method: 'POST', signal, headers: { apikey: KEY, Authorization: 'Bearer ' + sess.at, 'Content-Type': blob ? body.type || 'audio/wav' : 'application/json' }, body: blob ? body : JSON.stringify(body || {}) }); }
   catch (e) { if (e.name === 'AbortError') throw e; throw new Error('Non riesco a collegarmi al servizio. Controlla la connessione e riprova.'); }
-  if (r.ok) return r.headers.get('content-type')?.includes('json') ? r.json() : r.arrayBuffer();
+  if (r.ok) return r.headers.get('content-type')?.includes('json') ? r.json() : action === 'hf_file' ? r.blob() : r.arrayBuffer();
   const d = await r.json().catch(() => ({}));
   if (r.status === 401) { logout(); throw new Error('Sessione scaduta: entra di nuovo.'); }
   if (r.status === 403) throw new Error('Questo account non è abilitato.');
@@ -193,43 +193,85 @@ async function sheet(times) {
   for (const [i, t] of times.entries()) { await seek(t, P); draw(fx, W, H, t, P); x.drawImage(f, i % cols * w, Math.floor(i / cols) * h, w, h); }
   return out.toDataURL('image/jpeg', 0.8).split(',')[1];
 }
-/* ── Higgsfield: account condiviso, animazioni confermate una per una ── */
+/* ── Higgsfield: account condiviso, ogni spesa confermata dalla persona ── */
 async function hfStatus() {
   try { P.hf = await api('hf_status'); } catch { P.hf = null; }
-  const h = P.hf; $('hf-info').textContent = !h ? 'Non disponibile in questo momento.' : h.connected ? `Collegato all’account di ${h.by}. Oggi usati ${h.used} crediti su ${h.limit}.` : 'Non collegato. Chi ha l’account Higgsfield lo collega una volta: poi tutto l’ufficio può animare le foto con i suoi crediti.';
+  const h = P.hf; $('hf-info').textContent = !h ? 'Non disponibile in questo momento.' : h.connected ? `Collegato all’account di ${h.by}. Oggi usati ${h.used} crediti su ${h.limit}.` : 'Non collegato. Chi ha l’account Higgsfield lo collega una volta: poi tutto l’ufficio può creare immagini, video, voci e musica con i suoi crediti.';
   $('hf-go').hidden = !h || h.connected; $('hf-own').hidden = !h?.mine; if (h) $('hf-lim').value = h.limit;
 }
 $('hf-go').onclick = () => busy($('hf-go'), 'Apro Higgsfield…', async () => { location.href = (await api('hf_connect')).url; });
 $('hf-lim').onchange = async () => { try { await api('hf_limit', { limit: +$('hf-lim').value }); note('Tetto giornaliero aggiornato.'); } catch (e) { note(e.message); } hfStatus(); };
 $('hf-off').onclick = async () => { if (!confirm('Scollego il tuo account Higgsfield? L’ufficio non potrà più usare i tuoi crediti.')) return; try { await api('hf_disconnect'); } catch (e) { note(e.message); } hfStatus(); };
-function confirmCost(m, q, a, signal) {
+const NAMES = { generate_image: 'un’immagine', generate_video: 'un video', generate_audio: 'un audio', upscale_image: 'un ingrandimento dell’immagine', upscale_video: 'un miglioramento del video', remove_background: 'lo sfondo rimosso', outpaint_image: 'un’immagine più ampia', reframe: 'un video in un altro formato', voice_change: 'una nuova voce sul video' };
+function confirmCost(q, why, pic, signal) {
   return new Promise((ok, no) => {
-    const b = bubble('ai', ''), end = (v) => { signal.removeEventListener('abort', stopIt); b.querySelectorAll('button').forEach((x) => x.remove()); b.append(el('b', { textContent: v ? 'Confermato' : 'Non animata' })); ok(v); }, stopIt = () => { end(false); no(new DOMException('', 'AbortError')); };
-    b.append(el('img', { src: m.thumb, alt: m.name, className: 'askpic' }), el('p', { textContent: `Animo questa foto per ${a.seconds} secondi? Costa ${q.credits} crediti Higgsfield (oggi ne restano ${q.left}).` }),
-      el('div', { className: 'line' }, el('button', { type: 'button', className: 'primary', textContent: `Sì, usa ${q.credits} crediti`, disabled: q.credits > q.left, onclick: () => end(true) }), el('button', { type: 'button', textContent: 'No', onclick: () => end(false) })));
+    const b = bubble('ai', ''), end = (v) => { signal.removeEventListener('abort', stopIt); b.querySelectorAll('button').forEach((x) => x.remove()); b.append(el('b', { textContent: v ? 'Confermato' : 'Non avviato' })); ok(v); }, stopIt = () => { end(false); no(new DOMException('', 'AbortError')); };
+    const known = q.credits !== null, over = known ? q.credits > q.left : q.left <= 0, extra = [q.count > 1 && q.count + ' varianti', q.seconds && q.seconds + ' secondi', q.model && q.model !== 'auto' && q.model].filter(Boolean).join(', ');
+    b.append(...(pic ? [el('img', { src: pic, alt: '', className: 'askpic' })] : []), el('p', {}, el('b', { textContent: why || 'Richiesta a Higgsfield' })),
+      el('p', { textContent: `Creo ${NAMES[q.tool] || 'con lo strumento «' + q.tool + '»'}${extra ? ' (' + extra + ')' : ''}. ` + (known ? `Costa ${q.credits} crediti Higgsfield` : 'Higgsfield non dice prima quanto costa') + ` (oggi ne restano ${q.left}).` + (over ? ' Supera il tetto di oggi.' : '') }),
+      el('details', {}, el('summary', { textContent: 'Dettagli' }), el('p', { className: 'muted', textContent: q.detail })),
+      el('div', { className: 'line' }, el('button', { type: 'button', className: 'primary', textContent: known ? `Sì, usa ${q.credits} crediti` : 'Sì, procedi', disabled: over, onclick: () => end(true) }), el('button', { type: 'button', textContent: 'No', onclick: () => end(false) })));
     b.scrollIntoView({ block: 'nearest' }); signal.addEventListener('abort', stopIt); status('Aspetto la tua conferma…');
   });
 }
-async function animate(m, a, signal) {
+const nap = (ms) => new Promise((z) => setTimeout(z, ms));
+async function hfUpload(m, crop) {            // una foto o clip del progetto diventa un file sull'account; si carica una volta sola
+  if (!crop && m.remote) return m.remote;
+  const blob = m.video ? new Blob([m.blob], { type: 'video/mp4' }) : await new Promise((ok) => (crop || canvasOf(m.bitmap, 2048)).toBlob(ok, 'image/jpeg', 0.92));
+  if (blob.size > 24e6) throw new Error('Il file è troppo grande per Higgsfield da qui (massimo 24 MB).');
+  const id = (await api('hf_upload', blob)).media_id; if (!crop) m.remote = id; return id;
+}
+async function withMedia(v) {                 // «f1» nei parametri → il file caricato
+  if (Array.isArray(v)) return Promise.all(v.map(withMedia));
+  if (v && typeof v === 'object') return Object.fromEntries(await Promise.all(Object.entries(v).map(async ([k, x]) => [k, await withMedia(x)])));
+  return typeof v === 'string' && P.media.has(v) ? hfUpload(P.media.get(v)) : v;
+}
+const firstPic = (v) => { const id = JSON.stringify(v).match(/"(f\d+)"/)?.[1]; return P.media.get(id)?.thumb; };
+async function bring(job, as, name) {         // risultato di Higgsfield → progetto
+  const blob = await api('hf_file', { job_id: job });
+  if (blob.type.startsWith('audio/')) {
+    const buffer = await decode(await blob.arrayBuffer());
+    if (as === 'music') P.music = { name, blob, buffer }; else await setVoice(mono(buffer), 'generata');
+    return { audio: as === 'music' ? 'Musica aggiunta.' : 'Voce aggiunta.' };
+  }
+  const id = 'f' + nextId++; await putMedia(id, name, blob, blob.type.startsWith('video/')); return { id };
+}
+async function ordered(tool, args, a, name, pic, signal) {
+  const r = await api('hf_call', { tool, arguments: args }, signal); if (!r.confirm) return { text: r.text };
+  if (!await confirmCost(r.confirm, a.why, pic, signal)) throw new Error('La persona non ha confermato: non riproporlo, continua con quello che c’è.');
+  const s = await api('hf_start', { id: r.confirm.id }), t0 = Date.now(); hfStatus();      // da qui i crediti sono spesi: non si interrompe a metà
+  if (!s.jobs) return { text: 'Eseguito. Risposta di Higgsfield: ' + s.text };
+  let j; for (let bad = 0; ;) {
+    status(`Higgsfield sta lavorando… ${Math.round((Date.now() - t0) / 1000)} s`);
+    try { j = await api('hf_jobs', { id: r.confirm.id }); bad = 0; if (j.done) break; } catch (e) { if (++bad > 5) throw e; }
+    if (Date.now() - t0 > 20 * 60000) throw new Error('Ci sta mettendo troppo: quando è pronto si riprende con import_from_higgsfield. Lavori: ' + (j?.jobs || []).map((x) => x.job_id).join(', '));
+    await nap(3000);
+  }
+  const added = [], said = [];
+  for (const x of j.jobs) {
+    if (!x.ready) { said.push(`Non riuscito (${x.status}${x.error ? ': ' + x.error : ''}).`); continue; }
+    try { const f = await bring(x.job_id, a.use_audio_as, name); if (f.id) { added.push(f.id); said.push(`Aggiunto "${f.id}" (job_id ${x.job_id}).`); } else said.push(f.audio); }
+    catch (e) { said.push(`Creato ma non importato (job_id ${x.job_id}): ${e.message}`); }
+  }
+  hfStatus(); return { text: said.join(' '), added };
+}
+async function higgsfield(what, a, signal) {
+  if (what === 'higgsfield_tools') return api('hf_tools', a, signal);
+  if (what === 'import_from_higgsfield') { const f = await bring(a.job_id, a.use_audio_as, 'Da Higgsfield'); return { text: f.id ? `Aggiunto "${f.id}".` : f.audio, added: f.id ? [f.id] : [] }; }
+  if (what === 'higgsfield') return ordered(a.tool, await withMedia(a.arguments || {}), a, String(a.why || 'Creato con l’IA').slice(0, 60), firstPic(a.arguments || {}), signal);
+  const m = P.media.get(a.media_id); if (!m || m.video) throw new Error('Serve l’id di una foto caricata.');
   const [W, H] = FORMATS[P.project.format], w = W > H ? 1280 : 720, h = Math.round(w * H / W), c = el('canvas', { width: w, height: h }), k = Math.max(w / m.bitmap.width, h / m.bitmap.height), x = c.getContext('2d');
   x.imageSmoothingQuality = 'high'; x.drawImage(m.bitmap, (w - m.bitmap.width * k) / 2, (h - m.bitmap.height * k) / 2, m.bitmap.width * k, m.bitmap.height * k);
-  const seconds = Math.round(num(a.duration, 4, 10, 5));
-  const q = await api('hf_quote', { image: c.toDataURL('image/jpeg', 0.92).split(',')[1], prompt: a.motion_prompt, duration: seconds, quality: a.quality, ratio: { '9:16': '9:16', '4:5': '3:4', '1:1': '1:1', '16:9': '16:9' }[P.project.format] }, signal);
-  if (!await confirmCost(m, q, { seconds }, signal)) throw new Error('La persona non ha confermato la spesa: usa la foto con un movimento normale.');
-  await api('hf_start', { id: q.id }); const t0 = Date.now();      // da qui i crediti sono spesi: non si interrompe a metà
-  for (let bad = 0; Date.now() - t0 < 15 * 60000;) {
-    status(`Higgsfield sta animando la foto… ${Math.round((Date.now() - t0) / 1000)} s`);
-    let r; try { r = await api('hf_result', { id: q.id }); bad = 0; } catch (e) { if (/non ha potuto|scaduto|scaduta/.test(e.message) || ++bad > 5) throw e; await new Promise((z) => setTimeout(z, 5000)); continue; }
-    if (r instanceof ArrayBuffer) { const id = 'f' + nextId++; await putMedia(id, m.name + ' (animata)', new Blob([r], { type: 'video/mp4' }), true); changed(); hfStatus(); return id; }
-    await new Promise((z) => setTimeout(z, 3000));
-  }
-  throw new Error('L’animazione ci sta mettendo troppo: la trovi comunque sull’account Higgsfield.');
+  const value = await hfUpload(m, c), high = a.quality === 'alta';
+  return ordered('generate_video', { params: { model: high ? 'auto' : 'grok_video_v15_lite', prompt: String(a.motion_prompt || '').slice(0, 1500), duration: Math.round(num(a.duration, 4, 10, 5)), resolution: '720p', aspect_ratio: { '9:16': '9:16', '4:5': '3:4', '1:1': '1:1', '16:9': '16:9' }[P.project.format],
+    ...(high ? { mode: 'omni_reference', generate_audio: false } : {}), medias: [{ value, role: 'start_image' }] } }, { why: 'Animo questa foto' }, m.name + ' (animata)', m.thumb, signal);
 }
-const DOING = { set_reel: 'Monto le scene…', update_scene: 'Ritocco una scena…', set_look: 'Sistemo l’aspetto…', write_script: 'Scrivo il copione…', generate_voice: 'Genero la voce…', enhance_voice: 'Miglioro la voce…', fit_to_voice: 'Sincronizzo con la voce…', make_captions: 'Creo i sottotitoli…', look_at_frames: 'Controllo il risultato…', animate_photo: 'Preparo l’animazione…' };
+function strip(list) { const c = el('canvas', { width: 384 * list.length, height: 512 }), x = c.getContext('2d'); list.forEach((m, i) => { const k = Math.min(384 / m.bitmap.width, 512 / m.bitmap.height); x.drawImage(m.bitmap, i * 384, 0, m.bitmap.width * k, m.bitmap.height * k); }); return c.toDataURL('image/jpeg', 0.8).split(',')[1]; }
+const DOING = { set_reel: 'Monto le scene…', update_scene: 'Ritocco una scena…', set_look: 'Sistemo l’aspetto…', write_script: 'Scrivo il copione…', generate_voice: 'Genero la voce…', enhance_voice: 'Miglioro la voce…', fit_to_voice: 'Sincronizzo con la voce…', make_captions: 'Creo i sottotitoli…', look_at_frames: 'Controllo il risultato…', animate_photo: 'Preparo l’animazione…', higgsfield: 'Chiedo a Higgsfield…', higgsfield_tools: 'Cerco lo strumento giusto…', import_from_higgsfield: 'Prendo il lavoro da Higgsfield…' };
 const status = (t) => { $('status').textContent = DOING[t] || t; };
-const agent = new Agent({ P, api, changed, sheet, animate, voiceFromScript, setLevel, captions, status });
+const agent = new Agent({ P, api, changed, sheet, higgsfield, strip, voiceFromScript, setLevel, captions, status });
 function bubble(who, t) { const b = el('div', { className: 'b ' + who, textContent: t }); $('chat').append(b); b.scrollIntoView({ block: 'nearest' }); return b; }
-function hello() { bubble('ai', 'Ciao! Carica le foto e dimmi che reel vuoi: argomento, a chi è rivolto e quanto deve durare. Al montaggio penso io.'); }
+function hello() { bubble('ai', 'Ciao! Carica le foto e dimmi che reel vuoi: argomento, a chi è rivolto e quanto deve durare. Al montaggio penso io. Con Higgsfield collegato posso anche creare immagini, video, voci e musica, o riprendere i lavori già fatti.'); }
 let ctrl = null;
 $('ask').onsubmit = async (e) => {
   e.preventDefault(); if (ctrl) return ctrl.abort();

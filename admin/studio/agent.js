@@ -20,8 +20,8 @@ export function summary(P) {
   let at = 0; const p = P.project;
   return {
     titolo: p.title, formato: p.format, durata_totale: +total(p).toFixed(2),
-    foto: [...P.media.values()].map((m) => ({ id: m.id, nome: m.name, misure: m.bitmap.width + 'x' + m.bitmap.height, ...(m.video ? { tipo: 'clip animata', secondi: +m.seconds.toFixed(1) } : {}) })),
-    voce_ia: !!P.tts, animazioni_ia: !!P.hf?.connected,
+    foto: [...P.media.values()].map((m) => ({ id: m.id, nome: m.name, misure: m.bitmap.width + 'x' + m.bitmap.height, ...(m.video ? { tipo: 'video', secondi: +m.seconds.toFixed(1) } : {}) })),
+    voce_ia: !!P.tts, higgsfield: !!P.hf?.connected,
     scene: p.scenes.map((s, i) => { const o = { index: i + 1, inizio: +at.toFixed(2), ...s }; at += s.duration; return o; }),
     aspetto: p.look, copione: p.script,
     voce: P.voice ? { secondi: +(P.voice.raw.length / SR).toFixed(2), origine: P.voice.source, miglioramento: P.voice.level } : null,
@@ -30,7 +30,7 @@ export function summary(P) {
 }
 
 export class Agent {
-  // host: { P, api(action, body), changed(), sheet(times), animate(foto, args, signal), voiceFromScript(voice), setLevel(level), captions(), status(text) }
+  // host: { P, api(action, body), changed(), sheet(times), higgsfield(strumento, args, signal), strip(foto), voiceFromScript(voice), setLevel(level), captions(), status(text) }
   constructor(host) { this.h = host; this.reset(); }
   reset() { this.history = []; this.provider = null; this.seen = new Set(); this.log = []; }
 
@@ -57,11 +57,12 @@ export class Agent {
       case 'enhance_voice': if (!P.voice) throw new Error('Non c’è ancora una voce.'); await this.h.setLevel(one(a.level, ['off', 'light', 'strong', 'ai'], 'light')); break;
       case 'fit_to_voice': this.fit(); break;
       case 'make_captions': { const how = await this.h.captions(); this.h.changed(); return { content: `${p.captions.length} sottotitoli creati ${how === 'exact' ? 'dalla voce' : 'dal copione, con tempi stimati'}.` }; }
-      case 'animate_photo': {
-        const m = P.media.get(a.media_id); if (!m || m.video) throw new Error('Serve l’id di una foto caricata.');
-        if (!P.hf?.connected) throw new Error('Higgsfield non è collegato: si collega dal riquadro «Animazioni».');
-        const id = await this.h.animate(m, a, signal); this.seen.add(id);
-        return { content: `Clip pronta: id "${id}", ${P.media.get(id).seconds.toFixed(1)} secondi. Stato: ` + JSON.stringify(summary(P)) };
+      case 'animate_photo': case 'higgsfield': case 'higgsfield_tools': case 'import_from_higgsfield': {
+        if (!P.hf?.connected) throw new Error('Higgsfield non è collegato: si collega dal riquadro «Higgsfield».');
+        const r = await this.h.higgsfield(name, a, signal); if (!r.added) return { content: r.text };
+        r.added.forEach((id) => this.seen.add(id)); this.h.changed();
+        const pics = r.added.map((id) => P.media.get(id));
+        return { content: r.text + '\nStato: ' + JSON.stringify(summary(P)), ...(pics.length ? { image: pics.length === 1 ? pics[0].small : this.h.strip(pics) } : {}) };
       }
       case 'look_at_frames': {
         if (!p.scenes.length) throw new Error('Il montaggio è vuoto.');
@@ -92,7 +93,7 @@ export class Agent {
     const fresh = [...P.media.values()].filter((m) => !this.seen.has(m.id)).slice(0, 30);
     let input = { text: `${intro}<progetto>${JSON.stringify(summary(P))}</progetto>\n${text}`, images: fresh.map((m) => ({ label: `Foto ${m.id}`, data: m.small })) };
     this.log.push('Ufficio: ' + text);
-    for (let n = 0; n < 24; n++) {
+    for (let n = 0; n < 40; n++) {
       signal.throwIfAborted();
       const r = await this.h.api('step', { provider, history: this.history, ...input }, signal);
       this.history.push(...r.append); fresh.forEach((m) => this.seen.add(m.id));

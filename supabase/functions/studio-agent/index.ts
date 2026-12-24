@@ -14,7 +14,8 @@
 //   isolate     corpo audio   → audio/mpeg (voce ripulita)
 //   transcribe  corpo audio   → {words:[{text,start,end}]}
 //   hf_status | hf_connect | hf_finish {code,state} | hf_limit {limit} | hf_disconnect    account Higgsfield condiviso
-//   hf_quote {image,prompt,duration,ratio,quality} → {id,credits,left}; hf_start {id}; hf_result {id} → {pending} o video/mp4
+//   hf_tools {query|name} → {text}; hf_upload corpo file → {media_id}; hf_call {tool,arguments} → {text} o {confirm}
+//   hf_start {id} (dopo la conferma) → {jobs,text}; hf_jobs {id} → {done,jobs}; hf_file {job_id} → il file
 import Anthropic from "npm:@anthropic-ai/sdk@1";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { SYSTEM, TOOLS } from "./tools.ts";
@@ -204,6 +205,8 @@ Deno.serve(async (req) => {
       return reply({ words: (d.words || []).filter((w: Any) => w.type === "word").map((w: Any) => ({ text: w.text, start: w.start, end: w.end })) }, 200, o);
     }
 
+    if (action === "hf_upload") return reply(await HF.upload((req.headers.get("content-type") || "").split(";")[0], await readBody(req, MAX_AUDIO)), 200, o);
+
     let b: Any;
     try { b = JSON.parse(new TextDecoder().decode(await readBody(req, MAX_JSON))); }
     catch (e) { if (e instanceof Fail) throw e; return reply({ error: "json" }, 400, o); }
@@ -214,12 +217,11 @@ Deno.serve(async (req) => {
       case "hf_finish": return reply(await HF.finish(email, o, String(b.code || ""), String(b.state || "")), 200, o);
       case "hf_limit": return reply(await HF.owner(email, { limit: b.limit }), 200, o);
       case "hf_disconnect": return reply(await HF.owner(email, { disconnect: true }), 200, o);
-      case "hf_quote": return reply(await HF.quote(email, b), 200, o);
+      case "hf_tools": return reply(await HF.tools(b), 200, o);
+      case "hf_call": return reply(await HF.call(email, b), 200, o);
       case "hf_start": return reply(await HF.start(email, String(b.id || "")), 200, o);
-      case "hf_result": {
-        const v = await HF.result(email, String(b.id || ""));
-        return v ? new Response(v.body, { headers: { ...cors(o), "Content-Type": "video/mp4" } }) : reply({ pending: true }, 200, o);
-      }
+      case "hf_jobs": return reply(await HF.jobs(email, String(b.id || "")), 200, o);
+      case "hf_file": { const v = await HF.file(String(b.job_id || "")); return new Response(v.body, { headers: { ...cors(o), "Content-Type": v.headers.get("Content-Type")! } }); }
     }
     if (action === "tts") {
       const text = String(b.text || "").trim();
