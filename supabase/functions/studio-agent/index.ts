@@ -13,9 +13,12 @@
 //   tts   JSON {text, voice}  → audio/mpeg
 //   isolate     corpo audio   → audio/mpeg (voce ripulita)
 //   transcribe  corpo audio   → {words:[{text,start,end}]}
+//   hf_status | hf_connect | hf_finish {code,state} | hf_limit {limit} | hf_disconnect    account Higgsfield condiviso
+//   hf_quote {image,prompt,duration,ratio,quality} → {id,credits,left}; hf_start {id}; hf_result {id} → {pending} o video/mp4
 import Anthropic from "npm:@anthropic-ai/sdk@1";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { SYSTEM, TOOLS } from "./tools.ts";
+import { higgsfield } from "./higgsfield.ts";
 
 const ORIGINS = ["https://app.equistasi.com", "http://localhost:8765", "http://localhost:8000"];
 const MAX_JSON = 15_000_000, MAX_AUDIO = 25_000_000;
@@ -39,6 +42,7 @@ function cors(origin: string | null) {
     "Vary": "Origin",
   };
 }
+const HF = higgsfield(admin, Fail);
 const reply = (body: unknown, status: number, origin: string | null) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors(origin), "Content-Type": "application/json" } });
 
@@ -177,7 +181,7 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return reply({ error: "method" }, 405, o);
   if (!o || !ORIGINS.includes(o)) return reply({ error: "origin" }, 403, o);
   const { data: u } = await admin.auth.getUser((req.headers.get("authorization") || "").replace(/^Bearer\s+/i, ""));
-  const email = u?.user?.email;
+  const email = u?.user?.email?.toLowerCase();
   if (!email) return reply({ error: "login" }, 401, o);
   const { data: ed } = await admin.from("news_editors").select("email").ilike("email", email).maybeSingle();
   if (!ed) return reply({ error: "non autorizzato" }, 403, o);
@@ -204,6 +208,19 @@ Deno.serve(async (req) => {
     try { b = JSON.parse(new TextDecoder().decode(await readBody(req, MAX_JSON))); }
     catch (e) { if (e instanceof Fail) throw e; return reply({ error: "json" }, 400, o); }
 
+    switch (action) {
+      case "hf_status": return reply(await HF.status(email), 200, o);
+      case "hf_connect": return reply(await HF.connect(email, o), 200, o);
+      case "hf_finish": return reply(await HF.finish(email, o, String(b.code || ""), String(b.state || "")), 200, o);
+      case "hf_limit": return reply(await HF.owner(email, { limit: b.limit }), 200, o);
+      case "hf_disconnect": return reply(await HF.owner(email, { disconnect: true }), 200, o);
+      case "hf_quote": return reply(await HF.quote(email, b), 200, o);
+      case "hf_start": return reply(await HF.start(email, String(b.id || "")), 200, o);
+      case "hf_result": {
+        const v = await HF.result(email, String(b.id || ""));
+        return v ? new Response(v.body, { headers: { ...cors(o), "Content-Type": "video/mp4" } }) : reply({ pending: true }, 200, o);
+      }
+    }
     if (action === "tts") {
       const text = String(b.text || "").trim();
       if (!text || text.length > 3000) throw new Fail(400, "Il copione è vuoto o troppo lungo (massimo 3000 caratteri).");

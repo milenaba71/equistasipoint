@@ -9,7 +9,7 @@ const ease = (x) => x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
 
 function picture(c, W, H, m, s, k) {
   if (!m) return;
-  const iw = m.bitmap.width, ih = m.bitmap.height, contain = s.fit === 'contain';
+  const pic = m.video && m.video.readyState >= 2 ? m.video : m.bitmap, iw = pic.videoWidth || pic.width, ih = pic.videoHeight || pic.height, contain = s.fit === 'contain';
   if (contain) {
     const z = Math.max(W / iw, H / ih) * 1.1;
     c.imageSmoothingQuality = 'high'; c.drawImage(m.blur, (W - iw * z) / 2, (H - ih * z) / 2, iw * z, ih * z);
@@ -21,7 +21,7 @@ function picture(c, W, H, m, s, k) {
   // le panoramiche usano lo spazio che avanza oltre il bordo; nelle foto intere un piccolo spostamento
   const mx = contain ? W * 0.02 : Math.min((w - W) / 2, W * 0.12), my = contain ? H * 0.015 : Math.min((h - H) / 2, H * 0.08), d = 2 * k - 1;
   const dx = s.motion === 'pan_left' ? -d * mx : s.motion === 'pan_right' ? d * mx : 0, dy = s.motion === 'pan_up' ? -d * my : s.motion === 'pan_down' ? d * my : 0;
-  c.drawImage(m.bitmap, (W - w) / 2 + dx, (H - h) / 2 + dy, w, h);
+  c.drawImage(pic, (W - w) / 2 + dx, (H - h) / 2 + dy, w, h);
 }
 
 function wrap(c, text, max) {
@@ -67,6 +67,20 @@ function scene(c, W, H, s, t, P) {
   if (card) { const w = Math.min(W, H) * 0.56; logo(c, P.logo, (W - w) / 2, H * 0.36, w, true); }
   else picture(c, W, H, m, s, Math.min(1, t / (s.duration + TR)));
   title(c, W, H, s, t, look, card, look.captions && P.project.captions.length);
+}
+
+// Clip visibili al secondo t, con il punto della clip da mostrare
+export function clips(t, P) {
+  const S = P.project.scenes, out = []; if (!S.length) return out;
+  let i = 0, start = 0; while (i < S.length - 1 && t >= start + S[i].duration) start += S[i++].duration;
+  const add = (s, x) => { const m = P.media.get(s.media_id); if (m?.video && !out.some((o) => o.m === m)) out.push({ m, at: Math.min(Math.max(0, x), Math.max(0, m.seconds - 0.05)) }); };
+  add(S[i], t - start);
+  if (i > 0 && S[i].transition !== 'cut' && t - start < TR) add(S[i - 1], S[i - 1].duration + t - start);
+  return out;
+}
+export async function seek(t, P) {          // porta le clip esattamente al fotogramma richiesto
+  await Promise.all(clips(t, P).map(({ m, at }) => { const v = m.video; v.pause(); if (Math.abs(v.currentTime - at) < 0.008 && v.readyState >= 2) return;
+    return new Promise((ok) => { const done = () => { clearTimeout(k); v.removeEventListener('seeked', done); ok(); }, k = setTimeout(done, 3000); v.addEventListener('seeked', done); v.currentTime = at; }); }));
 }
 
 const layers = {};
@@ -118,7 +132,7 @@ export async function exportVideo(P, [L, R], onProgress, signal) {
     for (let i = 0; i < frames; i++) {
       if (signal?.aborted) throw new DOMException('', 'AbortError');
       if (err) throw err;
-      draw(c, W, H, i / FPS, P);
+      await seek(i / FPS, P); draw(c, W, H, i / FPS, P);
       const f = new VideoFrame(cv, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
       ve.encode(f, { keyFrame: i % (FPS * 2) === 0 }); f.close();
       while (ve.encodeQueueSize > 6 && !err) await new Promise((r) => setTimeout(r, 4));

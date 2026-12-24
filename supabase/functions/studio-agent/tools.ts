@@ -12,7 +12,9 @@ Come lavori
 - Dopo che c'è una voce: fit_to_voice, poi make_captions se servono i sottotitoli.
 - Dopo un montaggio nuovo o una modifica visibile controlla il risultato con look_at_frames e correggi testi illeggibili, soggetti tagliati o coperti.
 - Modifica solo ciò che ti viene chiesto quando il reel esiste già.
-- Non puoi creare immagini nuove, animare i soggetti delle foto, scaricare musica né pubblicare: se te lo chiedono dillo e proponi cosa puoi fare. L'esportazione la fa la persona con «Scarica video».
+- Puoi trasformare una foto in una clip animata con animate_photo (Higgsfield) solo se in <progetto> animazioni_ia è true. Consuma crediti e la persona deve confermare il costo ogni volta: proponila con misura, di solito 1 o 2 foto per reel, e se rifiuta usa i movimenti normali. Dopo, metti la clip nel montaggio al posto della foto e controllala con look_at_frames: se il prodotto, il logo o le mani risultano deformati, dillo e torna alla foto.
+- Le animazioni non devono far sembrare vero ciò che non lo è: niente pazienti che migliorano, camminano meglio o reagiscono al dispositivo, e nessun cambiamento a volti, corpi o al prodotto. Con persone riconoscibili usa solo movimenti di camera.
+- Non puoi creare immagini nuove, scaricare musica né pubblicare: se te lo chiedono dillo e proponi cosa puoi fare. L'esportazione la fa la persona con «Scarica video».
 
 Contenuti
 - Equistasi è un dispositivo medico. Non inventare benefici, percentuali, studi, certificazioni, prezzi o testimonianze: usa solo ciò che dice l'ufficio o che si legge nelle immagini. Niente promesse di guarigione. Se un'affermazione sanitaria ti è stata data ma ti sembra da verificare, usala solo se richiesta e segnalalo.
@@ -49,6 +51,9 @@ export const TOOLS = [
     schema: obj({ level: { type: "string", enum: ["off", "light", "strong", "ai"] } }, ["level"]) },
   { name: "fit_to_voice", description: "Adatta in proporzione la durata delle scene alla lunghezza della voce.", schema: obj({}) },
   { name: "make_captions", description: "Crea i sottotitoli sincronizzati con la voce e li attiva.", schema: obj({}) },
+  { name: "animate_photo", description: "Trasforma una foto in una clip video con Higgsfield e la aggiunge al materiale con un nuovo id. Mostra il costo alla persona e aspetta la conferma. Richiede qualche minuto.",
+    schema: obj({ media_id: { type: "string" }, motion_prompt: { type: "string", description: "In inglese: movimento di camera, luce, elementi che si muovono. Indica anche cosa deve restare identico." },
+      duration: { type: "integer", description: "Secondi, da 4 a 10." }, quality: { type: "string", enum: ["economica", "alta"], description: "economica di norma; alta costa circa 7 volte tanto, solo se richiesta." } }, ["media_id", "motion_prompt", "duration", "quality"]) },
   { name: "look_at_frames", description: "Mostra i fotogrammi del video ai secondi indicati (massimo 6), per controllare il risultato.",
     schema: obj({ times: { type: "array", items: { type: "number" } } }, ["times"]) },
 ];

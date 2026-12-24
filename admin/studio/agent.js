@@ -20,7 +20,8 @@ export function summary(P) {
   let at = 0; const p = P.project;
   return {
     titolo: p.title, formato: p.format, durata_totale: +total(p).toFixed(2),
-    foto: [...P.media.values()].map((m) => ({ id: m.id, nome: m.name, misure: m.bitmap.width + 'x' + m.bitmap.height })),
+    foto: [...P.media.values()].map((m) => ({ id: m.id, nome: m.name, misure: m.bitmap.width + 'x' + m.bitmap.height, ...(m.video ? { tipo: 'clip animata', secondi: +m.seconds.toFixed(1) } : {}) })),
+    animazioni_ia: !!P.hf?.connected,
     scene: p.scenes.map((s, i) => { const o = { index: i + 1, inizio: +at.toFixed(2), ...s }; at += s.duration; return o; }),
     aspetto: p.look, copione: p.script,
     voce: P.voice ? { secondi: +(P.voice.raw.length / SR).toFixed(2), origine: P.voice.source, miglioramento: P.voice.level } : null,
@@ -29,11 +30,11 @@ export function summary(P) {
 }
 
 export class Agent {
-  // host: { P, api(action, body), changed(), sheet(times), voiceFromScript(voice), setLevel(level), captions(), status(text) }
+  // host: { P, api(action, body), changed(), sheet(times), animate(foto, args, signal), voiceFromScript(voice), setLevel(level), captions(), status(text) }
   constructor(host) { this.h = host; this.reset(); }
   reset() { this.history = []; this.provider = null; this.seen = new Set(); this.log = []; }
 
-  async tool(name, a) {
+  async tool(name, a, signal) {
     const { P } = this.h, p = P.project;
     if (!a || typeof a !== 'object') throw new Error('Argomenti non leggibili: ripeti la chiamata.');
     switch (name) {
@@ -56,11 +57,17 @@ export class Agent {
       case 'enhance_voice': if (!P.voice) throw new Error('Non c’è ancora una voce.'); await this.h.setLevel(one(a.level, ['off', 'light', 'strong', 'ai'], 'light')); break;
       case 'fit_to_voice': this.fit(); break;
       case 'make_captions': { const how = await this.h.captions(); this.h.changed(); return { content: `${p.captions.length} sottotitoli creati ${how === 'exact' ? 'dalla voce' : 'dal copione, con tempi stimati'}.` }; }
+      case 'animate_photo': {
+        const m = P.media.get(a.media_id); if (!m || m.video) throw new Error('Serve l’id di una foto caricata.');
+        if (!P.hf?.connected) throw new Error('Higgsfield non è collegato: si collega dal riquadro «Animazioni».');
+        const id = await this.h.animate(m, a, signal); this.seen.add(id);
+        return { content: `Clip pronta: id "${id}", ${P.media.get(id).seconds.toFixed(1)} secondi. Stato: ` + JSON.stringify(summary(P)) };
+      }
       case 'look_at_frames': {
         if (!p.scenes.length) throw new Error('Il montaggio è vuoto.');
         const end = total(p), t = (Array.isArray(a.times) ? a.times : []).slice(0, 6).map((x) => num(x, 0, Math.max(0, end - 0.05), 0));
         if (!t.length) throw new Error('Indica almeno un secondo.');
-        return { content: 'Fotogrammi da sinistra a destra, poi a capo: ' + t.map((x) => x + 's').join(', '), image: this.h.sheet(t) };
+        return { content: 'Fotogrammi da sinistra a destra, poi a capo: ' + t.map((x) => x + 's').join(', '), image: await this.h.sheet(t) };
       }
       default: throw new Error('Strumento sconosciuto: ' + name);
     }
@@ -95,7 +102,7 @@ export class Agent {
       for (const c of r.calls) {             // ogni chiamata riceve sempre una risposta, anche se interrotta: la conversazione resta valida
         if (signal.aborted) { results.push({ id: c.id, content: 'Interrotto dalla persona.', error: true }); continue; }
         this.h.status(c.name);
-        try { results.push({ id: c.id, ...await this.tool(c.name, c.input) }); }
+        try { results.push({ id: c.id, ...await this.tool(c.name, c.input, signal) }); }
         catch (e) { results.push({ id: c.id, content: e.message, error: true }); }
       }
       input = { results };
