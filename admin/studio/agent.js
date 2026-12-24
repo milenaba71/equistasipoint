@@ -23,7 +23,7 @@ export function summary(P) {
     foto: [...P.media.values()].map((m) => ({ id: m.id, nome: m.name, misure: m.bitmap.width + 'x' + m.bitmap.height, ...(m.video ? { tipo: 'video', secondi: +m.seconds.toFixed(1) } : {}) })),
     ...(P.style ? { progetto_scelto: P.style.name } : {}), voce_ia: !!P.tts, higgsfield: !!P.hf?.connected,
     scene: p.scenes.map((s, i) => { const o = { index: i + 1, inizio: +at.toFixed(2), ...s }; at += s.duration; return o; }),
-    aspetto: p.look, copione: p.script,
+    aspetto: p.look, copione: p.script, ...(p.acted ? { copione_con_toni: p.acted } : {}), pronuncia: p.say,
     voce: P.voice ? { secondi: +(P.voice.raw.length / SR).toFixed(2), origine: P.voice.source, miglioramento: P.voice.level } : null,
     sottotitoli: p.captions.length, musica: P.music ? P.music.name : null,
   };
@@ -58,7 +58,7 @@ export class Agent {
         for (const [k, to] of [['accent_color', 'accent'], ['card_color', 'card']]) if (k in a) { if (!HEX.test(a[k])) throw new Error(k + ' deve essere come #FADC00'); L[to] = a[k]; }
         if ('show_logo' in a) L.logo = !!a.show_logo; if ('show_captions' in a) L.captions = !!a.show_captions; if ('music_volume' in a) L.music = num(a.music_volume, 0, 1, L.music); break;
       }
-      case 'write_script': p.script = String(a.text || '').slice(0, 3000); break;
+      case 'write_script': p.script = String(a.text || '').slice(0, 3000); if (a.pronunciation) p.say = String(a.pronunciation).slice(0, 1000); break;
       case 'generate_voice': if (!p.script.trim()) throw new Error('Prima scrivi il copione.'); await this.h.voiceFromScript(a.voice, a.acted_text, signal); break;
       case 'enhance_voice': if (!P.voice) throw new Error('Non c’è ancora una voce.'); await this.h.setLevel(one(a.level, ['off', 'light', 'strong', 'ai'], 'light')); break;
       case 'fit_to_voice': this.fit(); break;

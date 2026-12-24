@@ -1,8 +1,8 @@
 import { SR, VOICE_AT, decode, mono, enhance, normalize, mix, wav } from './audio.js';
 import { FORMATS, total, draw, exportVideo, clips, seek } from './render.js';
-import { Agent, cleanScene, num } from './agent.js?v=1798129603';
+import { Agent, cleanScene, num } from './agent.js?v=1798129837';
 
-import { Projects } from './projects.js?v=1798129603';
+import { Projects } from './projects.js?v=1798129837';
 
 const SB = 'https://lxnntieqcumhjnvfbbgu.supabase.co', KEY = 'sb_publishable_TYFg4ICPgE_FSTCCYPf4Zg_AyvuPXrO', $ = (i) => document.getElementById(i);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -30,7 +30,9 @@ async function api(action, body, signal) {
 function logout() { saveSess(null); styles.clear(); stop(); $('studio').hidden = true; $('login').hidden = false; }
 
 /* ── progetto ── */
-const blank = () => ({ title: 'Nuovo reel', format: '9:16', scenes: [], script: '', captions: [], look: { accent: '#FADC00', card: '#23266f', logo: true, captions: true, music: 0.35 } });
+// Pronuncia: righe «parola = come si dice». Vale solo per la voce, mai per testi a schermo e sottotitoli; si ricorda per i prossimi reel.
+const SAY = 'Equistasi = Equistàsi', mySay = () => { try { return localStorage.getItem('eq-studio-pronuncia') ?? SAY; } catch { return SAY; } };
+const blank = () => ({ title: 'Nuovo reel', format: '9:16', scenes: [], script: '', acted: '', say: mySay(), captions: [], look: { accent: '#FADC00', card: '#23266f', logo: true, captions: true, music: 0.35 } });
 const P = { project: blank(), media: new Map(), voice: null, music: null, logo: null, hf: null, style: null };
 let nextId = 1, undo = [], audioCache = null;
 const snap = () => { undo.push({ project: structuredClone(P.project), voice: P.voice, music: P.music }); if (undo.length > 40) undo.shift(); $('undo').disabled = false; };
@@ -45,7 +47,7 @@ async function restore() {
   let d; try { d = await new Promise(async (ok, no) => { const r = (await db).transaction('s').objectStore('s').get('reel'); r.onsuccess = () => ok(r.result); r.onerror = no; }); } catch { return; }
   if (!d) return;
   for (const m of d.media) { try { await putMedia(m.id, m.name, m.blob, m.clip); } catch { /* foto illeggibile */ } }
-  nextId = d.nextId; P.project = d.project; P.project.scenes = P.project.scenes.filter((s) => s.media_id === 'card' || P.media.has(s.media_id)); P.voice = d.voice;
+  nextId = d.nextId; P.project = { acted: '', say: mySay(), ...d.project }; P.project.scenes = P.project.scenes.filter((s) => s.media_id === 'card' || P.media.has(s.media_id)); P.voice = d.voice; $('v-who').value = P.voice?.who || (P.voice?.source === 'Julian emozionale' || P.project.acted ? 'julian_emozionale' : 'julian_normale');
   if (d.music) try { P.music = { ...d.music, buffer: await decode(await d.music.blob.arrayBuffer()) }; } catch { /* musica illeggibile */ }
 }
 
@@ -122,7 +124,8 @@ function render() {
       btn('↑', 'Sposta prima', () => edit(() => { [S[i - 1], S[i]] = [S[i], S[i - 1]]; }), !i), btn('↓', 'Sposta dopo', () => edit(() => { [S[i + 1], S[i]] = [S[i], S[i + 1]]; }), i === S.length - 1),
       btn('✕', 'Elimina scena', () => edit(() => { S.splice(i, 1); })))));
   }));
-  $('script').value = p.script; $('v-box').hidden = !P.voice;
+  $('script').value = p.script; $('v-say').value = p.say; const warm = $('v-who').value === 'julian_emozionale'; $('v-acted-box').hidden = !warm; $('v-acted').value = warm ? retone(p.acted, p.script) : '';
+  const old = P.voice?.spoken && P.voice.spoken !== spoken(P.voice.who); $('v-old').hidden = !old; $('v-gen').textContent = P.voice?.spoken ? 'Rifai la voce con questo testo' : 'Fai leggere il copione'; $('v-gen').classList.toggle('primary', !!old); $('v-box').hidden = !P.voice;
   if (P.voice) { $('v-info').textContent = `${P.voice.source === 'registrata' ? 'Voce registrata' : P.voice.source === 'file' ? 'Voce da file' : P.voice.source === 'generata' ? 'Voce generata' : P.voice.source} · ${(P.voice.raw.length / SR).toFixed(1)} s`; $('level').value = P.voice.level; }
   $('m-info').textContent = P.music ? P.music.name : 'Nessuna musica'; $('m-del').hidden = !P.music;
   $('m-vol').value = p.look.music; $('l-logo').checked = p.look.logo; $('l-cap').checked = p.look.captions; $('l-acc').value = p.look.accent; $('l-card').value = p.look.card;
@@ -130,7 +133,10 @@ function render() {
 }
 $('title').onchange = () => edit(() => { P.project.title = $('title').value.trim().slice(0, 80) || 'Reel'; });
 $('format').onchange = () => edit(() => { P.project.format = $('format').value; });
-$('script').onchange = () => edit(() => { P.project.script = $('script').value; });
+$('script').onchange = () => edit(() => { P.project.script = tidy($('script').value); });
+$('v-acted').onchange = () => edit(() => { P.project.acted = $('v-acted').value.trim(); if (plain(P.project.acted) !== plain(P.project.script)) P.project.script = tidy(untone(P.project.acted)); });   // parole corrette qui → corrette anche nel copione
+$('v-say').onchange = () => edit(() => { P.project.say = $('v-say').value.trim(); try { localStorage.setItem('eq-studio-pronuncia', P.project.say); } catch { /* solo per questo reel */ } });
+$('v-who').onchange = () => render();
 $('m-vol').onchange = () => edit(() => { P.project.look.music = +$('m-vol').value; });
 $('l-logo').onchange = () => edit(() => { P.project.look.logo = $('l-logo').checked; });
 $('l-cap').onchange = () => edit(() => { P.project.look.captions = $('l-cap').checked; });
@@ -144,7 +150,7 @@ addEventListener('dragover', (e) => e.preventDefault());
 addEventListener('drop', (e) => { e.preventDefault(); if (!$('studio').hidden) addFiles([...e.dataTransfer.files].filter((f) => f.type.startsWith('image/'))); });
 
 /* ── voce ── */
-async function busy(b, label, f) { const t = b.textContent; b.disabled = true; b.textContent = label; try { await f(); } catch (e) { if (e.name !== 'AbortError') note(e.message); } finally { b.disabled = false; b.textContent = t; } }
+async function busy(b, label, f) { let t = b.textContent; b.disabled = true; b.textContent = label; try { await f(); } catch (e) { if (e.name !== 'AbortError') note(e.message); } finally { b.disabled = false; if (b.textContent === label) b.textContent = t; } }
 async function setVoice(raw, source, level) { if (raw.length < SR * 0.4) throw new Error('La registrazione è troppo corta.'); const out = level ? await enhance(raw, level) : normalize(raw); P.voice = { raw, out, source, level: level || 'off' }; P.project.captions = []; }
 async function setLevel(level) {
   const v = P.voice; let ai = v.ai;
@@ -175,19 +181,52 @@ $('v-cap').onclick = () => busy($('v-cap'), 'Creo i sottotitoli…', async () =>
 // Julian, la voce dell'ufficio: la stessa voce Higgsfield con due letture diverse
 const JULIAN = { voice_type: 'preset', voice_id: '95429266-c0ac-4137-a209-63b8812b0f23' };
 const plain = (t) => t.replace(/\[[^\]]*\]/g, ' ').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '');
+const untone = (t) => t.replace(/\[[^\]]*\]/g, ' ').replace(/[ \t]+/g, ' ').replace(/ ([.,;:!?])/g, '$1').trim();
+const tidy = (t) => t.replace(/equist[aàá]['’´`]?si/gi, 'Equistasi');           // l'accento va nella pronuncia, non nel testo che si legge a schermo
+// Riporta le indicazioni di tono sul testo corretto: ogni indicazione resta davanti alla stessa parola (o al punto in cui stava)
+function retone(acted, script) {
+  script = script.trim(); if (!script) return ''; if (!acted) return '[warmly] ' + script;
+  const A = [], tail = []; let tags = [];
+  for (const x of acted.match(/\[[^\]]*\]|[^\s\[]+/g) || []) if (x[0] === '[') tags.push(x); else if (plain(x)) { A.push({ w: plain(x), tags }); tags = []; }
+  tail.push(...tags);
+  const parts = script.split(/(\s+)/), B = parts.flatMap((x, i) => plain(x) ? [{ w: plain(x), i }] : []), n = A.length, m = B.length, L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = A[i].w === B[j].w ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const put = (j, t) => { if (!t.length) return; if (j < m) parts[B[j].i] = t.join(' ') + ' ' + parts[B[j].i]; else tail.unshift(...t); };
+  let i = 0, j = 0, wait = [];
+  while (i < n) {
+    if (j < m && A[i].w === B[j].w) { put(j, [...wait, ...A[i].tags]); wait = []; i++; j++; }
+    else if (j < m && L[i][j + 1] > L[i + 1][j]) { if (wait.length) { put(j, wait); wait = []; } j++; }
+    else { wait.push(...A[i].tags); i++; if (j < m && wait.length && (i >= n || A[i].w !== B[j].w)) { put(j, wait); wait = []; } }
+  }
+  put(j, wait); return parts.join('') + (tail.length ? ' ' + tail.join(' ') : '');
+}
+// Quello che la voce riceve davvero: toni (solo emozionale) e pronuncia
+function spoken(voice) {
+  let t = tidy(voice === 'julian_emozionale' ? retone(P.project.acted, P.project.script) : P.project.script.trim());
+  for (const l of P.project.say.split('\n')) {
+    const [a, b] = l.split('=').map((x) => x.trim()); if (!a || !b) continue;
+    t = t.replace(new RegExp('(^|[^\\p{L}\\p{N}])' + a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=$|[^\\p{L}\\p{N}])', 'giu'), (_, p) => p + b);
+  }
+  return t;
+}
 async function voiceFromScript(voice, acted, signal) {
   if (/^julian/.test(voice)) {
     if (!P.hf?.connected) throw new Error('Per usare Julian va prima collegato Higgsfield, dal riquadro «Higgsfield».');
     const warm = voice === 'julian_emozionale', script = P.project.script.trim();
     if (warm && acted && plain(acted) !== plain(script)) throw new Error('acted_text deve avere le stesse parole del copione: cambiano solo le indicazioni tra parentesi quadre.');
-    const text = (warm ? acted || '[warmly] ' + script : script).replace(/equistasi/gi, 'Equistàsi');      // l'accento serve alla pronuncia
+    if (warm && acted) P.project.acted = acted;
+    const text = spoken(voice);
     const name = warm ? 'Julian emozionale' : 'Julian', r = await ordered('generate_audio', { params: warm ? { model: 'elevenlabs_v4', prompt: text, dialogue: [{ text, ...JULIAN }] } : { model: 'text2speech_v2', variant: 'elevenlabs', prompt: text, ...JULIAN } }, { why: 'Voce: ' + name, use_audio_as: 'voice', source: name }, name, null, signal);
-    if (!r.voice) throw new Error(r.text); return;
+    if (!r.voice) throw new Error(r.text); Object.assign(P.voice, { spoken: text, who: voice }); $('v-who').value = voice; return;
   }
   if (!P.tts) throw new Error('Questa voce non è attiva: usa Julian.');
   const raw = mono(await decode(await api('tts', { text: P.project.script, voice }))); await setVoice(raw, 'generata');
 }
-$('v-gen').onclick = () => busy($('v-gen'), 'Preparo la voce…', async () => { if (ctrl) throw new Error('Aspetta che l’agente finisca.'); if (!P.project.script.trim()) throw new Error('Prima scrivi il copione.'); snap(); try { await voiceFromScript($('v-who').value, null, new AbortController().signal); } finally { status(''); } changed(); });
+$('v-gen').onclick = () => busy($('v-gen'), 'Preparo la voce…', async () => { if (ctrl) throw new Error('Aspetta che l’agente finisca.'); if (!P.project.script.trim()) throw new Error('Prima scrivi il copione.'); P.project.script = tidy(P.project.script); snap();
+  const before = P.voice, subs = P.project.captions.length > 0; try { await voiceFromScript($('v-who').value, null, new AbortController().signal); } finally { status(''); }
+  // correzione di una voce già montata: scene e sottotitoli si riallineano da soli
+  if (before && P.project.scenes.length) { let ok = true; try { agent.fit(); } catch (e) { ok = false; note(e.message); } if (subs) await captions(); if (ok) note('Voce rifatta: ho riallineato scene' + (subs ? ' e sottotitoli.' : '.')); }
+  changed(); render(); });
 
 // Sottotitoli: dalla trascrizione se disponibile, altrimenti dal copione distribuito sulla durata della voce
 export function group(words) {
