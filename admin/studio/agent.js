@@ -30,7 +30,7 @@ export function summary(P) {
 }
 
 export class Agent {
-  // host: { P, api(action, body), changed(), sheet(times), higgsfield(strumento, args, signal), strip(foto), voiceFromScript(voice), setLevel(level), captions(), status(text) }
+  // host: { P, api(action, body), changed(), sheet(times), higgsfield(strumento, args, signal), strip(foto), voiceFromScript(voice, testoRecitato, signal), setLevel(level), captions(), status(text) }
   constructor(host) { this.h = host; this.reset(); }
   reset() { this.history = []; this.provider = null; this.seen = new Set(); this.log = []; }
 
@@ -53,7 +53,7 @@ export class Agent {
         if ('show_logo' in a) L.logo = !!a.show_logo; if ('show_captions' in a) L.captions = !!a.show_captions; if ('music_volume' in a) L.music = num(a.music_volume, 0, 1, L.music); break;
       }
       case 'write_script': p.script = String(a.text || '').slice(0, 3000); break;
-      case 'generate_voice': if (!p.script.trim()) throw new Error('Prima scrivi il copione.'); await this.h.voiceFromScript(a.voice); break;
+      case 'generate_voice': if (!p.script.trim()) throw new Error('Prima scrivi il copione.'); await this.h.voiceFromScript(a.voice, a.acted_text, signal); break;
       case 'enhance_voice': if (!P.voice) throw new Error('Non c’è ancora una voce.'); await this.h.setLevel(one(a.level, ['off', 'light', 'strong', 'ai'], 'light')); break;
       case 'fit_to_voice': this.fit(); break;
       case 'make_captions': { const how = await this.h.captions(); this.h.changed(); return { content: `${p.captions.length} sottotitoli creati ${how === 'exact' ? 'dalla voce' : 'dal copione, con tempi stimati'}.` }; }

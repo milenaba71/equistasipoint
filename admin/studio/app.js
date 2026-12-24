@@ -108,7 +108,7 @@ function render() {
       btn('✕', 'Elimina scena', () => edit(() => { S.splice(i, 1); })))));
   }));
   $('script').value = p.script; $('v-box').hidden = !P.voice;
-  if (P.voice) { $('v-info').textContent = `${P.voice.source === 'registrata' ? 'Voce registrata' : P.voice.source === 'file' ? 'Voce da file' : 'Voce generata'} · ${(P.voice.raw.length / SR).toFixed(1)} s`; $('level').value = P.voice.level; }
+  if (P.voice) { $('v-info').textContent = `${P.voice.source === 'registrata' ? 'Voce registrata' : P.voice.source === 'file' ? 'Voce da file' : P.voice.source === 'generata' ? 'Voce generata' : P.voice.source} · ${(P.voice.raw.length / SR).toFixed(1)} s`; $('level').value = P.voice.level; }
   $('m-info').textContent = P.music ? P.music.name : 'Nessuna musica'; $('m-del').hidden = !P.music;
   $('m-vol').value = p.look.music; $('l-logo').checked = p.look.logo; $('l-cap').checked = p.look.captions; $('l-acc').value = p.look.accent; $('l-card').value = p.look.card;
   paint();
@@ -157,7 +157,22 @@ let ab; const listen = async (x) => { stop(); try { ab?.stop(); } catch { /* fer
 $('v-a').onclick = () => listen(P.voice.raw); $('v-b').onclick = () => listen(P.voice.out); $('v-s').onclick = () => { try { ab?.stop(); } catch { /* fermo */ } };
 $('v-fit').onclick = () => { snap(); try { agent.fit(); } catch (e) { note(e.message); } changed(); };
 $('v-cap').onclick = () => busy($('v-cap'), 'Creo i sottotitoli…', async () => { snap(); const h = await captions(); changed(); if (h !== 'exact') note('Sottotitoli creati dal copione con tempi stimati: controlla la sincronia.'); });
-async function voiceFromScript(voice) { const raw = mono(await decode(await api('tts', { text: P.project.script, voice }))); await setVoice(raw, 'generata'); }
+// Julian, la voce dell'ufficio: la stessa voce Higgsfield con due letture diverse
+const JULIAN = { voice_type: 'preset', voice_id: '95429266-c0ac-4137-a209-63b8812b0f23' };
+const plain = (t) => t.replace(/\[[^\]]*\]/g, ' ').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '');
+async function voiceFromScript(voice, acted, signal) {
+  if (/^julian/.test(voice)) {
+    if (!P.hf?.connected) throw new Error('Per usare Julian va prima collegato Higgsfield, dal riquadro «Higgsfield».');
+    const warm = voice === 'julian_emozionale', script = P.project.script.trim();
+    if (warm && acted && plain(acted) !== plain(script)) throw new Error('acted_text deve avere le stesse parole del copione: cambiano solo le indicazioni tra parentesi quadre.');
+    const text = (warm ? acted || '[warmly] ' + script : script).replace(/equistasi/gi, 'Equistàsi');      // l'accento serve alla pronuncia
+    const name = warm ? 'Julian emozionale' : 'Julian', r = await ordered('generate_audio', { params: warm ? { model: 'elevenlabs_v4', prompt: text, dialogue: [{ text, ...JULIAN }] } : { model: 'text2speech_v2', variant: 'elevenlabs', prompt: text, ...JULIAN } }, { why: 'Voce: ' + name, use_audio_as: 'voice', source: name }, name, null, signal);
+    if (!r.voice) throw new Error(r.text); return;
+  }
+  if (!P.tts) throw new Error('Questa voce non è attiva: usa Julian.');
+  const raw = mono(await decode(await api('tts', { text: P.project.script, voice }))); await setVoice(raw, 'generata');
+}
+$('v-gen').onclick = () => busy($('v-gen'), 'Preparo la voce…', async () => { if (ctrl) throw new Error('Aspetta che l’agente finisca.'); if (!P.project.script.trim()) throw new Error('Prima scrivi il copione.'); snap(); try { await voiceFromScript($('v-who').value, null, new AbortController().signal); } finally { status(''); } changed(); });
 
 // Sottotitoli: dalla trascrizione se disponibile, altrimenti dal copione distribuito sulla durata della voce
 export function group(words) {
@@ -227,12 +242,12 @@ async function withMedia(v) {                 // «f1» nei parametri → il fil
   return typeof v === 'string' && P.media.has(v) ? hfUpload(P.media.get(v)) : v;
 }
 const firstPic = (v) => { const id = JSON.stringify(v).match(/"(f\d+)"/)?.[1]; return P.media.get(id)?.thumb; };
-async function bring(job, as, name) {         // risultato di Higgsfield → progetto
+async function bring(job, as, name, source = 'generata') {         // risultato di Higgsfield → progetto
   const blob = await api('hf_file', { job_id: job });
   if (blob.type.startsWith('audio/')) {
     const buffer = await decode(await blob.arrayBuffer());
-    if (as === 'music') P.music = { name, blob, buffer }; else await setVoice(mono(buffer), 'generata');
-    return { audio: as === 'music' ? 'Musica aggiunta.' : 'Voce aggiunta.' };
+    if (as === 'music') P.music = { name, blob, buffer }; else await setVoice(mono(buffer), source);
+    return { audio: as === 'music' ? 'Musica aggiunta.' : 'Voce aggiunta.', voice: as !== 'music' };
   }
   const id = 'f' + nextId++; await putMedia(id, name, blob, blob.type.startsWith('video/')); return { id };
 }
@@ -247,13 +262,13 @@ async function ordered(tool, args, a, name, pic, signal) {
     if (Date.now() - t0 > 20 * 60000) throw new Error('Ci sta mettendo troppo: quando è pronto si riprende con import_from_higgsfield. Lavori: ' + (j?.jobs || []).map((x) => x.job_id).join(', '));
     await nap(3000);
   }
-  const added = [], said = [];
+  const added = [], said = []; let voice = false;
   for (const x of j.jobs) {
     if (!x.ready) { said.push(`Non riuscito (${x.status}${x.error ? ': ' + x.error : ''}).`); continue; }
-    try { const f = await bring(x.job_id, a.use_audio_as, name); if (f.id) { added.push(f.id); said.push(`Aggiunto "${f.id}" (job_id ${x.job_id}).`); } else said.push(f.audio); }
+    try { const f = await bring(x.job_id, a.use_audio_as, name, a.source); voice ||= f.voice; if (f.id) { added.push(f.id); said.push(`Aggiunto "${f.id}" (job_id ${x.job_id}).`); } else said.push(f.audio); }
     catch (e) { said.push(`Creato ma non importato (job_id ${x.job_id}): ${e.message}`); }
   }
-  hfStatus(); return { text: said.join(' '), added };
+  hfStatus(); return { text: said.join(' '), added, voice };
 }
 async function higgsfield(what, a, signal) {
   if (what === 'higgsfield_tools') return api('hf_tools', a, signal);

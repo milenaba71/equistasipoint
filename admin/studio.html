@@ -76,6 +76,7 @@
     <h2>Voce</h2>
     <textarea id="script" rows="4" maxlength="3000" placeholder="Copione da leggere (lo può scrivere l’agente)" aria-label="Copione"></textarea>
     <div class="line" style="margin-top:6px"><button type="button" id="rec">● Registra</button><label class="file">Usa un file audio<input type="file" id="v-file" accept="audio/*" /></label></div>
+    <div class="line"><select id="v-who" aria-label="Voce da generare"><option value="julian_normale">Julian normale</option><option value="julian_emozionale">Julian emozionale</option></select><button type="button" id="v-gen">Fai leggere il copione</button></div>
     <meter id="meter" min="0" max="1" high="0.95" hidden></meter>
     <div id="v-box" hidden><span id="v-info" class="muted"></span>
       <div class="line"><label for="level">Miglioramento</label><select id="level"><option value="off">Nessuno</option><option value="light">Leggero</option><option value="strong">Forte (stanza rumorosa)</option><option value="ai">Professionale IA (usa crediti)</option></select></div>
