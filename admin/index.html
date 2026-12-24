@@ -2694,16 +2694,24 @@
     $('uf-pw').hidden = false;
     $('uf-pw-t').textContent = 'Pannello: https://app.equistasi.com/admin/\nEmail: ' + email + '\nPassword: ' + pw + '\n\nLa password si può cambiare in ogni momento con «Password dimenticata».';
   }
+  var rpc = function (f, b) { return A().api('/rest/v1/rpc/' + f, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }); };
+  // Ruolo per i Progetti di Equistasi Studio (news_editors.progetti): lo cambia solo un super admin
+  function ruolo(u, r) {
+    if (u.super) return '<span class="muted">Può modificarli</span>';
+    return '<select style="min-width:158px" data-ruolo="' + A().esc(u.email) + '" aria-label="Progetti Studio: ruolo di ' + A().esc(u.email) + '">' + [['nessuno', 'Non può entrare'], ['usa', 'Può usarli'], ['modifica', 'Può modificarli']].map(function (x) {
+      return '<option value="' + x[0] + '"' + (x[0] === r ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>';
+  }
   async function load() {
     var esc = A().esc;
     try {
-      var d = await call({ action: 'ufficio_lista' });
+      var d = await call({ action: 'ufficio_lista' }), ruoli = null;
+      if (d.super) { try { ruoli = {}; (await rpc('studio_ruoli', {}) || []).forEach(function (r) { ruoli[r.email.toLowerCase()] = r.progetti; }); } catch (e) { ruoli = null; } }
       $('uf-list').innerHTML = '<div style="overflow-x:auto"><table class="tbl" style="width:100%;border-collapse:collapse">' +
-        '<thead><tr><th style="text-align:left">Email</th><th style="text-align:left">Nome o ruolo</th><th style="text-align:left">Dal</th><th></th></tr></thead><tbody>' +
+        '<thead><tr><th style="text-align:left">Email</th><th style="text-align:left">Nome o ruolo</th>' + (ruoli ? '<th style="text-align:left">Progetti Studio</th>' : '') + '<th style="text-align:left">Dal</th><th></th></tr></thead><tbody>' +
         d.utenti.map(function (u) {
           var me = u.email.toLowerCase() === d.io, main = u.email.toLowerCase() === 'info@equistasi.com';
           return '<tr><td style="word-break:break-all;min-width:150px"><b>' + esc(u.email) + '</b>' + (me ? ' <span class="muted">(tu)</span>' : '') + (u.super ? '<br><span class="tag" style="display:inline-block;margin-top:4px;font-size:.78rem;padding:2px 8px;border-radius:99px;background:#fff1d6">⭐ Super admin</span>' : '') + '</td>' +
-            '<td>' + esc(u.note || '') + '</td><td class="muted" style="white-space:nowrap">' + new Date(u.created_at).toLocaleDateString('it-IT') + '</td>' +
+            '<td>' + esc(u.note || '') + '</td>' + (ruoli ? '<td>' + ruolo(u, ruoli[u.email.toLowerCase()]) + '</td>' : '') + '<td class="muted" style="white-space:nowrap">' + new Date(u.created_at).toLocaleDateString('it-IT') + '</td>' +
             '<td>' + (!d.super ? '' : '<div class="act">' + '<button type="button" data-nm="' + esc(u.email) + '" data-nt="' + esc(u.note || '') + '">Cambia nome</button> <button type="button" data-pw="' + esc(u.email) + '">Nuova password</button> ' +
             (u.super ? (me ? '' : '<button type="button" data-su="0" data-em="' + esc(u.email) + '">Togli super admin</button>') : '<button type="button" data-su="1" data-em="' + esc(u.email) + '">⭐ Rendi super admin</button>') +
             (me || main ? '' : '<button type="button" class="danger" data-rev="' + esc(u.email) + '">Togli accesso</button>') + '</div>') + '</td></tr>';
@@ -2720,6 +2728,10 @@
       this.reset(); load();
     } catch (err) { m.className = 'err'; m.textContent = ERR[err.message] || 'Errore: ' + err.message; }
     b.disabled = false;
+  });
+  $('uf-list').addEventListener('change', async function (e) {
+    var s = e.target.closest('[data-ruolo]'); if (!s) return; s.disabled = true;
+    try { await rpc('studio_ruolo_set', { p_email: s.dataset.ruolo, p_ruolo: s.value }); s.disabled = false; } catch (err) { alert('Ruolo non salvato: ' + err.message); load(); }
   });
   $('uf-list').addEventListener('click', async function (e) {
     var p = e.target.closest('[data-pw]'), r = e.target.closest('[data-rev]'), su = e.target.closest('[data-su]'), nm = e.target.closest('[data-nm]');
@@ -2760,13 +2772,13 @@
   if (!$('tab-lg')) return;
   var TAB = { azienda_sections: 'L’azienda', contracts: 'Contratti', news: 'Novità', newsletter_campaigns: 'Newsletter', newsletter_contacts: 'Contatti newsletter',
     orders: 'Ordini', point_photos: 'Punti di applicazione', popups: 'Pop-up', site_content: 'Testi e immagini del sito', sito_stripe_prices: 'Prezzi Stripe',
-    stores: 'Negozi', news_editors: 'Utenti ufficio', marketing_editors: 'Accesso agenzia', academy_access: 'Accessi Academy', pannello: 'Pannello', newsletter: 'Newsletter', shop: 'Shop' };
+    stores: 'Negozi', news_editors: 'Utenti ufficio', studio_projects: 'Progetti Studio', marketing_editors: 'Accesso agenzia', academy_access: 'Accessi Academy', pannello: 'Pannello', newsletter: 'Newsletter', shop: 'Shop' };
   var AZ = { accesso: '🔓 Entrato nel pannello', crea: '➕ Ha aggiunto', modifica: '✏️ Ha modificato', elimina: '🗑️ Ha eliminato',
     ufficio_crea: '👤 Ha creato l’utente ufficio', ufficio_password: '🔑 Ha dato una nuova password a', ufficio_nome: '✏️ Ha cambiato il nome di', ufficio_revoca: '⛔ Ha tolto l’accesso a', ufficio_super: '⭐ Ha cambiato il ruolo super admin di',
     agenzia_crea: '🔑 Ha creato l’accesso agenzia', agenzia_password: '🔑 Nuova password agenzia per', agenzia_revoca: '⛔ Ha tolto l’accesso agenzia a',
     newsletter_prova: '📧 Ha inviato una prova della newsletter', newsletter_invio: '🚀 Ha inviato la newsletter',
     sconto_crea: '🏷️ Ha creato il codice sconto', sconto_attiva: '🏷️ Ha riattivato un codice sconto', sconto_disattiva: '🏷️ Ha disattivato un codice sconto', promemoria_carrello: '🛒 Ha inviato il promemoria del carrello' };
-  var CAMPI = { value: 'testo', title: 'titolo', body: 'testo', published: 'pubblicata', status: 'stato', shipped_at: 'spedito', office_notes: 'note ufficio', name: 'nome', price: 'prezzo', alt: 'descrizione foto', note: 'nota', super: 'super admin' };
+  var CAMPI = { value: 'testo', title: 'titolo', body: 'testo', published: 'pubblicata', status: 'stato', shipped_at: 'spedito', office_notes: 'note ufficio', name: 'nome', price: 'prezzo', alt: 'descrizione foto', note: 'nota', super: 'super admin', progetti: 'ruolo Progetti Studio' };
   var PAG = { index: 'Home', prodotti: 'Prodotti', professionisti: 'Area professionisti', negozi: 'Dove acquistare', novita: 'Novità', carrello: 'Carrello', comune: 'menu e piè di pagina', catalogo: 'foto dei prodotti' };
   var rows = [], fine = false, PAGE = 100;
   function val(v) { if (v == null || v === '') return '—'; if (v === 'true') return 'sì'; if (v === 'false') return 'no'; if (/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(v)) { var d = new Date(v); if (!isNaN(d)) return d.toLocaleString('it-IT', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } return v; }

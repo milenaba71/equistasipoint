@@ -1,6 +1,8 @@
 import { SR, VOICE_AT, decode, mono, enhance, normalize, mix, wav } from './audio.js';
 import { FORMATS, total, draw, exportVideo, clips, seek } from './render.js';
-import { Agent, cleanScene, num } from './agent.js?v=1798127951';
+import { Agent, cleanScene, num } from './agent.js?v=1798129603';
+
+import { Projects } from './projects.js?v=1798129603';
 
 const SB = 'https://lxnntieqcumhjnvfbbgu.supabase.co', KEY = 'sb_publishable_TYFg4ICPgE_FSTCCYPf4Zg_AyvuPXrO', $ = (i) => document.getElementById(i);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -19,17 +21,17 @@ async function api(action, body, signal) {
   const blob = body instanceof Blob;
   let r; try { r = await fetch(SB + '/functions/v1/studio-agent?action=' + action, { method: 'POST', signal, headers: { apikey: KEY, Authorization: 'Bearer ' + sess.at, 'Content-Type': blob ? body.type || 'audio/wav' : 'application/json' }, body: blob ? body : JSON.stringify(body || {}) }); }
   catch (e) { if (e.name === 'AbortError') throw e; throw new Error('Non riesco a collegarmi al servizio. Controlla la connessione e riprova.'); }
-  if (r.ok) return r.headers.get('content-type')?.includes('json') ? r.json() : action === 'hf_file' ? r.blob() : r.arrayBuffer();
+  if (r.ok) return r.headers.get('content-type')?.includes('json') ? r.json() : /^(hf|p)_file$/.test(action) ? r.blob() : r.arrayBuffer();
   const d = await r.json().catch(() => ({}));
   if (r.status === 401) { logout(); throw new Error('Sessione scaduta: entra di nuovo.'); }
   if (r.status === 403) throw new Error('Questo account non è abilitato.');
   throw new Error(r.status === 404 ? 'Il servizio dell’agente non è ancora attivo.' : d.error || 'Errore ' + r.status);
 }
-function logout() { saveSess(null); stop(); $('studio').hidden = true; $('login').hidden = false; }
+function logout() { saveSess(null); styles.clear(); stop(); $('studio').hidden = true; $('login').hidden = false; }
 
 /* ── progetto ── */
 const blank = () => ({ title: 'Nuovo reel', format: '9:16', scenes: [], script: '', captions: [], look: { accent: '#FADC00', card: '#23266f', logo: true, captions: true, music: 0.35 } });
-const P = { project: blank(), media: new Map(), voice: null, music: null, logo: null, hf: null };
+const P = { project: blank(), media: new Map(), voice: null, music: null, logo: null, hf: null, style: null };
 let nextId = 1, undo = [], audioCache = null;
 const snap = () => { undo.push({ project: structuredClone(P.project), voice: P.voice, music: P.music }); if (undo.length > 40) undo.shift(); $('undo').disabled = false; };
 
@@ -136,7 +138,7 @@ $('l-acc').onchange = () => edit(() => { P.project.look.accent = $('l-acc').valu
 $('l-card').onchange = () => edit(() => { P.project.look.card = $('l-card').value; });
 $('add-card').onclick = () => edit(() => P.project.scenes.push(cleanScene({ media_id: 'card', text: 'Scopri di più su equistasi.com' }, P.media)));
 $('undo').onclick = () => { const u = undo.pop(); if (u) Object.assign(P, u); $('undo').disabled = !undo.length; changed(); };
-$('new').onclick = () => { if (!confirm('Inizio un nuovo reel? Foto, voce e montaggio attuali verranno tolti da questo computer.')) return; ctrl?.abort(); P.project = blank(); P.media.clear(); P.voice = P.music = null; undo = []; $('undo').disabled = true; pos = 0; agent.reset(); $('chat').replaceChildren(); hello(); changed(); };
+$('new').onclick = () => { if (!confirm('Inizio un nuovo reel? Foto, voce e montaggio attuali verranno tolti da questo computer.')) return; ctrl?.abort(); P.project = blank(); P.media.clear(); P.voice = P.music = null; undo = []; $('undo').disabled = true; pos = 0; agent.reset(); styles.apply(); $('chat').replaceChildren(); hello(); changed(); };
 $('files').onchange = async () => { const f = [...$('files').files]; $('files').value = ''; await addFiles(f); };
 addEventListener('dragover', (e) => e.preventDefault());
 addEventListener('drop', (e) => { e.preventDefault(); if (!$('studio').hidden) addFiles([...e.dataTransfer.files].filter((f) => f.type.startsWith('image/'))); });
@@ -256,13 +258,15 @@ async function withMedia(v) {                 // «f1» nei parametri → il fil
 }
 const firstPic = (v) => { const id = JSON.stringify(v).match(/"(f\d+)"/)?.[1]; return P.media.get(id)?.thumb; };
 async function bring(job, as, name, source = 'generata') {         // risultato di Higgsfield → progetto
-  const blob = await api('hf_file', { job_id: job });
+  return bringBlob(await api('hf_file', { job_id: job }), as, name, source, job);
+}
+async function bringBlob(blob, as, name, source, job) {
   if (blob.type.startsWith('audio/')) {
     const buffer = await decode(await blob.arrayBuffer());
     if (as === 'music') P.music = { name, blob, buffer }; else await setVoice(mono(buffer), source);
     return { audio: as === 'music' ? 'Musica aggiunta.' : 'Voce aggiunta.', voice: as !== 'music' };
   }
-  const id = 'f' + nextId++; await putMedia(id, name, blob, blob.type.startsWith('video/')); return { id };
+  const id = 'f' + nextId++; await putMedia(id, name, blob, blob.type.startsWith('video/')); if (job) P.media.get(id).job = job; return { id };
 }
 async function ordered(tool, args, a, name, pic, signal) {
   const r = await api('hf_call', { tool, arguments: args }, signal); if (!r.confirm) return { text: r.text };
@@ -295,9 +299,21 @@ async function higgsfield(what, a, signal) {
     ...(high ? { mode: 'omni_reference', generate_audio: false } : {}), medias: [{ value, role: 'start_image' }] } }, { why: 'Animo questa foto' }, m.name + ' (animata)', m.thumb, signal);
 }
 function strip(list) { const c = el('canvas', { width: 384 * list.length, height: 512 }), x = c.getContext('2d'); list.forEach((m, i) => { const k = Math.min(384 / m.bitmap.width, 512 / m.bitmap.height); x.drawImage(m.bitmap, i * 384, 0, m.bitmap.width * k, m.bitmap.height * k); }); return c.toDataURL('image/jpeg', 0.8).split(',')[1]; }
-const DOING = { set_reel: 'Monto le scene…', update_scene: 'Ritocco una scena…', set_look: 'Sistemo l’aspetto…', write_script: 'Scrivo il copione…', generate_voice: 'Genero la voce…', enhance_voice: 'Miglioro la voce…', fit_to_voice: 'Sincronizzo con la voce…', make_captions: 'Creo i sottotitoli…', look_at_frames: 'Controllo il risultato…', animate_photo: 'Preparo l’animazione…', higgsfield: 'Chiedo a Higgsfield…', higgsfield_tools: 'Cerco lo strumento giusto…', import_from_higgsfield: 'Prendo il lavoro da Higgsfield…' };
+const DOING = { use_project_material: 'Prendo il materiale del progetto…', set_reel: 'Monto le scene…', update_scene: 'Ritocco una scena…', set_look: 'Sistemo l’aspetto…', write_script: 'Scrivo il copione…', generate_voice: 'Genero la voce…', enhance_voice: 'Miglioro la voce…', fit_to_voice: 'Sincronizzo con la voce…', make_captions: 'Creo i sottotitoli…', look_at_frames: 'Controllo il risultato…', animate_photo: 'Preparo l’animazione…', higgsfield: 'Chiedo a Higgsfield…', higgsfield_tools: 'Cerco lo strumento giusto…', import_from_higgsfield: 'Prendo il lavoro da Higgsfield…' };
 const status = (t) => { $('status').textContent = DOING[t] || t; };
-const agent = new Agent({ P, api, changed, sheet, higgsfield, strip, voiceFromScript, setLevel, captions, status });
+const agent = new Agent({ P, api, changed, sheet, higgsfield, strip, voiceFromScript, setLevel, captions, status,
+  async material(ids, signal) {
+    const got = [], added = []; if (!P.style) throw new Error('Nessun progetto scelto.');
+    for (const id of ids) {
+      signal.throwIfAborted(); const m = P.style.card.material.find((x) => x.id === id); if (!m) { got.push(`"${id}" non è nella scheda.`); continue; }
+      if (m.kind !== 'music' && P.media.size >= 30) { got.push('Il reel ha già 30 elementi.'); break; }
+      try { const f = await bringBlob(await api('p_file', { project: P.style.id, item: id }, signal), 'music', m.name, undefined, m.job_id); if (f.id) added.push(f.id); got.push(`${m.name}: ${f.id ? 'aggiunto come "' + f.id + '"' : f.audio}`); }
+      catch (e) { if (e.name === 'AbortError') throw e; got.push(`${m.name}: ${e.message}`); }
+    }
+    return { text: got.join(' '), added };
+  } });
+const styles = new Projects({ P, api, note, el, sheet, openPic: async (blob) => { await putMedia('_', '', blob, blob.type.startsWith('video/')); const m = P.media.get('_'); P.media.delete('_'); return m; }, decode, canvasOf,
+  picked(p) { if (p && !P.project.scenes.length) { const c = p.card; P.project.format = c.format; P.project.look.accent = c.accent; P.project.look.card = c.card; changed(); } } });
 function bubble(who, t) { const b = el('div', { className: 'b ' + who, textContent: t }); $('chat').append(b); b.scrollIntoView({ block: 'nearest' }); return b; }
 function hello() { bubble('ai', 'Ciao! Carica le foto e dimmi che reel vuoi: argomento, a chi è rivolto e quanto deve durare. Al montaggio penso io. Con Higgsfield collegato posso anche creare immagini, video, voci e musica, o riprendere i lavori già fatti.'); }
 let ctrl = null;
@@ -330,7 +346,7 @@ async function start() {
   $('login').hidden = true; $('studio').hidden = false; $('who').textContent = sess.email;
   const back = new URLSearchParams(location.search);           // ritorno da Higgsfield dopo l'autorizzazione
   if (back.has('state')) { history.replaceState(null, '', location.pathname); if (back.get('code')) try { await api('hf_finish', { code: back.get('code'), state: back.get('state') }); note('Account Higgsfield collegato.'); } catch (e) { note(e.message); } else note('Collegamento con Higgsfield annullato.'); }
-  hfStatus();
+  hfStatus(); styles.load();
   try {
     const s = await api('status'); P.tts = s.voice; const pro = $('level').querySelector('[value=ai]'); pro.disabled = !s.voice; if (!s.voice) pro.textContent = 'Professionale IA (manca la chiave)'; for (const o of $('ai').options) { o.disabled = !s.providers[o.value]; if (o.disabled) o.textContent = o.textContent.replace(/ \(.*/, '') + ' (manca la chiave)'; }
     const ok = [...$('ai').options].find((o) => !o.disabled); if (ok) $('ai').value = ok.value; else bubble('err', 'Nessuna intelligenza artificiale è configurata: manca la chiave.');

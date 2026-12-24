@@ -21,7 +21,7 @@ export function summary(P) {
   return {
     titolo: p.title, formato: p.format, durata_totale: +total(p).toFixed(2),
     foto: [...P.media.values()].map((m) => ({ id: m.id, nome: m.name, misure: m.bitmap.width + 'x' + m.bitmap.height, ...(m.video ? { tipo: 'video', secondi: +m.seconds.toFixed(1) } : {}) })),
-    voce_ia: !!P.tts, higgsfield: !!P.hf?.connected,
+    ...(P.style ? { progetto_scelto: P.style.name } : {}), voce_ia: !!P.tts, higgsfield: !!P.hf?.connected,
     scene: p.scenes.map((s, i) => { const o = { index: i + 1, inizio: +at.toFixed(2), ...s }; at += s.duration; return o; }),
     aspetto: p.look, copione: p.script,
     voce: P.voice ? { secondi: +(P.voice.raw.length / SR).toFixed(2), origine: P.voice.source, miglioramento: P.voice.level } : null,
@@ -36,7 +36,7 @@ function stoppable(job, signal) {
 }
 
 export class Agent {
-  // host: { P, api(action, body), changed(), sheet(times), higgsfield(strumento, args, signal), strip(foto), voiceFromScript(voice, testoRecitato, signal), setLevel(level), captions(), status(text) }
+  // host: { P, api(action, body), changed(), sheet(times), higgsfield(strumento, args, signal), strip(foto), material(ids, signal), voiceFromScript(voice, testoRecitato, signal), setLevel(level), captions(), status(text) }
   constructor(host) { this.h = host; this.reset(); }
   reset() { this.history = []; this.provider = null; this.seen = new Set(); this.log = []; }
 
@@ -70,6 +70,11 @@ export class Agent {
         const pics = r.added.map((id) => P.media.get(id));
         return { content: r.text + '\nStato: ' + JSON.stringify(summary(P)), ...(pics.length ? { image: pics.length === 1 ? pics[0].small : this.h.strip(pics) } : {}) };
       }
+      case 'use_project_material': {
+        const r = await this.h.material(Array.isArray(a.ids) ? a.ids.slice(0, 8).map(String) : [], signal); r.added.forEach((id) => this.seen.add(id)); this.h.changed();
+        const pics = r.added.map((id) => P.media.get(id));
+        return { content: r.text + '\nStato: ' + JSON.stringify(summary(P)), ...(pics.length ? { image: this.h.strip(pics) } : {}) };
+      }
       case 'look_at_frames': {
         if (!p.scenes.length) throw new Error('Il montaggio è vuoto.');
         const end = total(p), t = (Array.isArray(a.times) ? a.times : []).slice(0, 6).map((x) => num(x, 0, Math.max(0, end - 0.05), 0));
@@ -101,7 +106,7 @@ export class Agent {
     this.log.push('Ufficio: ' + text);
     for (let n = 0; n < 40; n++) {
       signal.throwIfAborted();
-      const r = await this.h.api('step', { provider, history: this.history, ...input }, signal);
+      const r = await this.h.api('step', { provider, history: this.history, ...(P.style ? { project: P.style.id } : {}), ...input }, signal);
       this.history.push(...r.append); fresh.forEach((m) => this.seen.add(m.id));
       if (r.text) { say(r.text); this.log.push('Tu: ' + r.text); }
       if (!r.calls.length) return;

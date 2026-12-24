@@ -10,6 +10,8 @@
 //   status                → {providers:{claude,openai,grok}, voice}
 //   step  JSON {provider, history, text?, images?, results?} → {append, text, calls:[{id,name,input}]}
 //         history = le voci «append» già ricevute, rimandate INVARIATE e in ordine
+//         project = id del progetto scelto (facoltativo): scheda di stile aggiunta alle istruzioni
+//   p_list | p_save {id?,updated_at?,name,card,regole?} | p_delete {id} | p_upload corpo file | p_file {project,item}    Progetti (projects.ts)
 //   tts   JSON {text, voice}  → audio/mpeg
 //   isolate     corpo audio   → audio/mpeg (voce ripulita)
 //   transcribe  corpo audio   → {words:[{text,start,end}]}
@@ -20,6 +22,7 @@ import Anthropic from "npm:@anthropic-ai/sdk@1";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { SYSTEM, TOOLS } from "./tools.ts";
 import { higgsfield } from "./higgsfield.ts";
+import { projects } from "./projects.ts";
 
 const ORIGINS = ["https://app.equistasi.com", "http://localhost:8765", "http://localhost:8000"];
 const MAX_JSON = 15_000_000, MAX_AUDIO = 25_000_000;
@@ -43,7 +46,7 @@ function cors(origin: string | null) {
     "Vary": "Origin",
   };
 }
-const HF = higgsfield(admin, Fail);
+const HF = higgsfield(admin, Fail), PR = projects(admin, Fail);
 const reply = (body: unknown, status: number, origin: string | null) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors(origin), "Content-Type": "application/json" } });
 
@@ -67,7 +70,7 @@ async function keys() {
 }
 
 /* ---------------- Claude ---------------- */
-async function claude(key: string, history: Any[], inp: Input): Promise<Step> {
+async function claude(key: string, history: Any[], inp: Input, system: string): Promise<Step> {
   const img = (d: string) => ({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: d } });
   const content: Any[] = (inp.results || []).map((r) => ({
     type: "tool_result", tool_use_id: r.id, ...(r.error ? { is_error: true } : {}),
@@ -86,7 +89,7 @@ async function claude(key: string, history: Any[], inp: Input): Promise<Step> {
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
       cache_control: { type: "ephemeral" },
-      system: SYSTEM,
+      system,
       tools: TOOLS.map((t) => ({ name: t.name, description: t.description, input_schema: t.schema })),
       messages: [...history, user],
     } as Any);
@@ -112,7 +115,7 @@ const OTHERS = {
   openai: { name: "ChatGPT", url: "https://api.openai.com/v1/responses", model: () => env("STUDIO_OPENAI_MODEL") || "gpt-6.2-astra" },
   grok: { name: "Grok", url: "https://api.x.ai/v1/responses", model: () => env("STUDIO_XAI_MODEL") || "grok-4.7" },
 };
-async function responses(who: keyof typeof OTHERS, key: string, history: Any[], inp: Input): Promise<Step> {
+async function responses(who: keyof typeof OTHERS, key: string, history: Any[], inp: Input, system: string): Promise<Step> {
   const P = OTHERS[who];
   const img = (d: string) => ({ type: "input_image", image_url: "data:image/jpeg;base64," + d });
   const items: Any[] = (inp.results || []).map((r) => ({ type: "function_call_output", call_id: r.id, output: (r.error ? "ERRORE: " : "") + r.content }));
@@ -128,7 +131,7 @@ async function responses(who: keyof typeof OTHERS, key: string, history: Any[], 
       method: "POST", signal: AbortSignal.timeout(130_000),
       headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: P.model(), instructions: SYSTEM, input: [...history, ...items], store: false,
+        model: P.model(), instructions: system, input: [...history, ...items], store: false,
         include: ["reasoning.encrypted_content"], max_output_tokens: 16000,
         tools: TOOLS.map((t) => ({ type: "function", name: t.name, description: t.description, parameters: t.schema, strict: false })),
       }),
@@ -184,8 +187,8 @@ Deno.serve(async (req) => {
   const { data: u } = await admin.auth.getUser((req.headers.get("authorization") || "").replace(/^Bearer\s+/i, ""));
   const email = u?.user?.email?.toLowerCase();
   if (!email) return reply({ error: "login" }, 401, o);
-  const { data: ed } = await admin.from("news_editors").select("email").ilike("email", email).maybeSingle();
-  if (!ed) return reply({ error: "non autorizzato" }, 403, o);
+  const me = await PR.who(email).catch(() => null);
+  if (!me) return reply({ error: "non autorizzato" }, 403, o);
 
   const audio = (r: Response) => new Response(r.body, { headers: { ...cors(o), "Content-Type": "audio/mpeg" } });
   try {
@@ -207,6 +210,8 @@ Deno.serve(async (req) => {
 
     if (action === "hf_upload") return reply(await HF.upload((req.headers.get("content-type") || "").split(";")[0], await readBody(req, MAX_AUDIO)), 200, o);
 
+    if (action === "p_upload") return reply(await PR.upload(me, (req.headers.get("content-type") || "").split(";")[0], await readBody(req, MAX_AUDIO)), 200, o);
+
     let b: Any;
     try { b = JSON.parse(new TextDecoder().decode(await readBody(req, MAX_JSON))); }
     catch (e) { if (e instanceof Fail) throw e; return reply({ error: "json" }, 400, o); }
@@ -221,6 +226,14 @@ Deno.serve(async (req) => {
       case "hf_call": return reply(await HF.call(email, b), 200, o);
       case "hf_start": return reply(await HF.start(email, String(b.id || "")), 200, o);
       case "hf_jobs": return reply(await HF.jobs(email, String(b.id || "")), 200, o);
+      case "p_list": return reply(await PR.list(me), 200, o);
+      case "p_save": return reply(await PR.save(me, b), 200, o);
+      case "p_delete": return reply(await PR.remove(me, String(b.id || "")), 200, o);
+      case "p_file": {
+        const m = await PR.material(me, String(b.project || ""), String(b.item || ""));
+        if (m.path) { const f = await PR.file(m.path); return new Response(f, { headers: { ...cors(o), "Content-Type": f.type } }); }
+        const v = await HF.file(m.job_id!); return new Response(v.body, { headers: { ...cors(o), "Content-Type": v.headers.get("Content-Type")! } });
+      }
       case "hf_file": { const v = await HF.file(String(b.job_id || "")); return new Response(v.body, { headers: { ...cors(o), "Content-Type": v.headers.get("Content-Type")! } }); }
     }
     if (action === "tts") {
@@ -235,7 +248,8 @@ Deno.serve(async (req) => {
       const p = b.provider as "claude" | "openai" | "grok";
       if (!["claude", "openai", "grok"].includes(p)) throw new Fail(400, "Intelligenza artificiale sconosciuta.");
       if (!K[p]) throw new Fail(503, "Manca la chiave per usare questa intelligenza artificiale.");
-      return reply(p === "claude" ? await claude(K.claude, h, b) : await responses(p, K[p], h, b), 200, o);
+      const system = SYSTEM + await PR.brief(me, b.project ? String(b.project) : undefined);
+      return reply(p === "claude" ? await claude(K.claude, h, b, system) : await responses(p, K[p], h, b, system), 200, o);
     }
     return reply({ error: "action" }, 400, o);
   } catch (e) {

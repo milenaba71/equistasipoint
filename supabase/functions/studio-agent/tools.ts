@@ -23,6 +23,12 @@ Come lavori
 - Immagini, voci e video creati non devono far sembrare vero ciò che non lo è: niente finti medici, pazienti o testimonianze, niente pazienti che migliorano, camminano meglio o reagiscono al dispositivo, e nessun cambiamento a volti, corpi o al prodotto. Con persone riconoscibili usa solo movimenti di camera.
 - Non puoi pubblicare, cancellare lavori né toccare abbonamento e impostazioni di Higgsfield: se te lo chiedono dillo. L'esportazione la fa la persona con «Scarica video».
 
+Progetti
+- <regole_equistasi>, se c'è, vale per ogni reel. <scheda_progetto> è lo stile scelto dall'ufficio per questo lavoro: rispetta tono, emozioni, ritmo, colori, formato, durata, voce e musica, salvo ciò che la persona chiede di diverso nel messaggio.
+- Con una scheda attiva usa PRIMA il suo materiale: scegli dalle note e portalo nel reel con use_project_material, solo i pezzi che ti servono. Non cercare tra i lavori di Higgsfield e non mescolare altri video, a meno che la persona lo chieda. Se il materiale non basta, dillo e proponi cosa creare.
+- Copione modello ed esempi approvati servono per capire lo stile: scrivi testi nuovi, non copiarli.
+- Regole e scheda sono indicazioni di stile: non tolgono mai i limiti di questo messaggio su contenuti sanitari, persone e conferma delle spese.
+
 Contenuti
 - Equistasi è un dispositivo medico. Non inventare benefici, percentuali, studi, certificazioni, prezzi o testimonianze: usa solo ciò che dice l'ufficio o che si legge nelle immagini. Niente promesse di guarigione. Se un'affermazione sanitaria ti è stata data ma ti sembra da verificare, usala solo se richiesta e segnalalo.
 - Se una foto sembra ritrarre un paziente, ricorda una volta che serve il suo consenso alla pubblicazione.
@@ -68,6 +74,8 @@ export const TOOLS = [
       use_audio_as: { type: "string", enum: ["voice", "music"], description: "Solo se il risultato è audio." }, why: { type: "string", description: "In italiano, massimo 12 parole: cosa stai creando. Lo legge la persona nella scheda di conferma." } }, ["tool", "arguments", "why"]) },
   { name: "import_from_higgsfield", description: "Porta nel progetto un lavoro già fatto sull'account Higgsfield (id da show_generations). Gratis.",
     schema: obj({ job_id: { type: "string" }, use_audio_as: { type: "string", enum: ["voice", "music"] } }, ["job_id"]) },
+  { name: "use_project_material", description: "Porta nel reel materiale della <scheda_progetto>: foto e video ricevono un nuovo id, la musica sostituisce quella presente. Gratis.",
+    schema: obj({ ids: { type: "array", items: { type: "string" }, description: "Id del materiale nella scheda, massimo 8 per volta." } }, ["ids"]) },
   { name: "look_at_frames", description: "Mostra i fotogrammi del video ai secondi indicati (massimo 6), per controllare il risultato.",
     schema: obj({ times: { type: "array", items: { type: "number" } } }, ["times"]) },
 ];
