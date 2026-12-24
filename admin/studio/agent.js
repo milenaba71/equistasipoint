@@ -21,7 +21,7 @@ export function summary(P) {
   return {
     titolo: p.title, formato: p.format, durata_totale: +total(p).toFixed(2),
     foto: [...P.media.values()].map((m) => ({ id: m.id, nome: m.name, misure: m.bitmap.width + 'x' + m.bitmap.height, ...(m.video ? { tipo: 'clip animata', secondi: +m.seconds.toFixed(1) } : {}) })),
-    animazioni_ia: !!P.hf?.connected,
+    voce_ia: !!P.tts, animazioni_ia: !!P.hf?.connected,
     scene: p.scenes.map((s, i) => { const o = { index: i + 1, inizio: +at.toFixed(2), ...s }; at += s.duration; return o; }),
     aspetto: p.look, copione: p.script,
     voce: P.voice ? { secondi: +(P.voice.raw.length / SR).toFixed(2), origine: P.voice.source, miglioramento: P.voice.level } : null,

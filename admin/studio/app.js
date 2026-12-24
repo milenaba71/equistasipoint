@@ -262,7 +262,7 @@ async function start() {
   if (back.has('state')) { history.replaceState(null, '', location.pathname); if (back.get('code')) try { await api('hf_finish', { code: back.get('code'), state: back.get('state') }); note('Account Higgsfield collegato.'); } catch (e) { note(e.message); } else note('Collegamento con Higgsfield annullato.'); }
   hfStatus();
   try {
-    const s = await api('status'); for (const o of $('ai').options) { o.disabled = !s.providers[o.value]; if (o.disabled) o.textContent = o.textContent.replace(/ \(.*/, '') + ' (manca la chiave)'; }
+    const s = await api('status'); P.tts = s.voice; const pro = $('level').querySelector('[value=ai]'); pro.disabled = !s.voice; if (!s.voice) pro.textContent = 'Professionale IA (manca la chiave)'; for (const o of $('ai').options) { o.disabled = !s.providers[o.value]; if (o.disabled) o.textContent = o.textContent.replace(/ \(.*/, '') + ' (manca la chiave)'; }
     const ok = [...$('ai').options].find((o) => !o.disabled); if (ok) $('ai').value = ok.value; else bubble('err', 'Nessuna intelligenza artificiale è configurata: manca la chiave.');
   } catch (e) { if (sess) bubble('err', e.message + ' Puoi comunque montare a mano.'); }
 }

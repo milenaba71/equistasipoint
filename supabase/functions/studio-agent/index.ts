@@ -59,9 +59,9 @@ async function keys() {
     claude: env("ANTHROPIC_API_KEY") || v.ANTHROPIC_API_KEY || "",
     openai: env("OPENAI_API_KEY"),
     grok: env("XAI_API_KEY"),
-    eleven: env("ELEVENLABS_API_KEY") || v.compagnia_ELEVENLABS_API_KEY || "",
-    voiceF: v.compagnia_VOICE_F || "21m00Tcm4TlvDq8ikWAM",
-    voiceM: v.compagnia_VOICE_M || "pNInz6obpgDQGcFmaJgB",
+    eleven: env("ELEVENLABS_API_KEY") || v.ELEVENLABS_API_KEY || "",
+    voiceF: v.VOICE_F || "21m00Tcm4TlvDq8ikWAM",
+    voiceM: v.VOICE_M || "pNInz6obpgDQGcFmaJgB",
   };
 }
 
