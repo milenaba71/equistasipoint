@@ -29,6 +29,12 @@ export function summary(P) {
   };
 }
 
+// «Ferma» risponde subito anche se lo strumento è a metà (quello che è già partito su Higgsfield finisce comunque lì)
+function stoppable(job, signal) {
+  let off; const stop = new Promise((_, no) => { off = () => no(new Error('Interrotto dalla persona.')); signal.addEventListener('abort', off); });
+  return Promise.race([job, stop]).finally(() => signal.removeEventListener('abort', off));
+}
+
 export class Agent {
   // host: { P, api(action, body), changed(), sheet(times), higgsfield(strumento, args, signal), strip(foto), voiceFromScript(voice, testoRecitato, signal), setLevel(level), captions(), status(text) }
   constructor(host) { this.h = host; this.reset(); }
@@ -103,7 +109,7 @@ export class Agent {
       for (const c of r.calls) {             // ogni chiamata riceve sempre una risposta, anche se interrotta: la conversazione resta valida
         if (signal.aborted) { results.push({ id: c.id, content: 'Interrotto dalla persona.', error: true }); continue; }
         this.h.status(c.name);
-        try { results.push({ id: c.id, ...await this.tool(c.name, c.input, signal) }); }
+        try { results.push({ id: c.id, ...await stoppable(this.tool(c.name, c.input, signal), signal) }); }
         catch (e) { results.push({ id: c.id, content: e.message, error: true }); }
       }
       input = { results };

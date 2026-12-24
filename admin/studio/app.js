@@ -1,6 +1,6 @@
 import { SR, VOICE_AT, decode, mono, enhance, normalize, mix, wav } from './audio.js';
 import { FORMATS, total, draw, exportVideo, clips, seek } from './render.js';
-import { Agent, cleanScene, num } from './agent.js';
+import { Agent, cleanScene, num } from './agent.js?v=1798127951';
 
 const SB = 'https://lxnntieqcumhjnvfbbgu.supabase.co', KEY = 'sb_publishable_TYFg4ICPgE_FSTCCYPf4Zg_AyvuPXrO', $ = (i) => document.getElementById(i);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -48,9 +48,22 @@ async function restore() {
 }
 
 function canvasOf(src, max) { const k = Math.min(1, max / Math.max(src.width, src.height)), c = el('canvas', { width: Math.max(1, Math.round(src.width * k)), height: Math.max(1, Math.round(src.height * k)) }), x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, c.width, c.height); return c; }
-function openClip(blob) { return new Promise((ok, no) => { const v = el('video', { muted: true, playsInline: true, preload: 'auto' }); v.onloadeddata = () => ok(v); v.onerror = () => no(new Error('Il browser non riesce ad aprire la clip.')); v.src = URL.createObjectURL(blob); }); }
+// Su iPhone un video non carica i fotogrammi finché non parte o non ci si sposta dentro: si fa partire muto e si ferma subito.
+async function openClip(blob) {
+  const v = el('video', { muted: true, playsInline: true, preload: 'auto' }); let err = false, nudged = false;
+  v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.onerror = () => { err = true; };
+  v.src = URL.createObjectURL(blob); v.load(); let played = false; v.play().then(() => { played = true; }, () => { /* risparmio energetico: ci pensa lo spostamento */ });
+  const t0 = Date.now();
+  while (!(v.readyState >= 2 && v.videoWidth && Number.isFinite(v.duration))) {
+    if (err || Date.now() - t0 > 20000) { v.pause(); URL.revokeObjectURL(v.src); throw new Error(err ? 'Il browser non riesce ad aprire questo video.' : 'Il telefono non apre questo video. Se è attivo il «Risparmio energetico» disattivalo, oppure usa Chrome su un computer.'); }
+    if (!played && !nudged && v.readyState >= 1 && Date.now() - t0 > 400) { nudged = true; v.currentTime = 0.01; }
+    await nap(60);
+  }
+  v.pause(); return v;
+}
 async function putMedia(id, name, blob, clip) {
-  const video = clip ? await openClip(blob) : null, full = await createImageBitmap(video || blob), bitmap = canvasOf(full, 2400); full.close();
+  const video = clip ? await openClip(blob) : null, full = video ? el('canvas', { width: video.videoWidth, height: video.videoHeight }) : await createImageBitmap(blob); if (video) full.getContext('2d').drawImage(video, 0, 0);
+  const bitmap = canvasOf(full, 2400); full.close?.();
   const a = canvasOf(bitmap, 120), blur = el('canvas', { width: a.width, height: a.height }), x = blur.getContext('2d'); x.filter = 'blur(5px)'; x.drawImage(a, -6, -6, a.width + 12, a.height + 12);
   P.media.set(id, { id, name, blob, video, seconds: video?.duration, bitmap, blur, small: canvasOf(bitmap, 768).toDataURL('image/jpeg', 0.75).split(',')[1], thumb: canvasOf(bitmap, 200).toDataURL('image/jpeg', 0.7) });
 }
