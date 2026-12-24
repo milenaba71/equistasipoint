@@ -27,15 +27,18 @@
 
   const prefs = store.get('tp-gait-prefs', { cond: 'senza', h: '' });
   if (prefs.act !== 'corsa') prefs.act = 'cammino';
-  const RUN = () => prefs.act === 'corsa'; // corsa: tempi più brevi, niente doppio appoggio ma fase di volo
+  let actOv = null; // cammino o corsa scelto da chi chiama _analyseAs (app Elvy), al posto della scelta salvata
+  const RUN = () => (actOv || prefs.act) === 'corsa'; // corsa: tempi più brevi, niente doppio appoggio ma fase di volo
   const savePrefs = () => store.set('tp-gait-prefs', prefs);
 
   /* ───────── riconoscimento del corpo (video) ───────── */
+  // librerie nella cartella vendor accanto a questo file (vale anche per l'app Elvy, che lo carica da ../js/)
+  const SELF = document.currentScript && document.currentScript.src;
   let poseP = null;
   function loadPose() {
     if (!poseP) {
       poseP = (async () => {
-        const base = new URL('js/vendor/mediapipe/', location.href).href;
+        const base = SELF ? new URL('vendor/mediapipe/', SELF).href : new URL('js/vendor/mediapipe/', location.href).href;
         const vision = await import(base + 'vision_bundle.mjs');
         const files = await vision.FilesetResolver.forVisionTasks(base + 'wasm');
         return vision.PoseLandmarker.createFromOptions(files, {
@@ -1179,5 +1182,10 @@
   }
 
   window.addEventListener('hashchange', cleanup);
-  window.EqGait = { render, reportGroups, _prevention: prevention, _makePdf: makePdf, _evaluate: evaluate, _patterns: patterns, _analyse: analyse, _analyseSide: analyseSide, _show: showResult };
+  // per l'app Elvy: stesso riconoscimento e stessa analisi, con cammino o corsa scelti da chi chiama
+  function analyseAs(rec, view, act) {
+    actOv = act || null;
+    try { return view === 'lato' ? analyseSide(rec) : analyse(rec); } finally { actOv = null; }
+  }
+  window.EqGait = { render, reportGroups, _track: track, _analyseAs: analyseAs, _prevention: prevention, _makePdf: makePdf, _evaluate: evaluate, _patterns: patterns, _analyse: analyse, _analyseSide: analyseSide, _show: showResult };
 })();
